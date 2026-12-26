@@ -34,8 +34,17 @@ export const EMOTIONS = {
   disgust: { 4: .35, 9: .7, 10: .7, 15: .5, body: { pitch: -.06, back: .03 } },
   contempt: { 12: .15, contempt: .9, body: { pitch: -.1, tilt: .12 } },
   shame: { 1: .4, 4: .2, 15: .3, droop: .5, body: { pitch: .38, slump: .1, energy: .5 } },
+  // egt9: what a face at that table does while somebody else is talking. s2, s12 and s15 are the two halves of a face
+  // disagreeing (one brow, one corner of the mouth): attention.js signs them, because nobody has the same good side
+  listening: { 1: .3, 2: .3, 5: .3, 26: .22, s2: .35, body: { tilt: .09, pitch: -.02 } },
+  amused: { 6: .55, 7: .15, 12: .75, s12: .4, s2: .3, body: { pitch: -.04, tilt: .05 } },
+  ashamed: { 1: .7, 4: .35, 15: .5, 23: .35, droop: .8, s15: .25, body: { pitch: .3, slump: .07, energy: .5 } },
+  afraid: { 1: 1, 2: .6, 4: .55, 5: .95, 20: .7, 26: .5, body: { pitch: -.03, shrug: .016, back: .035, close: .5 } },
+  tender: { 1: .55, 6: .45, 12: .4, droop: .45, s12: .15, body: { tilt: .13, pitch: .06 } },
+  shut: { 4: .75, 7: .5, 15: .4, 23: .95, s2: .1, body: { pitch: .02, energy: .4 } },
+  hungry: { 2: .3, 4: .25, 5: .6, 10: .3, 12: .2, 26: .6, s12: .25, body: { pitch: .05, back: -.05 } },
 };
-const AUS = [1, 2, 4, 5, 6, 7, 9, 10, 12, 15, 20, 23, 26, 'droop', 'contempt'];
+const AUS = [1, 2, 4, 5, 6, 7, 9, 10, 12, 15, 20, 23, 26, 'droop', 'contempt', 's2', 's12', 's15'], NAMES = Object.keys(EMOTIONS), BODY = ['pitch', 'slump', 'shrug', 'back', 'chest', 'tilt', 'energy', 'open', 'close'];
 
 // Each person's speaking hands: size (gesture space), speed, how often, preferred forms.
 export const GESTURE_STYLE = {
@@ -69,18 +78,20 @@ const FORMS = {
 const ease = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
 
 // Blend the current emotion weights toward the requested ones; returns action unit intensities
-// and posture offsets.
+// and posture offsets. (The same two objects every frame: nothing is thrown away.)
 export function emotionState(P, dt) {
-  const want = P.emo || {}, cur = P.emoCur || (P.emoCur = {});
-  for (const k of new Set([...Object.keys(want), ...Object.keys(cur)])) cur[k] = (cur[k] || 0) + ((want[k] || 0) - (cur[k] || 0)) * Math.min(1, dt * 2.2);
-  const au = {}, body = { pitch: 0, slump: 0, shrug: 0, back: 0, chest: 0, tilt: 0, energy: 1, open: 0, close: 0 };
-  let tot = 0;
-  for (const [k, w] of Object.entries(cur)) {
-    if (w < 0.01) continue; const E = EMOTIONS[k]; if (!E) continue; tot += w;
-    for (const a of AUS) if (E[a]) au[a] = Math.min(1, (au[a] || 0) + E[a] * w);
-    if (E.body) for (const [b, v] of Object.entries(E.body)) body[b] += b === 'energy' ? (v - 1) * w : v * w;
+  const want = P.emo, cur = P.emoCur || (P.emoCur = {}), S = P.emoOut || (P.emoOut = { au: {}, body: {} }), au = S.au, body = S.body, r = Math.min(1, dt * 2.2), side = P.goodSide || 1;
+  for (let i = 0; i < AUS.length; i++) au[AUS[i]] = 0;
+  for (let i = 0; i < BODY.length; i++) body[BODY[i]] = BODY[i] === 'energy' ? 1 : 0;
+  for (let n = 0; n < NAMES.length; n++) {
+    const k = NAMES[n], c = cur[k] || 0, g = (want && want[k]) || 0; if (!c && !g) continue;
+    const w = cur[k] = c + (g - c) * r; if (w < .01) { if (!g) cur[k] = 0; continue; }
+    const E = EMOTIONS[k];
+    for (let i = 0; i < AUS.length; i++) { const v = E[AUS[i]]; if (v) au[AUS[i]] = Math.min(1, au[AUS[i]] + v * w); }
+    if (E.body) for (let i = 0; i < BODY.length; i++) { const v = E.body[BODY[i]]; if (v) body[BODY[i]] += BODY[i] === 'energy' ? (v - 1) * w : v * w; }
   }
-  return { au, body };
+  au.s2 *= side; au.s12 *= side; au.s15 *= side;
+  return S;
 }
 
 export function updateFace(P, au, open, blink, dt) {
