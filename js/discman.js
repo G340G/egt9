@@ -96,7 +96,7 @@ export function createDiscman(G) {
     // at the table, in front of them, it is noticed: that is what the other one did
     if (G.zone() === 'home' && G.elapsed() - D.noticed > 70) {
       const k = G.nearestMember?.(5.5);
-      if (k) { D.noticed = G.elapsed(); G.affect?.(k, { g: .18 }, 'You sat in their kitchen with earphones in, the way Aurelio used to.'); G.line(G.noticeLine?.(k) || '(Somebody at the table says something to you. You see the mouth move.)'); }
+      if (k) { D.noticed = G.elapsed(); G.affect?.(k, { g: .18 }, 'You sat in their kitchen with earphones in, the way Aurelio used to.'); G.line(G.noticeLine?.(k) || '(A mouth moves, across the table. It is talking to you.)'); }
     }
   }
   return { D, key, tick, set, give, canGive, hud, found: () => { D.player = true; hud(); if (!D.disc) G.nbSeed?.('cd', 'tobia', 'Aurelio’s Discman, empty. Somebody has the disc'); }, stop: () => set(false) };

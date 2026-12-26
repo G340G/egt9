@@ -128,3 +128,19 @@ The man in the black jacket crossing the field is never Il Primo. It is Pino, go
 Tobia tunes instruments: he leaves the note hanging and waits. With people it works the same way. If he stands close to one of them and does not speak, they go on. First comes what Il Bianco really is for each of them, and no two are the same: a warm hand that no longer wants anything, a motor stopping, a husband coming in with his boots on, a wall that has stopped holding and has not fallen. Then the thing that does not fit: the butcher has not eaten meat since he was fifteen, the mute soprano talks perfectly well when she is peeling potatoes. Then somebody else's name.
 
 He can carry that sentence across a kitchen. The house does the rest.
+
+## The milk
+
+BIANCO is a brand of milk. The box has a point where its bottom should be, a maze on its lid with only one way to go, and a straw in the middle of the maze. It cannot be put down, so it goes round the table before the knife does; whoever it runs out on puts his hand on the cloth first. Every mouthful raises the note of the straw by a semitone, and an octave up it is empty. Tobia is the only one at the table who can hear how much is left, and who has only pretended.
+
+The first time it comes to him a drop from his nose falls on the edge of the lid. It takes every turn there is, and goes down the straw, and they watch it go.
+
+If it runs out on him nobody will take it from him, and there is nowhere in the house where it will stand. It stands up in the earth. By the rope in the ditch there are thirteen already, and what looked like a painted stake is one of them. They have been out in the rain for years, and the date on all of them is tonight's.
+
+## His chair
+
+From the head of the table Tobia can see who has been sat next to whom. He tells one of them to move, and it works: the pair he parts stops hating each other, the house is quieter, they laugh. It is the one thing he does all night that makes them better off, and it is how a man becomes Il Primo. The third time he sits down he has not opened his mouth yet, and they are already getting up.
+
+## The head and the body
+
+A round head, half of it in shadow; a cord that comes out of it and goes into the collar of a body on its hands and knees; and the body has a head of its own, hanging, which is not used. Marta has cut it into the beam and stopped before the face. It is on the label of the black record, where the face goes round with the disc and the shadow does not. Coming back from the ditch there is somebody on all fours under a lamp, with a line from his collar into the fog: it is only Walter, measuring footprints. The line is so that he can find the house again. It does not go towards the house. And then the cellar, where it is Tobia.

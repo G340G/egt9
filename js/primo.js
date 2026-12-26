@@ -184,7 +184,7 @@ export function createPrimoNight(G, H) {
     if (S.phase === 'exit') {
       // out, in his shirt; the door does not close all the way
       shot(V(tx + 1.2, 1.65, tz + 1.4), V(-.6, 1.2, 8.5), 44);
-      say(S, 'e1', .4, '(He goes out in his shirt. Nobody says anything about the cold.)');
+      say(S, 'e1', .4, '(He goes out in his shirt. It is four below.)');
       if (n) { const w = S.out[S.oleg]; if (w) { if (G.walk(n, w[0], w[1], 1.2, dt, S.oleg === S.out.length - 1)) S.oleg++; } else if (n.object.visible) { n.object.visible = false; G.audio()?.doorCreak?.(); later(.6, () => G.audio()?.mechanicalNoise(.4, 320, .8, .06, 0)); } }
       if ((!n || !n.object.visible) && !S.gone) { S.gone = true; S.goneAt = S.pt; }
       if (S.gone && S.pt - S.goneAt > 2.2) next('after');
@@ -200,10 +200,10 @@ export function createPrimoNight(G, H) {
       else if (S.pt >= 5.2 && S.pt < 8.6 && dario) shot(dario.clone().add(V(dario.x > tx ? -.75 : .75, -.04, .2)), dario, 26);
       else if (S.pt >= 8.6 && S.pt < 12.4 && walter) shot(walter.clone().add(V(walter.x > tx ? -1.1 : 1.1, .1, .5)), walter.clone().add(V(0, -.3, 0)), 38);
       else shot(V(tx, 1.62, tz + 3.7), c, 30 + Math.min(1, Math.max(0, (S.pt - 12.4) / 4)) * 16);
-      say(S, 'a1', .3, G.mortality.them('ines', '(Ines gets up and takes his plate. Halfway to the sink she stops. She brings it back and puts it down exactly where it was, and turns his glass so the handle of the jug is toward his chair.)', '(His plate is still there. Nobody gets up to take it.)'));
+      say(S, 'a1', .3, G.mortality.them('ines', '(Ines gets up and takes his plate. Halfway to the sink she stops. She brings it back and puts it down exactly where it was, and turns his glass so the handle of the jug is toward his chair.)', '(His plate is still there. There is one bean on it.)'));
       say(S, 'a2', 5.4, G.mortality.them('dario', '(Dario smiles at his soup.)'));
       say(S, 'a3', 8.8, G.mortality.them('walter', 'WALTER: (getting up) I’m going to change my boots. (He goes up the stairs. You hear him on them for a long time.)'));
-      say(S, 'a4', 12.8, '(His chair. His jacket on it. His end of the table. Nobody looks at it, and nobody looks anywhere else.)');
+      say(S, 'a4', 12.8, '(His chair. His jacket on it. His end of the table.)');
       if (S.pt > 17.5) finish();
     }
   }
@@ -217,7 +217,7 @@ export function createPrimoNight(G, H) {
     if (P.window) P.window.boots.material.opacity = 0;
     G.endStory(); G.resetLook?.(); G.block('primo', false); TP.snap = true;
     set('primo-gone'); set('first-tea'); set('first-dead'); set('institution-survives'); P.goneAt = now();
-    X()?.truths?.()?.push('After the knife and the tape Il Primo set his orange earplugs beside Tobia’s plate, whispered something to him that nobody heard, said he was going out for a smoke, and went out in his shirt. He left his jacket on his chair. He did not come back.');
+    X()?.truths?.()?.push('After the knife and the tape Il Primo set his orange earplugs beside Tobia’s plate, whispered something to him, said he was going out for a smoke, and went out in his shirt. He left his jacket on his chair. He did not come back.');
     G.journal({ id: 'primo-smoke', title: 'He went out for a smoke', description: 'Il Primo went out for a smoke.', kind: 'witness account', zone: 'home' });
     G.journal({ id: 'primo-whisper', title: 'What he whispered', description: 'He bent down to my ear and said something, and every sound in the house stopped while he said it. I did not hear it. I was the only one close enough to hear it. ' + said(), kind: 'witness account', zone: 'home' });
     question();
@@ -280,7 +280,7 @@ export function createPrimoNight(G, H) {
       evidence('where', '-', 'His watch was on the porch table, stopped at 03:17. He never takes it off.');
     });
     add('primo-cig', cig, V(.42, .1, -7.35), 1.8, '[ E ] A CIGARETTE ON THE STEP', () => {
-      set('porch-cig'); G.line('(A cigarette on the edge of the step, half smoked. It is still alight. Somebody put it down to have both hands free, and meant to pick it up again.)');
+      set('porch-cig'); G.line('(A cigarette on the edge of the step, half smoked. It is still alight. It was put down with care, by a man who meant to pick it up again.)');
       evidence('where', '+', 'A half-smoked cigarette, still burning on the step. He did go out to smoke.');
     });
     add('primo-lantern', lan, V(-.85, .2, -7.55), 1.8, '[ E ] THE LANTERN', () => {
@@ -308,7 +308,7 @@ export function createPrimoNight(G, H) {
     const end = curve.getPointAt(.97);
     P.prints = { curve, big, end, start: curve.getPointAt(.04) };
     Z.interactables.push({ id: 'primo-prints', type: 'social', object: Z.group, point: P.prints.start.clone().setY(.2), radius: 2.0, prompt: '[ E ] WET FOOTPRINTS', run: () => {
-      set('porch-prints'); G.line('(Wet footprints going off the step and along the front of the house, then out across the field, toward the ditch. Ordinary shoes. Indoor shoes. Nobody goes out in those on purpose.)');
+      set('porch-prints'); G.line('(Wet footprints going off the step and along the front of the house, then out across the field, toward the ditch. Ordinary shoes. Indoor shoes.)');
       evidence('where', '+', 'His footprints go from the step toward the ditch. Only his, as far as I could see from the porch.');
     } });
     Z.interactables.push({ id: 'primo-prints-end', type: 'social', object: Z.group, point: end.clone().setY(.2), radius: 2.6, prompt: '[ E ] WHERE THEY STOP', run: () => {
@@ -382,7 +382,7 @@ export function createPrimoNight(G, H) {
       if (has('jacket-on')) return; const read = has('collar-tape');
       soc()?.offerExt?.('THE JACKET', '(His jacket, over the back of your chair. The leather is cold. The lining is not.)', [
         ['Turn the collar over.', () => { set('collar-read'); set('collar-tape'); G.line(read ? '(TOBIA. It is still there.)' : '(C. VESCI. AURELIO. The needle holes. The top tape was blank. It says TOBIA now, in white thread, in capitals. The last letter is not finished, and the needle is still in it.)'); if (!read) evidence('jacket', null, 'The blank tape in the collar has my name on it. The last letter is not finished.'); }],
-        ['Put it on.', () => { set('jacket-on'); foldJacket(false); G.line('(It fits. You had expected it to be too big. There is a lighter in the pocket, and your hand already knows which pocket.)'); (X()?.present?.() || []).forEach(q => X()?.affect?.(q.key, q.key === 'dario' ? { g: 1.6 } : q.key === 'ines' ? { t: .8 } : { f: .5 }, 'You came to the table in his jacket.')); X()?.truths?.()?.push('You put on Il Primo’s jacket. Nobody said that it suited you. Everybody thought it.'); H.wearJacket?.(true); }],
+        ['Put it on.', () => { set('jacket-on'); foldJacket(false); G.line('(It fits. You had expected it to be too big. There is a lighter in the pocket, and your hand already knows which pocket.)'); (X()?.present?.() || []).forEach(q => X()?.affect?.(q.key, q.key === 'dario' ? { g: 1.6 } : q.key === 'ines' ? { t: .8 } : { f: .5 }, 'You came to the table in his jacket.')); X()?.truths?.()?.push('You put on Il Primo’s jacket. The table went quiet, and then it went on.'); H.wearJacket?.(true); }],
         ['Hang it on the hook by the door.', () => { foldJacket(false); set('jacket-hung'); const i = Z.interactables.indexOf(it); if (i >= 0) Z.interactables.splice(i, 1); G.line('(You hang it by the door, with the coats. It is only a jacket. Walking back to your chair, you do not turn round to see if it is still there.)'); X()?.truths?.()?.push('You hung his jacket on the hook by the door, with the other coats.'); }]]);
     } };
     Z.interactables.push(it);
@@ -397,11 +397,11 @@ export function createPrimoNight(G, H) {
     P.cup = { cup, steam, at, full: true, pouredAt: now() };
     Z.interactables.push({ id: 'primo-cup', type: 'social', object: cup, point: at.clone().add(V(0, .1, 0)), radius: 1.8, get prompt() { return P.cup.full ? '[ E ] TEA AT HIS PLACE' : '[ E ] HIS PLACE'; }, run: () => {
       const C = P.cup, pres = (X()?.present?.() || []).map(q => q.key);
-      const look = C.full ? '(A cup of tea at his place, poured, still steaming. Nobody is going to drink it.' + (hung() ? ' His jacket is on the back of the chair.)' : ')') : '(His place. The cup is empty.' + (hung() ? ' His jacket is on the back of the chair.)' : ' The back of the chair is bare.)');
+      const look = C.full ? '(A cup of tea at his place, poured, still steaming.' + (hung() ? ' His jacket is on the back of the chair.)' : ')') : '(His place. The cup is empty.' + (hung() ? ' His jacket is on the back of the chair.)' : ' The back of the chair is bare.)');
       const opts = [];
-      if (C.full) opts.push(['Drink it.', () => { C.full = false; set('drank-his-tea'); G.line('(It is sweet. Sweeter than you take it. He took it like that.) (Nobody says anything.' + G.mortality.them('ines', ' Ines watches you put the cup down.') + ')');
+      if (C.full) opts.push(['Drink it.', () => { C.full = false; set('drank-his-tea'); G.line('(It is sweet. Sweeter than you take it. He took it like that.) (Two sugars.' + G.mortality.them('ines', ' Ines watches you put the cup down.') + ')');
         pres.forEach(q => X()?.affect?.(q, q === 'dario' ? { g: 1.2 } : q === 'ines' ? { t: .3 } : { g: .4 }, 'You drank the tea Ines had poured at Il Primo’s place.')); X()?.truths?.()?.push('You drank the tea poured at Il Primo’s place.'); }]);
-      opts.push(['Sit in his chair.', () => { set('sat-his-chair'); G.line('(You sit in his chair' + (hung() ? ', against his jacket' : '') + '. From here the whole table is in front of you, and every one of them can see you. Somebody stops eating. You get up again.)');
+      opts.push(['Sit in his chair.', () => { const again = has('sat-his-chair'); set('sat-his-chair'); if (has('primo-gone') && G.sitHis?.()) { if (again) return; } else G.line('(You sit in his chair' + (hung() ? ', against his jacket' : '') + '. From here the whole table is in front of you, and every one of them can see you. You get up again.)');
         pres.forEach(q => X()?.affect?.(q, q === 'dario' || q === 'sergio' ? { g: 1.4 } : { g: .5, f: .2 }, 'You sat in Il Primo’s chair.')); X()?.truths?.()?.push(hung() ? 'You sat in Il Primo’s chair while his jacket was still on it.' : 'You sat in Il Primo’s chair.'); }]);
       if (hung() && !has('collar-read')) opts.push(['Turn the collar over.', () => { set('collar-read'); G.line('(There are name tapes sewn inside the collar, the kind a mother puts in for school. C. VESCI. Under it AURELIO, in a whiter thread. Under that, two rows of needle holes, where somebody has unpicked a name and been careful of the leather.)'); evidence('jacket', null, 'Inside the collar of his jacket: C. VESCI, then AURELIO, then two rows of needle holes. At the top there is a blank tape, with the needle still in it.'); }]);
       opts.push(['Leave it.', () => {}]);
@@ -412,7 +412,7 @@ export function createPrimoNight(G, H) {
     const C = P.cup; if (!C) return;
     // every night at three seventeen she pours it again: here, whenever he comes back in after a while
     if (!C.full && G.zoneName() !== 'home') C.away = true;
-    if (!C.full && C.away && G.zoneName() === 'home') { C.away = false; C.full = true; C.pouredAt = now(); later(1.5, () => { if (G.zoneName() === 'home') G.line('(At his place there is a cup of tea again, poured, steaming.' + G.mortality.them('ines', ' Ines does not look up.', ' Nobody says who pours it now.') + ')'); }); }
+    if (!C.full && C.away && G.zoneName() === 'home') { C.away = false; C.full = true; C.pouredAt = now(); later(1.5, () => { if (G.zoneName() === 'home') G.line('(At his place there is a cup of tea again, poured, steaming.' + G.mortality.them('ines', ' Ines does not look up.', ' The pot is on the stove, full.') + ')'); }); }
     if (G.zoneName() !== 'home') return;
     for (const st of C.steam) { st.life += dt; if (st.life > 3) { st.life = 0; st.s.position.copy(C.at).add(V((Math.random() - .5) * .03, .07, (Math.random() - .5) * .03)); }
       st.s.position.y += dt * .07; const k = st.life / 3; st.s.scale.setScalar(.02 + k * .06); st.s.material.opacity = C.full ? Math.sin(k * Math.PI) * .18 : 0; }
@@ -427,12 +427,12 @@ export function createPrimoNight(G, H) {
     const home = G.zoneName() === 'home';
     if (!P.jacket && home && !has('jacket-missing')) hangJacket(true);
     if (RITE.canalDone && !has('jacket-missing') && !home) { set('jacket-missing'); hangJacket(false); }
-    if (has('jacket-missing') && !P.toldMissing && home && G.canAct()) { P.toldMissing = true; hangJacket(false); later(1.2, () => G.line('(His chair. His jacket is not on it. Nobody has moved the chair.)')); evidence('jacket', null, 'After the ditch his jacket was gone from his chair. Nobody in the house was wearing it.'); }
+    if (has('jacket-missing') && !P.toldMissing && home && G.canAct()) { P.toldMissing = true; hangJacket(false); later(1.2, () => G.line('(His chair. His jacket is not on it.)')); evidence('jacket', null, 'After the ditch his jacket was gone from his chair. I looked at all their shoulders.'); }
     if (RITE.hospitalDone && has('jacket-missing') && !has('jacket-back') && home && G.canAct() && RITE.hospital?.phase !== 'report-due') {
       set('jacket-back'); foldJacket(true); myJacket();
       later(1.6, () => { G.line('(Your chair. Over the back of it, folded once, the black leather jacket. It is cold, and wet along the fold, as if it had been out all night.)'); });
       evidence('jacket', null, 'When I came back from the hospital road, his jacket was folded over the back of my chair. Wet along the fold.');
-      G.journal({ id: 'jacket-back', title: 'The jacket on my chair', description: 'His jacket, folded once over the back of my chair at the end of the table. Cold, wet along the fold. Nobody saw who put it there. Everybody saw it.', kind: 'evidence', zone: 'home' });
+      G.journal({ id: 'jacket-back', title: 'The jacket on my chair', description: 'His jacket, folded once over the back of my chair at the end of the table. Cold, wet along the fold. I asked. They told me it was cold out.', kind: 'evidence', zone: 'home' });
     }
     // the bridge: while the jacket is missing, a man in black leather stands on the canal bridge, and is not
     // there when you get close
@@ -468,7 +468,7 @@ export function createPrimoNight(G, H) {
       'His place at the end of the table is cleared, and then set again.',
       'Beside Aurelio’s bowl there is another bowl.',
       !G.mortality.here('marta') ? 'There is a fourteenth face on the beam. It is not finished.' : has('marta-mouth') ? 'Marta finishes the fourteenth face on the beam, round the open mouth.' : 'Marta finishes the fourteenth face on the beam.',
-      G.mortality.them('ines', 'Ines turns the lantern on the porch down low.', 'Somebody turns the lantern on the porch down low.'),
+      G.mortality.them('ines', 'Ines turns the lantern on the porch down low.', 'The lantern on the porch has been turned down low.'),
       'The fog. The lane. Under the porch lamp, someone else is waiting.',
       'A new guest’s car comes up the lane with its headlights on.'
     ];

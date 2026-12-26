@@ -228,7 +228,7 @@ export function createPadania(G) {
 
   const TEXT = {
     road: () => S.out && !S.told14
-      ? (S.told14 = true, ['(The lamp is out. The glass is still warm. You count the tin hearts, because there is nothing else to do with your eyes.)', '(Fourteen. The last one is new. The tin is so clean you can see somebody in it, and it has no name yet.)'])
+      ? (S.told14 = true, ['(The lamp is out. The glass is still warm. You count the tin hearts, because there is nothing else to do with your eyes.)', '(Fourteen. The last one is new. The tin is so clean you can see a face in it, and it has no name yet.)'])
       : ['(A santella. The Madonna of the Seven Sorrows, and somebody has scraped her face off with a key, carefully, down to the plaster.)', S.out ? '(Fourteen tin hearts. The last one has no name.)' : '(Thirteen tin hearts, one for each of them. P.G.R., 1977: for a grace received. There is a nail for one more.)'],
     ditch: () => ['(She has bled from the nose. It is the iron in the wall, coming through with the damp. It is only the iron.)', S.out ? '(The lamp was out. You did not hear anybody walk down here.)' : '(She was put here to watch the water. The whitewash is fresh. Whoever looks after her has large hands, and left them on the wall.)'],
     graves: () => ['(No Madonna. The plaster is paler where she stood. In her place somebody has set a reel of tape, upright, with fresh flowers that are already dry.)', S.out ? '(The reel has turned since you were here. A quarter. No more than that.)' : '(They kneel to it. The stone in front is worn in two places, a knee and a knee.)']

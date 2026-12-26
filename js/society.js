@@ -272,14 +272,14 @@ export function createSociety(G) {
     if (B.id === 'bowl' && B.state === 'here' && !S.carried.has('bowl')) return bowlTouch(B);
     const carried = S.carried.has(B.id);
     if (atSpot && carried) {
-      return offer(B.title, B.id === 'knife' ? '(The bread board. The place where it was.)' : '(The place where it was. Nobody has put anything else there.)', [
+      return offer(B.title, B.id === 'knife' ? '(The bread board. The place where it was.)' : '(The place where it was. There is a clean ring in the dust.)', [
         ['Put it back.', () => { putAt(B, B.origin, 'origin'); gesture(B.id + '-putback'); }],
         ['Keep it.', () => {}]]);
     }
     if (atSpot) return;
     const T = {
-      earplugs: { look: '(Orange foam, soft. Still warm, as if they have just come out of somebody’s ears.)', opts: [['Pick them up and look.', () => { gesture('earplugs-look'); G.line('(Orange foam. Warm. They smell faintly of wax and of somebody else.)'); }], ['Put them in your pocket.', () => { take(B); gesture('earplugs-take'); }], ['Move them to your own place.', () => { putAt(B, myPlace().add(new THREE.Vector3(.12, 0, -.05)), 'mine'); gesture('earplugs-move'); }], ['Leave them.', () => {}]] },
-      bowl: { look: '(A full bowl, still warm, at a place nobody sits. A spoon laid across it, the way a man lays a spoon down when he means to come back.)', opts: [['Eat from it.', () => { gesture('bowl-eat'); if (S.soup) S.soup.visible = false; G.line('(It is good. It is exactly as warm as yours.)'); }], ['Move it out of the way.', () => { putAt(B, B.origin.clone().add(new THREE.Vector3(.18, 0, .3)), 'moved'); gesture('bowl-move'); }], ['Leave it.', () => {}]] },
+      earplugs: { look: '(Orange foam, soft. Still warm, as if they have just come out of somebody’s ears.)', opts: [['Pick them up and look.', () => { gesture('earplugs-look'); G.line('(Orange foam. Warm. They smell faintly of wax, and of another man’s hair.)'); }], ['Put them in your pocket.', () => { take(B); gesture('earplugs-take'); }], ['Move them to your own place.', () => { putAt(B, myPlace().add(new THREE.Vector3(.12, 0, -.05)), 'mine'); gesture('earplugs-move'); }], ['Leave them.', () => {}]] },
+      bowl: { look: '(A full bowl, still warm, at a place with no crumbs. A spoon laid across it, the way a man lays a spoon down when he means to come back.)', opts: [['Eat from it.', () => { gesture('bowl-eat'); if (S.soup) S.soup.visible = false; G.line('(It is good. It is exactly as warm as yours.)'); }], ['Move it out of the way.', () => { putAt(B, B.origin.clone().add(new THREE.Vector3(.18, 0, .3)), 'moved'); gesture('bowl-move'); }], ['Leave it.', () => {}]] },
       photo: { look: '(A photograph, a woman on a beach, the colours gone orange. On the back, in a child’s hand: MAMMA 1989.)', opts: [['Take it down and look.', () => { gesture('photo-look'); G.line('(She is laughing at whoever holds the camera. There is a thumbprint worn into the corner.)'); }], ['Put it in your pocket.', () => { take(B); gesture('photo-take'); }], ['Tear it.', () => { B.mesh.visible = false; B.state = 'torn'; setEntry(B, false); gesture('photo-tear', { seenBy: witnesses(playerPos()) }); S.truths.push('You tore Gabri’s photograph.'); G.line('(It tears more easily than you expected.)'); }], ['Leave it.', () => {}]] },
       keys: { look: '(Van keys on a ring with a leather tag. Somebody has written WALTER on the tag, and under it, smaller, NOT YOURS.)', opts: [['Take them.', () => { take(B); gesture('keys-take'); G.flags.add('tobia-has-keys'); }], ['Leave them.', () => {}]] },
       knife: { look: '(A bread knife. The loaf is half cut. That is all.)', opts: [['Take it.', () => { take(B); gesture('knife-take'); }], ['Put it up on the fridge.', () => { putAt(B, new THREE.Vector3(-6.1, 1.6, -8.25), 'fridge'); gesture('knife-move'); }], ['Leave it.', () => {}]] }
@@ -310,7 +310,7 @@ export function createSociety(G) {
     const out = [];
     for (const p of present()) {
       const a = posOf(p);
-      if (seat.side === 'south') { if (Math.hypot(a.x - seat.x, a.z - seat.z) < 1.6) out.push(p.key); continue; }
+      if (seat.side === 'south' || seat.side === 'north') { if (Math.hypot(a.x - seat.x, a.z - seat.z) < 1.6) out.push(p.key); continue; }
       const sameSide = Math.abs(a.x - seat.x) < .45, dz = Math.abs(a.z - seat.z);
       if (sameSide && dz > .3 && dz < 1.0) out.push(p.key);
       else if (!sameSide && Math.abs(a.x - seat.x) < 2.2 && dz < .4 && p.npc.seated) out.push(p.key); // across the table
@@ -319,7 +319,7 @@ export function createSociety(G) {
   }
   function sit(seat) {
     if (S.seated || !G.canAct()) return;
-    if (seat.mine && S.placeDenied) { G.line('(Somebody’s coat is over the back of the chair. There is no bowl. There is no place for you.)'); tense(.2); return; }
+    if (seat.mine && S.placeDenied) { G.line('(There is a coat over the back of the chair. There is no bowl.)'); tense(.2); return; }
     S.seated = seat; seat.entry.prompt = '[ E ] STAND UP';
     G.playerAnchor.position.set(seat.x - seat.face[0] * .08, 0, seat.z - seat.face[1] * .08);
     G.camera.rotation.set(-.12, Math.atan2(-seat.face[0], -seat.face[1]), 0, 'YXZ'); G.look.yaw = 0; G.look.pitch = 0;
@@ -403,7 +403,7 @@ export function createSociety(G) {
       S.answers++; S.testimony.push({ topic, to: asker, kind, t: now(), listeners });
       if (text) G.line('TOBIA: ' + text);
       def.on[kind]?.(listeners);
-      if (kind === 'silence') { tense(.05); G.line(pick(['(You say nothing. The question stays on the table between the glasses.)', '(Nothing. Somebody scrapes a chair.)'])); }
+      if (kind === 'silence') { tense(.05); G.line(pick(['(You say nothing. The question stays on the table between the glasses.)', '(Nothing. A chair scrapes.)'])); }
       if (kind === 'leave') { gesture('walked-off', { seenBy: [asker, ...listeners] }); }
     };
     G.line(`${UP(asker)}: ${def.q}`);
@@ -571,17 +571,17 @@ export function createSociety(G) {
   function host() { return primoPresent() ? 'primo' : G.flags.has('sat-his-chair') ? 'tobia' : ['ines', 'dario', 'walter', 'anna'].find(k => who(k) && alive(k)) || null; }
   const CALL = {
     ines: ['INES: Sit, before it goes cold. (She does not sit in his place. She stands behind it.)', 'INES: Table. (She has not raised her voice. They come.)', 'INES: We eat. (She hears herself say it.)'],
-    dario: ['DARIO: The table. He would not have wanted it to go cold. (Nobody asks how he knows.)', 'DARIO: Sit. All of you. (He waits a little too long for it to work.)'],
+    dario: ['DARIO: The table. He would not have wanted it to go cold. (Franco looks at the ceiling.)', 'DARIO: Sit. All of you. (He waits a little too long for it to work.)'],
     walter: ['WALTER: Right. Eat. (He counts the chairs out loud, and stops before the end.)', 'WALTER: Everybody down. (It is what he says at the quarry before a charge.)'],
-    anna: ['ANNA: It is ready. It was ready at eight. (Nobody says who used to say it.)', 'ANNA: Somebody has to eat this. (They sit down.)']
+    anna: ['ANNA: It is ready. It was ready at eight. (She wipes a clean spoon.)', 'ANNA: Somebody has to eat this. (They sit down.)']
   };
   function hostTobia() {
-    G.line('(Nobody calls anybody. They sit down, and the talk stops, and it goes on having stopped. It is you they are waiting for.)');
+    G.line('(They sit down without being called, and the talk stops, and it goes on having stopped. It is you they are waiting for.)');
     if (S.hosted) { S.hosted++; return; } S.hosted = 1;
-    later(4, () => offer('THE TABLE', '(The spoons are straight, and nobody has touched one. Somebody has to say it.)', [
+    later(4, () => offer('THE TABLE', '(The spoons are straight. The soup has stopped steaming.)', [
       ['“We eat.”', () => { G.flags.add('host-spoke'); G.line('(They eat. It is not your voice they are obeying. You do not know whose sentence that was.)'); for (const p of present()) affect(p.key, { t: .3, f: .3 }); S.truths.push('You said it, and they ate.'); }],
-      ['Say nothing.', () => { G.line('(It takes a long time. Then somebody breaks the bread without being told, and looks ashamed.)'); for (const p of present()) affect(p.key, { g: .15 }); S.truths.push('They waited for you to say it. You let the soup go cold.'); }]
-    ], { timeout: 16, onTimeout: () => G.line('(Somebody breaks the bread without being told, and looks ashamed.)') }));
+      ['Say nothing.', () => { G.line('(It takes a long time. Then there is the sound of bread being broken, under the table, where it cannot be seen.)'); for (const p of present()) affect(p.key, { g: .15 }); S.truths.push('They waited for you to say it. You let the soup go cold.'); }]
+    ], { timeout: 16, onTimeout: () => G.line('(There is the sound of bread being broken, under the table, where it cannot be seen.)') }));
   }
   function gatherStart() {
     const H = host(); if (!H || (H !== 'primo' && present().length < 4)) return;
@@ -597,7 +597,7 @@ export function createSociety(G) {
     // v34: no earplug business at the table. The plugs stay a thing on the cloth that people notice or move.
     if (!havePlugs) S.missingEarplugs = true;
     // the arrangement
-    if (S.placeDenied) add(4.5, () => { G.line('(There is no place set for you. A coat is over the back of your chair. Nobody mentions it.)'); tense(.3); });
+    if (S.placeDenied) add(4.5, () => { G.line('(There is no place set for you. There is a coat over the back of your chair, a big one, still cold from outside.)'); tense(.3); });
     else if (S.gather.n === 2) add(4.5, () => { G.line('IL PRIMO: Tobia. There. (He points at the empty chair between Dario and Sergio.) Nobody is using it tonight.'); A.pointed = 'east1'; });
     else { const worst = present().filter(p => p.key !== 'primo').sort((a, b) => standing(a.key) - standing(b.key))[0]; if (worst && S.gather.n > 2 && H !== 'tobia') add(4.5, () => G.line(`IL PRIMO: Tobia, sit near ${nm(worst.key)}. You two have not talked.`)); }
     // the situation he lets happen
@@ -650,7 +650,7 @@ export function createSociety(G) {
     S.primoStopped = true;
     G.line('SERGIO: The thing nobody says about the cellar is that the vents—');
     G.line('IL PRIMO: Not now, Sergio. (He does not raise his voice.) Let him find it.');
-    G.line('(Sergio drinks. Nobody looks at anybody.)');
+    G.line('(Sergio drinks. The spoons have all stopped.)');
     S.truths.push('Il Primo stopped Sergio telling you about the vents. He wanted you to find it yourself.');
   }
   function exclusion() {
@@ -677,7 +677,7 @@ export function createSociety(G) {
     const cold = present().filter(p => p.key !== 'primo' && standing(p.key) <= -1).length;
     if ((now() - S.lastRumourAt < 120 && S.heardTold.length) || cold >= 4) {
       S.allLookUntil = now() + 3.2; S.talkStop = now();
-      setTimeout(() => (G.ambient || G.line)(pick(['(The talk stops when you come in. Somebody puts a glass down. After a while, the weather.)', '(A conversation by the stove ends in the middle of a word.)', '(Everyone is suddenly busy with their plates.)'])), 600);
+      setTimeout(() => (G.ambient || G.line)(pick(['(The talk stops when you come in. After a while, the weather.)', '(A conversation by the stove ends in the middle of a word.)', '(Everyone is suddenly busy with their plates.)'])), 600);
       tense(.15);
     }
     if (S.frameAt && !S.framed && now() > S.frameAt) frame();
@@ -700,7 +700,7 @@ export function createSociety(G) {
     S.doorWarned = now(); S.doorAt = now() + 9; tense(.25);
     const friend = keys.filter(k => standing(k) >= 1).sort((a, b) => standing(b) - standing(a))[0];
     G.line('(The door is shut. You hear the bolt go across on the other side. Then nothing.)');
-    setTimeout(() => G.line(friend ? `(After a long time the bolt slides back. ${nm(friend)} opens the door and goes back in without a word.)` : '(After a long time the bolt slides back by itself. Nobody is behind it.)'), 8200);
+    setTimeout(() => G.line(friend ? `(After a long time the bolt slides back. ${nm(friend)} opens the door and goes back in without a word.)` : '(After a long time the bolt slides back by itself.)'), 8200);
     return true;
   }
   function gazeFor(npc) {
@@ -728,7 +728,7 @@ export function createSociety(G) {
     if (requestGate(npc)) return 'handled';
     const give = returnTo(k);
     if (give) { offer(UP(k), '', [[`Give back the ${({ photo: 'photograph', keys: 'keys', earplugs: 'earplugs' })[give]}.`, () => { S.carried.delete(give); const B = S.belong[give]; B.state = 'returned'; gesture(give + '-return'); G.line(`${UP(k)}: ${give === 'photo' ? '(He takes it without looking at it and puts it inside his jacket.)' : '(A look you cannot read.) Where were they.'}`); }], ['Say nothing about it.', () => {}]]); return 'handled'; }
-    if (standing(k) <= -2.2 && npc.talkedOnce) return pick([`(${nm(k)} does not answer. ${pick(['They keep eating.', 'They look past you.', 'They get up and go to the sink.'])})`, `(You ask. ${nm(k)} turns to say something to somebody else.)`]);
+    if (standing(k) <= -2.2 && npc.talkedOnce) return pick([`(${nm(k)} does not answer. ${pick(['They keep eating.', 'They look past you.', 'They get up and go to the sink.'])})`, `(You ask. ${nm(k)} turns away, and asks for the salt.)`]);
     return null;
   }
   function onDialogueChoice(npc) { const k = npc.socialKey; if (!k) return; S.lastTalkAt = now(); vio().noteTalk?.(k); errandTalk(k); S.gestures += .5; witnesses(playerPos(), { speech: true }).forEach(w => { if (w !== k && SOCIAL[w]?.loyalty > .8 && standing(k) < 0) affect(w, { g: .15 }); }); }
@@ -759,11 +759,11 @@ export function createSociety(G) {
     const causes = (filter) => ps.flatMap(k => S.rel[k].causes.filter(filter || (() => true)).map(c => ({ ...c, k }))).sort((a, b) => b.w - a.w);
     let E;
     if ((avg <= -.8 && hostile >= 5 && !protector) || S.placeDenied && hostile >= 4) {
-      L.push(...causes().slice(0, 5).map(c => c.text)); if (S.placeDenied) L.push('By the last dinner there was no place set for you. Nobody had decided it out loud.'); if (S.refused) L.push(`You did not come to the table ${S.refused === 1 ? 'once' : S.refused + ' times'}.`);
-      E = { id: 'exclusion', title: 'The Exclusion', small: 'ENDING · THE EXCLUSION', copy: 'Sunday came. ' + M9.them(['pino', 'walter'], 'Pino and Walter', 'They') + ' brought the cars round to the lane and everybody got in. ' + M9.them('walter', 'Walter', 'Somebody') + ' counted the seats twice, out loud, and both times the number came out one short. Nobody needed to raise a hand to you. The cars simply left, and the fog closed behind the tail-lights, and the porch lamp went out on a timer nobody had set.', voice: 'Nobody hunted you. Nobody had to.', choice: 'preserve', finale: [[1.2, 'Voice: Sunday. The cars on the lane, engines running.'], [8.5, M9.them('walter', 'Walter', 'Voice') + ': That is everyone.'], [14.5, 'Tobia: I am on the porch. I am standing right here.'], [20.5, 'Tobia: The tail-lights go. The lamp goes out.']] };
+      L.push(...causes().slice(0, 5).map(c => c.text)); if (S.placeDenied) L.push('By the last dinner there was no place set for you.'); if (S.refused) L.push(`You did not come to the table ${S.refused === 1 ? 'once' : S.refused + ' times'}.`);
+      E = { id: 'exclusion', title: 'The Exclusion', small: 'ENDING · THE EXCLUSION', copy: 'Sunday came. ' + M9.them(['pino', 'walter'], 'Pino and Walter', 'They') + ' brought the cars round to the lane and everybody got in. ' + M9.them('walter', 'Walter', 'Somebody') + ' counted the seats twice, out loud, and both times the number came out one short. The cars simply left, and the fog closed behind the tail-lights, and the porch lamp went out by itself.', voice: 'You stood there until you could not hear the engines.', choice: 'preserve', finale: [[1.2, 'Voice: Sunday. The cars on the lane, engines running.'], [8.5, M9.them('walter', 'Walter', 'Voice') + ': That is everyone.'], [14.5, 'Tobia: I am on the porch. I am standing right here.'], [20.5, 'Tobia: The tail-lights go. The lamp goes out.']] };
     } else if (conflictN >= 3) {
       L.push(...deaths); const cs = S.conflicts.slice(-5).map(c => `${nm(c.a)} turned against ${c.b === 'tobia' ? 'you' : nm(c.b)}: ${c.why}.`); L.push(...cs);
-      E = { id: 'disintegration', title: 'The Disintegration', small: 'ENDING · THE DISINTEGRATION', copy: 'It did not end in the cellar. It ended in the kitchen, the yard, the lane: people who had shared a table for years stopped speaking, then stopped sleeping in the same house. ' + M9.them('franco', 'Franco left at night. ') + M9.them('dario', 'Dario locked himself in with the record. ') + 'Somebody hurt somebody in the barn and nobody would say who. You watched it come apart along the lines you had drawn without knowing you were drawing them.', voice: 'You did not break them. You only repeated things.', choice: 'expose' };
+      E = { id: 'disintegration', title: 'The Disintegration', small: 'ENDING · THE DISINTEGRATION', copy: 'It did not end in the cellar. It ended in the kitchen, the yard, the lane: people who had shared a table for years stopped speaking, then stopped sleeping in the same house. ' + M9.them('franco', 'Franco left at night. ') + M9.them('dario', 'Dario locked himself in with the record. ') + 'There was blood in the barn, and two people with their sleeves rolled down. You watched it come apart along the lines you had drawn without knowing you were drawing them.', voice: 'You did not break them. You only repeated things.', choice: 'expose' };
     } else if (keysHeld && left) {
       L.push(`You had ${S.carried.has('keys') ? 'Walter’s keys' : 'a seat in Pino’s van'}.`, `${nm(left)} ${S.promised === left ? 'had asked you to take them, and you had said yes' : 'trusted you more than anyone in the house'}.`, ...causes().slice(0, 3).map(c => c.text));
       E = { id: 'abandonment', title: 'The Abandonment', small: 'ENDING · THE ABANDONMENT', copy: `You drove before dawn and did not look back, the way Pino said. You were three villages away before you thought of ${nm(left)}. You told yourself there had not been room. There had been room. Later you would read that the farmhouse had been found empty, except for one person, and the name was ${nm(left)}.`, voice: 'You survived. Someone paid for the seat.', choice: 'preserve' };
@@ -775,7 +775,7 @@ export function createSociety(G) {
       if (!L.length) L.push('Nothing you did was decisive. Everything you did was noticed.', 'Il Primo arranged the table every evening, and then put his earplugs in.');
       E = { id: 'witness', title: 'The Witness', small: 'ENDING · THE WITNESS', copy: 'You stayed until the end. You saw every chair empty, one by one, and every reason, and you understood at last that Il Primo had not done anything. He had arranged who sat where, and when the bread was cut, and who was asked which question in front of whom. Then he put his earplugs in and waited. He obtained exactly what he wanted without once having to act.', voice: 'He did not need a monster. He had people.', choice: 'fill' };
     }
-    if (S.heardTold.some(h => h.worse)) L.push('Somebody had been telling your story differently. You heard part of it once, by the stove.');
+    if (S.heardTold.some(h => h.worse)) L.push('Your story had been going round the house in another version. You heard part of it once, by the stove.');
     E.ledger = [...new Set(L)].slice(0, 8);
     S.ending = E; return E;
   }
@@ -1035,7 +1035,7 @@ export function createSociety(G) {
     const M = G.mat, home = G.home();
     // a basin on the kitchen table, for pouring things away
     const basin = new THREE.Mesh(new THREE.CylinderGeometry(.16, .11, .1, 18, 1, true), M(0xdedad0, .4, { side: THREE.DoubleSide })); basin.position.set(-7.62, .92, -6.48); home.group.add(basin);
-    home.interactables.push({ id: 'basin', type: 'social', object: basin, point: basin.position, radius: 1.8, get prompt() { return VIO?.poisoned() ? '[ E ] THE BASIN — GET IT OUT' : R.carry.has('thermos') ? '[ E ] THE BASIN' : '[ E ] A BASIN'; }, run: () => { if (vio().poisoned()) { vio().purge(); return; } if (!R.carry.has('thermos')) { G.line('(Enamel, chipped. Somebody has scrubbed it very hard.)'); return; } offer('THE BASIN', '(The thermos is warm against your ribs.)', [['Pour it away.', () => { R.carry.delete('thermos'); { const th = G.thermos?.(); if (th) { G.place(th, G.home().group, -7.36, .93, -6.62, 0); th.rotation.z = Math.PI * .5; } G.attend?.(new THREE.Vector3(-7.62, .95, -6.48), { dur: 2.4, fov: 46, tag: 'basin' }); } set('thermos-poured'); S.gestures++; G.line('(It smells of honey and of a pharmacy. It goes down the drain in a long thread.)'); const seen = witnesses(playerPos()); if (seen.includes('ines')) { affect('ines', { g: 1.2, t: -1 }, 'Ines watched you pour her thermos down the drain.'); set('ines-saw-pour'); } }], ['Keep it.', () => {}]]); } });
+    home.interactables.push({ id: 'basin', type: 'social', object: basin, point: basin.position, radius: 1.8, get prompt() { return VIO?.poisoned() ? '[ E ] THE BASIN — GET IT OUT' : R.carry.has('thermos') ? '[ E ] THE BASIN' : '[ E ] A BASIN'; }, run: () => { if (vio().poisoned()) { vio().purge(); return; } if (!R.carry.has('thermos')) { G.line('(Enamel, chipped. It has been scrubbed until the blue came off.)'); return; } offer('THE BASIN', '(The thermos is warm against your ribs.)', [['Pour it away.', () => { R.carry.delete('thermos'); { const th = G.thermos?.(); if (th) { G.place(th, G.home().group, -7.36, .93, -6.62, 0); th.rotation.z = Math.PI * .5; } G.attend?.(new THREE.Vector3(-7.62, .95, -6.48), { dur: 2.4, fov: 46, tag: 'basin' }); } set('thermos-poured'); S.gestures++; G.line('(It smells of honey and of a pharmacy. It goes down the drain in a long thread.)'); const seen = witnesses(playerPos()); if (seen.includes('ines')) { affect('ines', { g: 1.2, t: -1 }, 'Ines watched you pour her thermos down the drain.'); set('ines-saw-pour'); } }], ['Keep it.', () => {}]]); } });
     // Pino's van, parked in the yard outside the farmhouse door
     // hidden until Pino first mentions it, so it never sits in the opening shot
     const v = G.buildVan(zoneOf('road').group); v.position.set(6.2, 0, -1.6); v.rotation.y = Math.PI * .5; v.traverse(o => { if (o.isSpotLight) o.intensity = 0; }); v.visible = false; R.van = v;
@@ -1127,7 +1127,7 @@ export function createSociety(G) {
     // Dario: closer, and with a claim on Tobia that is not only warmth
     affect('dario', { t: 1.4, f: .2 }); S.rel.dario.claimed = true;
     note('dario', has('skull-unasked') ? 'You brought Dario the head from the grave before he had asked for it.' : 'You brought Dario the head from the grave, as he asked.');
-    S.truths.push('Dario kissed the head you brought him from under the willow.' + (seen.length ? ` ${seen.map(nm).join(', ')} saw it.` : ' Nobody else saw it.'));
+    S.truths.push('Dario kissed the head you brought him from under the willow.' + (seen.length ? ` ${seen.map(nm).join(', ')} saw it.` : ' The others were looking at their plates.'));
     G.journal({ id: 'the-head', title: 'The Head', description: 'I gave Dario the head from the grave under the willow. He held it for a long time. Then he kissed it, on the forehead. He did not say anything, and I did not ask.' + (seen.length ? ` ${seen.map(nm).join(', ')} ${seen.length > 1 ? 'were' : 'was'} in the room.` : ''), kind: 'witness account', zone: 'home' });
     const R2 = { sergio: 'SERGIO: (very quietly) Cazzo.', ines: '(Ines has stopped drying the plate in her hands.)', walter: '(Walter nods, once, as if something has been signed.)', marta: '(Marta is drawing, fast, without looking at the paper.)', franco: '(Franco laughs once, through his nose, and then does not.)', anna: '(Anna looks at you as if you were very far away.)', gabri: '(Gabri is looking at Dario’s mouth.)', pino: '(Pino goes out to the yard. You hear the van door.)', livia: '(Livia writes something on a napkin and folds it twice.)', ottavio: '(Ottavio did not look up.)' };
     seen.slice(0, 2).forEach((k, i) => later(2 + i * 3, () => R2[k] && G.line(R2[k])));
@@ -1254,7 +1254,7 @@ export function createSociety(G) {
     if (B.spoons > 0 && !B.eaten && d > 3.2) { B.awayT = (B.awayT || 0) + dt; if (B.awayT > 12 && !B.half) { B.half = true; if (alive('anna')) affect('anna', { g: has('anna-asked') ? 1.6 : 1, t: -.6 }, 'You ate some of her husband’s supper and left the rest.'); S.truths.push('You ate half of the husband’s supper and walked away from it.'); } }
   }
   function bowlTouch(B) {
-    if (B.eaten || !S.soup?.visible) { G.line('(Empty. Somebody has wiped the rim with a thumb.)'); return; }
+    if (B.eaten || !S.soup?.visible) { G.line('(Empty. There is a thumb-mark all the way round the rim.)'); return; }
     if (S.bowlCover?.visible) { S.bowlCover.visible = false; G.line('(You lift the saucer off. Underneath, still warm.)'); gesture('bowl-move'); return; }
     B.spoons = (B.spoons || 0) + 1; B.awayT = 0;
     const at = B.mesh.getWorldPosition(new THREE.Vector3());
@@ -1264,7 +1264,7 @@ export function createSociety(G) {
     const seen = witnesses(playerPos());
     if (B.spoons === 1) {
       G.line('(You pick up his spoon. It is heavier than yours.)');
-      if (seen.includes('anna')) { later(1.4, () => G.line(pick(['(Anna’s hands go flat on the table.)', '(Anna puts down the ladle very gently, as if it might wake somebody.)']))); later(1.5, () => G.attend?.(() => handK('anna') || headK('anna'), { dur: 2.2, fov: 48, tag: 'anna-hands', pri: 2 })); }
+      if (seen.includes('anna')) { later(1.4, () => G.line(pick(['(Anna’s hands go flat on the table.)', '(Anna puts down the ladle very gently, as if there were a child asleep in the next room.)']))); later(1.5, () => G.attend?.(() => handK('anna') || headK('anna'), { dur: 2.2, fov: 48, tag: 'anna-hands', pri: 2 })); }
       gesture('bowl-move', { seenBy: seen });
     } else if (B.spoons === 2) G.line(pick(['(It is exactly as warm as yours.)', '(You can feel them not looking.)']));
     else { B.eaten = true; S.soup.visible = false; gesture('bowl-eat', { seenBy: seen }); G.line('(The bowl is empty. You put his spoon down the way it was.)'); if (seen.includes('anna')) later(2, () => G.attend?.(() => headK('anna'), { dur: 2.4, fov: 52, tag: 'anna-after', pri: 2 })); }
@@ -1360,17 +1360,17 @@ export function createSociety(G) {
     if (!has('ines-apology')) motive('ines', 'cup', 'You took the boy from her and made her a poisoner in front of the whole table. She decided, very calmly, that you should at least go gently.', true);
   }
   // ---- the van, the count, the road -------------------------------------------------------
-  function warnPino() { set('warned-pino'); me('Walter wants your van not to start.'); say('pino', '(Very still.) Walter. (He goes straight past you into the house.)'); later(15, () => { conflict('pino', 'walter', 'you told Pino what Walter had asked'); say(null, 'In the hall, Pino has Walter against the dresser by his coat. Nobody stops them. Il Primo watches from the table with his hands folded.'); set('walter-exposed'); if (has('walter-yes') || has('walter-inform')) motive('walter', 'lead', 'He gave you a task and you carried it straight to the man it was about. He was humiliated in the hall in front of Il Primo. He needs to know where the weight went, and it went to you.'); }); }
+  function warnPino() { set('warned-pino'); me('Walter wants your van not to start.'); say('pino', '(Very still.) Walter. (He goes straight past you into the house.)'); later(15, () => { conflict('pino', 'walter', 'you told Pino what Walter had asked'); say(null, 'In the hall, Pino has Walter against the dresser by his coat. Il Primo watches from the table with his hands folded.'); set('walter-exposed'); if (has('walter-yes') || has('walter-inform')) motive('walter', 'lead', 'He gave you a task and you carried it straight to the man it was about. He was humiliated in the hall in front of Il Primo. He needs to know where the weight went, and it went to you.'); }); }
   function walterStopsPino() { set('pino-stopped'); later(10, () => { R.rotorIn = false; R.rotorBy = R.rotorBy || 'walter'; set('pino-turned'); note('pino', 'Walter reached the van before Pino did, because you told him.'); affect('pino', { g: 2.5, t: -2 }, 'You told Walter that Pino was leaving.'); pinoStuck(); }); }
   // after the dinner Pino goes out to the van; whoever is with him or against him is decided now
   function pinoGoes() {
     if (!alive('pino') || has('pino-gone') || has('pino-turned') || R.reqs.pino?.state !== 'done') return;
-    if (!['accepted', 'bargained', 'postponed'].includes(R.reqs.pino.outcome)) { set('pino-turned'); later(40, () => { if (G.zone() === 'home') say(null, 'Pino went out to the van after dinner. Twenty minutes later he came back in and sat down without taking his jacket off.'); }); S.truths.push('Pino turned back at the combine a third time. Nobody was in the passenger seat.'); return; }
+    if (!['accepted', 'bargained', 'postponed'].includes(R.reqs.pino.outcome)) { set('pino-turned'); later(40, () => { if (G.zone() === 'home') say(null, 'Pino went out to the van after dinner. Twenty minutes later he came back in and sat down without taking his jacket off.'); }); S.truths.push('Pino turned back at the combine a third time. The passenger seat was empty, with the belt done up.'); return; }
     if (has('pino-turned-plan')) { set('pino-turned'); say(null, 'Pino stays in his chair after dinner. He does not look at you.'); return; }
     if (has('pino-leaving') && npcOf('pino')?.borrowed) return;   // he is already out there
     set('pino-leaving');
     if (!has('walter-yes') && !has('walter-inform') && R.reqs.walter && alive('walter') && R.rotorIn) { R.rotorIn = false; R.rotorBy = 'walter'; note('walter', 'Walter took the rotor out of Pino’s van himself.'); later(20, () => primoRotor()); }
-    if (G.zone() === 'home') say(null, 'Pino puts his jacket on and goes out to the yard. Nobody looks up' + M9.them('walter', ' except Walter') + '.');
+    if (G.zone() === 'home') say(null, 'Pino puts his jacket on and goes out to the yard.' + M9.them('walter', ' Walter counts to twenty and looks up.'));
     leaveHouse('pino', () => { sendTo('pino', 'road', 4.6, -.2, Math.PI); R.pinoWait = now(); });
   }
   // Il Primo found a small part on the dresser. He does not know what it belongs to, he says.
@@ -1444,9 +1444,9 @@ export function createSociety(G) {
   function darioGoesDown() {
     if (!alive('dario') || has('cellar-over') || !R.reqs.dario || R.reqs.dario.outcome !== 'accepted') return;
     if (has('dario-down') && npcOf('dario')?.borrowed) return;
-    set('dario-down'); if (G.zone() === 'home') say(null, 'Dario gets up from the table and goes to the cellar hatch.' + M9.them('primo', ' Il Primo watches him go.', ' Nobody watches him go.'));
+    set('dario-down'); if (G.zone() === 'home') say(null, 'Dario gets up from the table and goes to the cellar hatch.' + M9.them('primo', ' Il Primo watches him go.', ' The hatch stays open.'));
     leaveHouse('dario', () => { sendTo('dario', 'cellar', 0, -.6, Math.PI); });
-    later(240, () => { if (!has('cellar-came') && !has('cellar-over')) { set('cellar-over'); const n = npcOf('dario'); if (n) returnHome(n); affect('dario', { g: 2 }, 'You promised to sit with Dario in the cellar and you did not come.'); if (G.zone() === 'home') say('dario', '(Back at the table, to nobody.) Nobody came.'); if (S.rel.dario.marked || has('lied-aurelio')) motive('dario', 'cord', 'You promised to watch him and left him alone with it. He has decided Il Bianco has started in you instead, and that he will be the one who sees it finish.'); } });
+    later(240, () => { if (!has('cellar-came') && !has('cellar-over')) { set('cellar-over'); const n = npcOf('dario'); if (n) returnHome(n); affect('dario', { g: 2 }, 'You promised to sit with Dario in the cellar and you did not come.'); if (G.zone() === 'home') say('dario', '(Back at the table, to his plate.) You didn’t come.'); if (S.rel.dario.marked || has('lied-aurelio')) motive('dario', 'cord', 'You promised to watch him and left him alone with it. He has decided Il Bianco has started in you instead, and that he will be the one who sees it finish.'); } });
   }
   function cellarScene() {
     set('cellar-came'); set('cellar-over');
@@ -1457,7 +1457,7 @@ export function createSociety(G) {
       ['“Dario. I’m looking at you. I see you.”', () => { me('Dario. I’m looking at you. I see you.'); say(null, 'His hands come down. He starts to cry like someone who has been holding it since he was nineteen.'); affect('dario', { t: 3, g: -3 }); set('dario-seen'); returnHome(npcOf('dario')); }],
       ['(Hold his wrists.)', () => { say(null, 'He fights you, hard, then all at once he stops.'); affect('dario', { t: 1.5, g: -1 }); returnHome(npcOf('dario')); }],
       ['(Watch.)', () => { say(null, 'You watch. After a long time his hands relax. He is smiling.'); memberDies('dario', '(Dario is lying by the turntable when they come down for the record. He is smiling.)', 'Dario filled himself in the cellar with his hands over his mouth. You were there. You watched, because he asked you to.'); }],
-      ['(Go back up the stairs.)', () => { say(null, 'You go. Behind you, the needle hisses in the run-out groove.'); memberDies('dario', '(Dario is lying by the turntable when they come down for the record. Nobody was with him.)', 'Dario filled himself in the cellar. You went down, saw what he was doing, and went back up.'); }]
+      ['(Go back up the stairs.)', () => { say(null, 'You go. Behind you, the needle hisses in the run-out groove.'); memberDies('dario', '(Dario is lying by the turntable when they come down for the record. He had folded his jacket.)', 'Dario filled himself in the cellar. You went down, saw what he was doing, and went back up.'); }]
     ], { timeout: 14, silence: () => memberDies('dario', '(Dario is lying by the turntable when they come down for the record. He is smiling.)', 'Dario filled himself in the cellar while you stood there and said nothing.') });
   }
   // ---- the five places where it can happen ----------------------------------------------
@@ -1501,7 +1501,7 @@ export function createSociety(G) {
     say('gabri', '(Bright, too bright.) Sit with me. The light’s enough for two.');
     ch([
       ['(Sit down beside him.)', () => { if (mercy()) { say(null, 'His hand comes out from behind his back with the bread knife in it, and stays there, shaking. He puts it on the floor.'); defuse('gabri', 'Gabri could not do it.'); R.scene = null; return; } R.scene = null; say(null, 'You sit. The fridge hums. His hand comes out from behind his back.'); const n = npcOf('gabri'); if (n) G.peril.wield(n, 'knife'); vio().strike(m, 'thrust'); }],
-      ['“I knew what was in the thermos, Gabri. I’m sorry.”', () => { me('I knew what was in the thermos, Gabri. I’m sorry.'); say(null, 'He looks at you as if nobody has ever told him the truth before. The bread knife, which was behind his back, goes on the floor between his feet.'); defuse('gabri', 'You told Gabri the truth about the thermos, at the fridge.'); R.scene = null; }],
+      ['“I knew what was in the thermos, Gabri. I’m sorry.”', () => { me('I knew what was in the thermos, Gabri. I’m sorry.'); say(null, 'He looks at you for a long time, and nods, as if you had told him a price. The bread knife, which was behind his back, goes on the floor between his feet.'); defuse('gabri', 'You told Gabri the truth about the thermos, at the fridge.'); R.scene = null; }],
       ['“Not now, Gabri.”', () => { me('Not now, Gabri.'); say('gabri', '(He laughs.) It’s never now.'); m.born = now(); R.scene = null; }]
     ], { timeout: 12, silence: () => { say('gabri', 'Sit.'); R.scene = null; m.born = now() - 30; affect('gabri', { g: .4 }, 'You stood there in the fridge light and said nothing to Gabri.'); } });
   }
@@ -1519,7 +1519,7 @@ export function createSociety(G) {
     say('franco', 'So the priest gets on the scooter— (He lets it die.) Come here. Hold the joint for me. Both hands.');
     ch([
       ['(Hold the joint.)', () => { if (mercy()) { say(null, 'The cleaver comes down an inch from your fingers and stays there.'); defuse('franco', 'Franco missed on purpose.'); R.scene = null; return; } kill('franco', 'cleaver'); }],
-      ['“Why do you keep the knife so clean, Franco?”', () => { me('Why do you keep the knife so clean, Franco?'); say(null, 'Franco looks at the blade. Thirty years, and nobody has asked.'); say('franco', 'So it doesn’t look like what it is. (He puts it down.) Go on. Go and eat.'); defuse('franco', 'You asked Franco why he keeps the knife clean.'); R.scene = null; }],
+      ['“Why do you keep the knife so clean, Franco?”', () => { me('Why do you keep the knife so clean, Franco?'); say(null, 'Franco looks at the blade, both sides.'); say('franco', 'So it doesn’t look like what it is. (He puts it down.) Go on. Go and eat.'); defuse('franco', 'You asked Franco why he keeps the knife clean.'); R.scene = null; }],
       ...(has('named-franco') && !has('dario-sergio-plan') ? [['“Dario made me say it. I’m sorry.”', () => { me('Dario made me say it. I’m sorry.'); say('franco', 'Dario didn’t make you. (But he puts the cleaver down.) Madonna cane. Get out of my kitchen.'); defuse('franco', 'You apologised to Franco in the kitchen.'); R.scene = null; }]] : []),
       ['(Walk out of the kitchen.)', () => { m.born = now(); R.scene = null; }]
     ], { timeout: 12, leave: () => { m.born = now(); R.scene = null; }, silence: () => { if (mercy()) { defuse('franco', 'He couldn’t.'); R.scene = null; } else kill('franco', 'cleaver'); } });
@@ -1542,17 +1542,17 @@ export function createSociety(G) {
     cloth: 'Ines came up behind you with the white cloth she is always folding and held it over your mouth and nose, and hummed, the way she does on the ward at four in the morning, until Il Bianco had filled you. Nobody here fills alone.',
     knife: 'You heard the floor once, behind you. Then the knife, which is an ordinary bread knife, the one on the kitchen table, the one everybody uses.',
     burin: 'Marta came from behind with her burin, the way she cuts a figure into the grain: one long stroke, and then the small careful ones. Afterwards she carved it, and in the carving it was you who had done something to her first.',
-    hands: 'Hands, from behind, on your throat. No word. Somebody counting under their breath, the way a man counts a load.',
+    hands: 'Hands, from behind, on your throat. No word. Breath, and numbers in it, the way a man counts a load.',
     belt: 'A belt, from behind, pulled tight by a man who had spent thirty years not going in. This time he went in.',
     cushion: 'A cushion from the settle, over your face, held by someone very light who hummed four notes and stopped on the fifth, where there is only breath.',
     van: 'The van came out of the fog with its lights off and did not brake. Afterwards they said it was the fog. Nobody on the provinciale could see anything that night.',
     gas: 'The hatch did not open. The vents had been taped over from outside. It was sweet, and then it was heavy, and then it was white. Sergio had always said that was all Il Bianco ever was.',
     collapse: 'The charges under the pews went at the second hiss. The church came down inward, the way Walter had measured it to, with you on the altar step looking for a tape measure that was never there.',
     butcher: 'Franco came across the kitchen talking about the joint, the way he talks about the joint every Sunday. The knife was the one from the board. He did it the way he does everything, without hurrying, with his weight behind it. Afterwards he washed the blade, and the board, and his hands, and sat down to eat, and asked Anna for the coarse salt.',
-    wrench: 'Pino swung the wrench the way you swing it at a nut that has rusted on: with all of you, and your eyes shut. Afterwards he sat in the van with the door open for an hour and did not start it. Nobody went out to him.',
+    wrench: 'Pino swung the wrench the way you swing it at a nut that has rusted on: with all of you, and your eyes shut. Afterwards he sat in the van with the door open for an hour and did not start it.',
     pit: 'Walter slid the lid back over the cesspit, carefully, the way it should always have been. He said afterwards that he had been meaning to fix that lid for years. He said it at the table, and everybody agreed: years.',
     ditch: 'He came down the bank with the knife from the kitchen held low, the way you carry something you do not want the neighbours to see. You had the rope in your hand. Afterwards they put you in the water under the poplar, where the duckweed closes over by itself, and tied nothing to the stake.',
-    ditchHands: 'Hands on the back of your neck, and the bank going out from under you, and the water, which is not deep, which was never deep. Somebody knelt on your back and counted. Aurelio’s paper went in with you and came apart.',
+    ditchHands: 'Hands on the back of your neck, and the bank going out from under you, and the water, which is not deep, which was never deep. There was a knee in your back, and a voice, counting. Aurelio’s paper went in with you and came apart.',
     hook: 'The hoist chain let go. The hook came down where you were standing, the one they hang the carcasses from, and Franco had oiled the ratchet that morning.'
   };
   function kill(k, kind, { noMercy = false } = {}) {
@@ -1563,10 +1563,10 @@ export function createSociety(G) {
     lines.push(...R.log.filter(l => l.k === k).map(l => l.text).slice(-5));
     lines.push(...S.truths.filter(t => /Il Primo|watches|arranged/.test(t)).slice(-1));
     if (R.napkins && S.napkinText) lines.push('Livia had warned you. ' + S.napkinText.replace(/^\(A napkin[^)]*\)\s*/, ''));
-    const could = ({ cup: 'An apology, before. Or asking her to drink first.', fridge: 'The truth about the thermos. He had never been told the truth.', lead: 'Telling him where the weight went. Or not holding anything for him.', cleaver: 'Anyone asking him why he keeps the knife so clean.', ditch: 'Putting the rope back in the water. Or saying his words back to them: they would have let you go up to the house.', ditchHands: 'Putting the rope back in the water. Or running, when the first one came down the bank.', cord: 'Being looked at. That was all he had ever asked for.', gas: 'Not going down. Or the vent, on the wall to the left.', collapse: 'Leaving at the first hiss.', hook: 'Stepping out from under the chain when it ratcheted.', butcher: 'Getting out of the way when the knife went back. Or not being alone in the kitchen with him. Or asking him why he keeps it so clean.', wrench: 'Getting down when the wrench went back over his shoulder. Or not letting him stand between you and the door.', pit: 'The smell of drains, and the plastic sagging in the torchlight. Or climbing, instead of waiting for help.', van: 'The van parked where nobody parks it. Moving out of its line when the engine started.', cup: 'Not drinking it. Or the basin, in time.', van: 'Stepping off the road when you heard the engine.' })[kind] || 'Turning round. Saying the one thing they needed to hear, face to face. Not being alone with them.';
+    const could = ({ cup: 'An apology, before. Or asking her to drink first.', fridge: 'The truth about the thermos. He had never been told the truth.', lead: 'Telling him where the weight went. Or not holding anything for him.', cleaver: 'Anyone asking him why he keeps the knife so clean.', ditch: 'Putting the rope back in the water. Or saying his words back to them: they would have let you go up to the house.', ditchHands: 'Putting the rope back in the water. Or running, when the first one came down the bank.', cord: 'Being looked at. That was all he had ever asked for.', gas: 'Not going down. Or the vent, on the wall to the left.', collapse: 'Leaving at the first hiss.', hook: 'Stepping out from under the chain when it ratcheted.', butcher: 'Getting out of the way when the knife went back. Or not being alone in the kitchen with him. Or asking him why he keeps it so clean.', wrench: 'Getting down when the wrench went back over his shoulder. Or not letting him stand between you and the door.', pit: 'The smell of drains, and the plastic sagging in the torchlight. Or climbing, instead of waiting for help.', van: 'The van parked by the well, nose out. Moving out of its line when the engine started.', cup: 'Not drinking it. Or the basin, in time.', van: 'Stepping off the road when you heard the engine.' })[kind] || 'Turning round. Saying the one thing they needed to hear, face to face. Not being alone with them.';
     lines.push('What would have stopped it: ' + could);
     G.el('gas')?.style.setProperty('opacity', '0');
-    S.ending = { id: 'assassination', title: { cup: 'The Cup', fridge: 'The Fridge Light', lead: 'The Line', cleaver: 'The Board', cord: 'The Cellar', cloth: 'The Cloth', knife: 'The Bread Knife', burin: 'The Burin', hands: 'Hands', belt: 'The Belt', cushion: 'The Cushion', van: 'The Road', gas: 'The Vents', collapse: 'The Church', hook: 'The Hook', ditch: 'The Ditch', ditchHands: 'The Ditch', butcher: 'The Board', wrench: 'The Wrench', pit: 'The Lid' }[kind] || 'The Assassination', small: 'ENDING · THE ASSASSINATION', copy: DEATH[kind] + (G.flags.has('primo-gone') ? alive('ines') ? ' Ines asked who had been with you, and wrote the name down on the seating list. Then she set your place.' : ' Somebody asked who had been with you, and wrote the name down on the seating list. Then they set your place.' : ' Il Primo had his earplugs in. When they told him, he asked who had been with you, and wrote the name down.'), voice: 'There was no monster. There was a reason, and nobody near you.', ledger: [...new Set(lines.filter(Boolean))].slice(0, 9) };
+    S.ending = { id: 'assassination', title: { cup: 'The Cup', fridge: 'The Fridge Light', lead: 'The Line', cleaver: 'The Board', cord: 'The Cellar', cloth: 'The Cloth', knife: 'The Bread Knife', burin: 'The Burin', hands: 'Hands', belt: 'The Belt', cushion: 'The Cushion', van: 'The Road', gas: 'The Vents', collapse: 'The Church', hook: 'The Hook', ditch: 'The Ditch', ditchHands: 'The Ditch', butcher: 'The Board', wrench: 'The Wrench', pit: 'The Lid' }[kind] || 'The Assassination', small: 'ENDING · THE ASSASSINATION', copy: DEATH[kind] + (G.flags.has('primo-gone') ? alive('ines') ? ' Ines asked who had been with you, and wrote the name down on the seating list. Then she set your place.' : ' The question was asked, who had been with you, and the name was written down on the seating list. Then they set your place.' : ' Il Primo had his earplugs in. When they told him, he asked who had been with you, and wrote the name down.'), voice: 'There was no monster. There was a reason, and it knew where you slept.', ledger: [...new Set(lines.filter(Boolean))].slice(0, 9) };
     // v40: he sees it, and then he goes down, and then it is dark: only then the ending
     const n = npcOf(k); if (G.peril?.deathFall && n && G.zone() !== 'void') { G.peril.deathFall({ n: kind === 'van' ? null : n, kind }, () => G.end(S.ending, true)); } else G.end(S.ending, true);
   }
@@ -1586,7 +1586,7 @@ export function createSociety(G) {
     if (R.dead.has(k) || live(k) || (SOCIAL[k]?.violence ?? 0) < .1) return;
     const plan = vio().planFor(k, 'stalk');
     motive(k, plan, why, plan === 'stalk' ? !!HIDDEN[k] : false);
-    if (G.zone() === 'home' && near(k, 9)) G.line(pick([`(${nm(k)} looks at you, once, and then very carefully at nothing.)`, `(Something goes out of ${nm(k)}’s face, the way a light goes out in another room.)`, `(${nm(k)} laughs at something nobody said.)`]));
+    if (G.zone() === 'home' && near(k, 9)) G.line(pick([`(${nm(k)} looks at you, once, and then very carefully at nothing.)`, `(Something goes out of ${nm(k)}’s face, the way a light goes out in another room.)`, `(${nm(k)} laughs, and there has been no joke.)`]));
   }
   // ===================================================================================
   // v35 — ERRANDS. At the end of the first dinner everyone at the table asks Tobia for something, in
@@ -1664,7 +1664,7 @@ export function createSociety(G) {
       if (G.zone() === 'home') for (const p of present()) if (p.key !== k && p.key !== 'primo') { p.npc.stareUntil = 0; p.npc.lookAt = null; }
       // a hunter now, in this room, face to face
       if (m && m.kind === 'stalk' && !m.hunt) { keepHome(n); m.hunt = { state: 'stalk', where: null, t: 0, seenT: 0, cd: 2.5 }; placeH(m, G.zone(), n.object.position.x, n.object.position.z, n.object.rotation.y); m.hunt.state = 'stalk'; }
-    } else G.line(pick([`(Somewhere in the house a chair goes over. Nobody picks it up.)`, `(A door bangs, far off in the house, and then another, nearer.)`]));
+    } else G.line(pick([`(Somewhere in the house a chair goes over. You wait for it to be picked up.)`, `(A door bangs, far off in the house, and then another, nearer.)`]));
     tense(.5);
     errandsHud(true);
   }
@@ -1794,7 +1794,7 @@ export function createSociety(G) {
       if (F.t > 10) { F.phase = 'attack'; F.t = 0; F.from = { x: A.object.position.x, z: A.object.position.z };
         G.audio()?.mechanicalNoise?.(.25, 180, .8, onRoad ? Math.max(.05, .4 - d * .006) : .07, 0); G.audio()?.mechanicalTone?.(70, 40, .3, 'sine', onRoad ? .12 : .04, 0);
         if (onRoad && d < 55) { F.witnessed = true; G.attend?.(() => B.object.position.clone().setY(.6), { dur: 3, strength: .75, fov: Math.max(34, 60 - d), pri: 3, force: true, tag: 'feud-attack' }); G.peril?.shock?.(.45); later(.3, () => G.line(`(A sound like a sack put down too hard. When you turn, ${nm(F.a)} is on top of ${nm(F.b)}.)`)); }
-        else if (G.zone() === 'home') { F.heard = true; G.line('(Outside, a shout, cut short. Nobody at the table looks up.)'); for (const q of present()) { q.npc.lookAt = null; q.npc.stareUntil = 0; } tense(.2); }
+        else if (G.zone() === 'home') { F.heard = true; G.line('(Outside, a shout, cut short. At the table they pass the oil.)'); for (const q of present()) { q.npc.lookAt = null; q.npc.stareUntil = 0; } tense(.2); }
       }
       return;
     }
@@ -1835,7 +1835,7 @@ export function createSociety(G) {
     S.truths.push(`By the wall in the yard you pulled ${nm(F.a)} off ${nm(F.b)}. Neither of them has mentioned it since.`);
     later(1.5, () => { walkTo(F.a, [[0, -6.8]], () => { const n = npcOf(F.a); if (n) { n.hunting = false; returnHome(n); } }); });
     later(3.5, () => { B.object.rotation.x = 0; B.object.position.y = 0; B.raiseK = 0; B.posed = false; G.line(`(${nm(F.b)} gets up on his hands and knees and coughs for a long time. He does not thank you.)`); later(5, () => walkTo(F.b, [[0, -6.8]], () => { const n = npcOf(F.b); if (n) { n.hunting = false; returnHome(n); } })); });
-    G.journal({ id: 'feud-' + F.b, title: 'By the wall', description: `${nm(F.a)} took ${nm(F.b)} out to the wall in the yard. I ran, and pulled him off. Nobody has said a word about it.`, kind: 'witness account', zone: 'road' });
+    G.journal({ id: 'feud-' + F.b, title: 'By the wall', description: `${nm(F.a)} took ${nm(F.b)} out to the wall in the yard. I ran, and pulled him off. At supper they passed each other the bread.`, kind: 'witness account', zone: 'road' });
     R.feudAt = now();
   }
   function feudDone(F, A, B) {
@@ -1843,7 +1843,7 @@ export function createSociety(G) {
     // dead, and the house carries on: the body stays where it fell while Tobia is out there to see it
     M9.remove(F.b, 'feud', { npc: B, fear: false });
     const yours = /you/i.test(F.why);
-    const how = F.witnessed ? 'I saw it from the yard, too far away to do anything, or not far enough.' : F.heard ? 'I heard it from the table. Nobody looked up, so I did not either.' : 'I was not there.';
+    const how = F.witnessed ? 'I saw it from the yard, too far away to do anything, or not far enough.' : F.heard ? 'I heard it from the table. I went on eating.' : 'I was not there.';
     const text = F.text || `${nm(F.a)} took ${nm(F.b)} out to the wall in the yard and came back alone. ${how}${yours ? ` It started with ${F.why}.` : ''}`;
     S.truths.push(text); note(F.b, text);
     G.journal({ id: 'dead-' + F.b, title: nm(F.b), description: text, kind: 'the table', zone: 'road' });
@@ -1859,7 +1859,7 @@ export function createSociety(G) {
     const T = G.seats(), n = npcOf(v), h = n?._home || { x: T.top[0], z: T.top[1] }, M = G.mat, g = G.home().group;
     const obj = new THREE.Mesh(new THREE.BoxGeometry(.09, .025, .055), M(0x8a2a1c, .6)); obj.position.set(h.x + (h.x < T.top[0] ? .45 : -.45), T.topY + .012, h.z); g.add(obj);
     const entry = { id: 'keepsake-' + v, type: 'social', object: obj, point: obj.position, radius: 1.7, get prompt() { return '[ E ] ' + (R.aftermath?.taken ? `${nm(v).toUpperCase()}'S THINGS — BY ${nm(a).toUpperCase()}'S PLATE` : `${nm(v).toUpperCase()}'S PLACE`); },
-      run: () => { G.attend?.(obj.getWorldPosition(new THREE.Vector3()), { dur: 2.4, fov: 42, tag: 'keepsake' }); G.line(R.aftermath?.taken ? `(${KEEPSAKE[v] || 'Their things'}, by ${nm(a)}'s plate now. Nobody saw them move.)` : `(${nm(v)}'s place. ${KEEPSAKE[v] ? KEEPSAKE[v][0].toUpperCase() + KEEPSAKE[v].slice(1) : 'Their things'}, where they always were. Nobody has moved them.)`); const seen = witnesses(playerPos()); if (seen.includes(a)) later(1.2, () => G.line(`(${nm(a)} goes on eating.)`)); } };
+      run: () => { G.attend?.(obj.getWorldPosition(new THREE.Vector3()), { dur: 2.4, fov: 42, tag: 'keepsake' }); G.line(R.aftermath?.taken ? `(${KEEPSAKE[v] || 'Their things'}, by ${nm(a)}'s plate now.)` : `(${nm(v)}'s place. ${KEEPSAKE[v] ? KEEPSAKE[v][0].toUpperCase() + KEEPSAKE[v].slice(1) : 'Their things'}, where they always were.)`); const seen = witnesses(playerPos()); if (seen.includes(a)) later(1.2, () => G.line(`(${nm(a)} goes on eating.)`)); } };
     G.home().interactables.push(entry); R.keepsake = { obj, entry, v, a };
     const Z = zoneOf('road'); if (Z) { const mk = new THREE.Mesh(new THREE.SphereGeometry(.2, 6, 4), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })); mk.position.set(spot.x, .4, spot.z); Z.group.add(mk); Z.interactables.push({ id: 'wall-' + v, type: 'social', object: mk, point: mk.position, radius: 2.4, prompt: placeMark?.prompt || '[ E ] BY THE WALL', run: () => { G.attend?.(mk.position.clone().setY(.1), { dur: 2.6, fov: 44, tag: 'wall' }); G.line(placeMark?.line || '(Two stones have come off the top of the wall. The grass is pressed flat in a shape, and already lifting.)'); } }); }
   }
@@ -1876,7 +1876,7 @@ export function createSociety(G) {
     if (AF.spoken === 1 && alive(AF.a) && who(AF.a)) later(2.5, () => { G.line(`(${A} goes on eating.)`); G.attend?.(() => handK(AF.a) || headK(AF.a), { dur: 2, fov: 48, tag: 'killer-hands', pri: 2 }); });
   }
   // the sign before it: at dinner, nobody passes them anything
-  function feudSign() { const F = R.feudRipe; if (!F || F.signed || !who(F.a) || !who(F.b)) return null; return () => { F.signed = true; S.excluded = F.b; say(null, `Nobody passes ${nm(F.b)} the bread. ${nm(F.a)} watches ${nm(F.b)} eat, and does not eat.`); G.attend?.(() => headK(F.a), { dur: 2, strength: .45, tag: 'feud-sign' }); const n = npcOf(F.b); if (n) n.forceEmo = { sad: .5, fear: .3 }; }; }
+  function feudSign() { const F = R.feudRipe; if (!F || F.signed || !who(F.a) || !who(F.b)) return null; return () => { F.signed = true; S.excluded = F.b; say(null, `The bread goes round, and misses out ${nm(F.b)}. ${nm(F.a)} watches ${nm(F.b)} eat, and does not eat.`); G.attend?.(() => headK(F.a), { dur: 2, strength: .45, tag: 'feud-sign' }); const n = npcOf(F.b); if (n) n.forceEmo = { sad: .5, fear: .3 }; }; }
   // ===================================================================================
   // v38 — ONE AT A TIME. Nobody announces anything. Somebody is found somewhere, doing something,
   // and looks up when Tobia comes in: Ines at the stove, Pino under the bonnet of the van in the yard,
@@ -2074,7 +2074,7 @@ export function createSociety(G) {
       } else {
         // nobody is there. Then somebody is.
         G.fishPulse?.(.45, 4); G.audio()?.mechanicalNoise?.(.3, 260, .8, .08, (Math.random() - .5));
-        G.line('(Nobody by the wall. The grass is wet and flattened. Behind you, a step.)');
+        G.line('(There is only the wall. The grass is wet and flattened. Behind you, a step.)');
       }
     }
   }
@@ -2197,7 +2197,7 @@ export function createSociety(G) {
       const k = want === 'away' ? .32 : want === 'near' ? -.16 : 0;
       c.position.x = home.x + v[0] * k; c.position.z = home.z + v[1] * k; c.rotation.y = home.r + (want === 'away' ? .35 : want === 'near' ? -.2 : 0);
     }
-    if (S.chairsAre && want === 'away') S.truths.push('The chairs either side of your place were moved away from it. Nobody said who moved them.');
+    if (S.chairsAre && want === 'away') S.truths.push('The chairs either side of your place were moved away from it.');
     S.chairsAre = want;
   }
   function playerSeesPoint(v) { G.camera.getWorldDirection(tmp2); const b = playerPos(), dx = v.x - b.x, dz = v.z - b.z, d = Math.hypot(dx, dz) || 1; return d < 9 && (tmp2.x * dx + tmp2.z * dz) / (Math.hypot(tmp2.x, tmp2.z) * d) > .6; }
@@ -2228,7 +2228,7 @@ export function createSociety(G) {
   const CONFESS = {
     ines: 'INES: I have sat with every one of them at the end. I would sit with him too. That’s all I’m going to say.',
     anna: 'ANNA: I set a place for him the first night. I would do it again. I don’t know any more if that is a kindness.',
-    livia: '(Livia pushes a folded napkin into the middle of the table. Nobody opens it.)',
+    livia: '(Livia pushes a folded napkin into the middle of the table. It opens a little, by itself.)',
     sergio: 'SERGIO: He has done nothing any of us didn’t do the first week. Less. Madonna, we were worse.',
     pino: 'PINO: Leave the lad alone. Porca miseria, he walked in out of the fog.',
     gabri: 'GABRI: He talks to me. Nobody else here talks to me.',
@@ -2236,7 +2236,7 @@ export function createSociety(G) {
     marta: 'MARTA: I have not carved him. I don’t know where he goes on the beam. That’s all.',
     walter: 'WALTER: I have measured him. He fits. I don’t know where yet.',
     dario: 'DARIO: I have nothing to say against him tonight.',
-    ottavio: '(Ottavio says a date, the fourteenth of March, and nothing else. Nobody asks which year.)'
+    ottavio: '(Ottavio says a date, the fourteenth of March, and nothing else.)'
   };
   function vegliaVoices() {
     const ps = present().filter(p => p.key !== 'primo').map(p => p.key), out = [], used = new Set();
@@ -2288,26 +2288,26 @@ export function createSociety(G) {
     let tobia = null;
     const steps = [
       { do: () => { G.audio()?.bell?.(3, .45); tense(.2); }, shot: { pos: V(T.top[0] + 2.6, 1.7, T.top[1] + 3.4), look: center, fov: 58 } },
-      { say: '(A bell, somewhere in the house. It is not the hour for it. Chairs scrape. Nobody calls you; they wait.)' },
+      { say: '(A bell, somewhere in the house. It is not the hour for it. Chairs scrape. They wait, standing.)' },
       { do: () => vegliaProps(true), shot: { pos: V(T.top[0], 1.85, T.top[1] + 3.0), look: V(T.top[0], .8, T.top[1] - .2), fov: 46 } },
       { wait: 2.2 },
       { shot: faceShot('primo', 1.9, 46), say: 'IL PRIMO: Sit, Tobia.' },
       { shot: { pos: V(T.top[0], 1.5, T.top[1] + 3.0), look: center, fov: 56 }, choose: [
         ['(Sit in the empty chair between Dario and Sergio.)', () => { if (aur) { seatAt(aur); S.veglia.seat = 'aurelio'; gesture('chair-aurelio', { seenBy: present().map(p => p.key) }); } }],
         ['(Sit at your own place.)', () => { if (mine) { seatAt(mine); S.veglia.seat = 'mine'; } }],
-        ['(Stay standing.)', () => { S.veglia.seat = 'standing'; G.line('(You stay where you are. Nobody tells you again.)'); }]], silence: () => { S.veglia.seat = 'standing'; } },
+        ['(Stay standing.)', () => { S.veglia.seat = 'standing'; G.line('(You stay where you are.)'); }]], silence: () => { S.veglia.seat = 'standing'; } },
       { wait: 1.6, shot: { pos: () => S.seated ? seatEye(S.seated) : V(T.top[0], 1.62, T.top[1] + 3.0), look: V(T.top[0], .85, T.top[1] - .2), fov: 50 } },
       ...voices.flatMap(v => [{ shot: faceShot(v.k, 1.45, 42), say: v.text }, { wait: .9 }]),
       { shot: faceShot('primo', 1.8, 40), say: 'IL PRIMO: (He looks at the bread, not at you.)' },
       { shot: { pos: () => S.seated ? seatEye(S.seated) : V(T.top[0], 1.62, T.top[1] + 3.0), look: V(T.top[0], .85, T.top[1] - .2), fov: 48 }, choose: [
         ['“I did what I did.”', () => { G.line('TOBIA: I did what I did.'); tobia = 'speak'; }],
-        ['(Break the bread.)', () => { G.line('(You tear the end off the loaf. It is still warm. Somebody breathes out.)'); tobia = 'bread'; S.vprops.loaf.scale.x = .8; }],
+        ['(Break the bread.)', () => { G.line('(You tear the end off the loaf. It is still warm. Along the table, a breath let go.)'); tobia = 'bread'; S.vprops.loaf.scale.x = .8; }],
         ['(Pick up the knife. Put it down again.)', () => { G.line('(The handle is warm from the room. You put it back exactly where it was. Every eye at the table follows your hand.)'); tobia = 'knife'; S.vprops.knife.rotation.y = -.4; }],
         ['(Say nothing.)', () => { tobia = 'silence'; }]], silence: () => { tobia = 'silence'; } },
       { do: () => { S.veglia.tobia = tobia || 'silence'; gesture('veglia-' + S.veglia.tobia, { seenBy: present().map(p => p.key) }); } },
       { shot: faceShot('primo', 1.7, 40), say: 'IL PRIMO: Thank you.' },
       { do: () => { S.vprops.piece.visible = true; }, shot: { pos: V(T.top[0] + .5, 1.18, T.top[1] + .78), look: V(T.top[0], T.topY + .02, T.top[1] + .2), fov: 30, speed: 30 } },
-      { say: '(He tears a piece from the loaf and puts it down in the empty place. Nobody eats it. One by one they get up.)' },
+      { say: '(He tears a piece from the loaf and puts it down in the empty place. One by one they get up.)' },
       { wait: 1.4, shot: { pos: () => S.seated ? seatEye(S.seated) : V(T.top[0], 1.62, T.top[1] + 3.0), look: center, fov: 60 } }
     ];
     runScene(steps, { onEnd: (save) => { G.camera.rotation.z = 0; if (!S.seated) G.playerAnchor.position.copy(save.pos); G.resetLook(); vegliaAfter(); } });
@@ -2331,7 +2331,7 @@ export function createSociety(G) {
       if (accuser && S.rel[accuser].grievance >= 2.4) later(70, () => { if (!live(accuser) && alive(accuser)) click(accuser, `At the veglia ${nm(accuser)} said it aloud in front of everyone, and nobody stopped ${FEM.has(accuser) ? 'her' : 'him'}.`); });
     }
     if (out === 'divided') later(25, () => { S.warned = {}; });
-    G.journal({ id: 'la-veglia', title: 'La Veglia', description: `The bell went at the wrong hour and they sat down together. ${VG.seat === 'aurelio' ? 'I sat in the empty chair between Dario and Sergio. ' : VG.seat === 'standing' ? 'I stayed standing. ' : 'I sat at my place. '}` + VG.voices.map(v => v.text.replace(/^([A-Z]+): /, (m, n) => n[0] + n.slice(1).toLowerCase() + ': ')).join(' ') + ` ${({ speak: 'I said I did what I did.', bread: 'I broke the bread.', knife: 'I picked up the knife and put it down.', silence: 'I said nothing.' })[VG.tobia]} Il Primo put a piece of bread in the empty place. Nobody said what had been decided.`, kind: 'witness account', zone: 'home' });
+    G.journal({ id: 'la-veglia', title: 'La Veglia', description: `The bell went at the wrong hour and they sat down together. ${VG.seat === 'aurelio' ? 'I sat in the empty chair between Dario and Sergio. ' : VG.seat === 'standing' ? 'I stayed standing. ' : 'I sat at my place. '}` + VG.voices.map(v => v.text.replace(/^([A-Z]+): /, (m, n) => n[0] + n.slice(1).toLowerCase() + ': ')).join(' ') + ` ${({ speak: 'I said I did what I did.', bread: 'I broke the bread.', knife: 'I picked up the knife and put it down.', silence: 'I said nothing.' })[VG.tobia]} Il Primo put a piece of bread in the empty place.`, kind: 'witness account', zone: 'home' });
     S.truths.push(`There was a veglia. ${VG.voices.length} people spoke. Nobody said what had been decided.`);
     later(3, () => vegliaProps(true));
   }
@@ -2379,7 +2379,7 @@ export function createSociety(G) {
       const k = intruderWho(); if (!k) return;
       R.intruder = { k, phase: 'hatch', t: 0, sus: 0, last: playerPos().clone() };
       G.audio()?.doorCreak?.(); later(1.6, () => G.audio()?.mechanicalNoise?.(.18, 420, 3, .16, 0));
-      G.line('(Above you, the hatch. A bolt drawn back. Somebody is coming down the steps, slowly, with a light.)');
+      G.line('(Above you, the hatch. A bolt drawn back. A light is coming down the steps, slowly, at the height of a hand.)');
       return;
     }
     I.t += dt;
@@ -2411,7 +2411,7 @@ export function createSociety(G) {
     }
     if (I.phase === 'errand') {
       if (I.t > .5 && !I.watch) { I.watch = true; n.lookAt = new THREE.Vector3(-1.8, .9, -8.6); G.audio()?.mechanicalNoise?.(.9, 3200, 9, .015, 0); }
-      if (I.t > 9 && !I.wrote) { I.wrote = true; G.audio()?.mechanicalNoise?.(1.1, 2600, 1.4, .03, 0); if (!I.noticed) G.line('(By the reels: a watch held up to the lamp, a pencil. Somebody writes a number down.)'); }
+      if (I.t > 9 && !I.wrote) { I.wrote = true; G.audio()?.mechanicalNoise?.(1.1, 2600, 1.4, .03, 0); if (!I.noticed) G.line('(By the reels: a watch held up to the lamp, a pencil. The pencil writes a number down.)'); }
       if (I.t > 13) { I.phase = 'leave'; n.lookAt = null; walkTo(I.k, DR.back, () => endIntruder(false)); }
     }
   }
@@ -2467,7 +2467,7 @@ export function createSociety(G) {
     R.intruder = { k, v50: true, phase: 'hatch', t: 0, exposed: 0, steps: 0 };
     G.audio()?.mechanicalNoise?.(.5, 160, .5, .14, 0); later(.6, () => G.audio()?.doorCreak?.()); later(2, () => G.audio()?.mechanicalNoise?.(.18, 420, 3, .16, 0));
     G.darkness?.(1);
-    G.line('(Above you, the bolt on the hatch. The grey at the grating goes out: someone up there has closed the shutter. Somebody is coming down the steps with a light.)');
+    G.line('(Above you, the bolt on the hatch. The grey at the grating goes out: someone up there has closed the shutter. There is a light coming down the steps.)');
     G.toast?.('HIDE. THE WARDROBE BY THE STEPS — GET IN, PULL THE DOORS SHUT, TORCH OFF.');
   }
   // the lantern hangs from the hand by its bail, upright, swinging a little; or it stands on the floor
@@ -2610,7 +2610,7 @@ export function createSociety(G) {
   const NEUTRAL = {
     dario: ['DARIO: (to his plate) He eats our bread and keeps his own counsel. Judas kept his own counsel.', 'You would not choose, at the table or anywhere. Dario has decided that a man who belongs to nobody will talk to somebody.'],
     walter: ['WALTER: Everybody else in this house is on one side of a line. You stand on the line. (He says it like a measurement.)', 'You never took a side. Walter does not leave an unknown load in a structure.'],
-    franco: ['FRANCO: Every night the same face. Nods at me, nods at Dario, nods at the soup. Porca puttana, pick one. (Nobody laughs.)', 'You agreed with everyone, so Franco decided you would agree with the carabinieri too.'],
+    franco: ['FRANCO: Every night the same face. Nods at me, nods at Dario, nods at the soup. Porca puttana, pick one.', 'You agreed with everyone, so Franco decided you would agree with the carabinieri too.'],
     marta: ['MARTA: I have carved thirteen faces. Yours won’t hold still. It looks at everyone the same.', 'You belonged to nobody. Marta cannot carve a man who belongs to nobody, so she has decided to finish him another way.'],
     gabri: ['GABRI: You’re nice to everybody. That’s worse. That’s what the ones who leave are like.', 'You were kind to everyone and chose no one. Gabri has decided you are about to leave without him.'],
     ines: ['INES: (touching your forehead with the back of her hand) You look so tired. Nobody should have to be this tired.', 'You belonged to nobody, and Ines has seen what that does to people on the ward. She has decided you are suffering, and that she can make it gentle.'],
@@ -2854,7 +2854,7 @@ export function createSociety(G) {
     }
     return false;
   }
-  function cameIn(here) { if (here) return; if (G.zone() !== 'road') G.audio()?.doorCreak?.(); else G.audio()?.footstep?.('gravel', false, Math.random() < .5 ? -1 : 1); G.line(pick(G.zone() === 'road' ? ['(Somewhere behind you, gravel. Footsteps that stop when yours stop.)', '(A door, back at the house. Then somebody walking, without a torch.)', '(Somebody else is out here. Nobody says anything.)'] : ['(Behind you, the door. Somebody else has come in.)', '(A latch. Footsteps that stop when yours stop.)', '(The door again. Nobody says anything.)'])); }
+  function cameIn(here) { if (here) return; if (G.zone() !== 'road') G.audio()?.doorCreak?.(); else G.audio()?.footstep?.('gravel', false, Math.random() < .5 ? -1 : 1); G.line(pick(G.zone() === 'road' ? ['(Somewhere behind you, gravel. Footsteps that stop when yours stop.)', '(A door, back at the house. Then somebody walking, without a torch.)', '(There is another pair of feet out here.)'] : ['(Behind you, the door.)', '(A latch. Footsteps that stop when yours stop.)', '(The door again.)'])); }
   // too far behind, or caught on something: they know the ground better than he does
   function keepUp(m, n, o, d, dt) {
     const h = m.hunt; if (!h.at || Math.hypot(o.x - h.at.x, o.z - h.at.z) > .5) { h.at = { x: o.x, z: o.z }; h.still = 0; } else h.still = (h.still || 0) + dt;
@@ -3092,7 +3092,7 @@ export function createSociety(G) {
     if (!G.canAct()) return; A.t += dt; const p = playerPos();
     if (A.kind === 'cellar') {
       G.el('gas')?.style.setProperty('opacity', String(Math.min(.85, A.t / 32)));
-      if (!A.vent) { const Z = zoneOf('cellar'), vent = new THREE.Mesh(new THREE.BoxGeometry(.5, .3, .05), G.mat(0x8a7a50, .8)); vent.position.set(-8.7, 2.3, -3); vent.rotation.y = Math.PI / 2; Z.group.add(vent); A.vent = { id: 'vent', type: 'social', object: vent, point: vent.position, radius: 2.6, prompt: '[ E ] TEAR THE TAPE OFF THE VENT', run: () => { G.line('(You claw the tape off. Cold air, and the sound of the yard.)'); Z.interactables.splice(Z.interactables.indexOf(A.vent), 1); vent.parent?.remove(vent); R.armed = null; G.el('gas')?.style.setProperty('opacity', '0'); note(A.k, 'You tore the tape off the cellar vent in time.'); later(4, () => G.line('(The hatch opens. Nobody is there.)')); } }; Z.interactables.push(A.vent); }
+      if (!A.vent) { const Z = zoneOf('cellar'), vent = new THREE.Mesh(new THREE.BoxGeometry(.5, .3, .05), G.mat(0x8a7a50, .8)); vent.position.set(-8.7, 2.3, -3); vent.rotation.y = Math.PI / 2; Z.group.add(vent); A.vent = { id: 'vent', type: 'social', object: vent, point: vent.position, radius: 2.6, prompt: '[ E ] TEAR THE TAPE OFF THE VENT', run: () => { G.line('(You claw the tape off. Cold air, and the sound of the yard.)'); Z.interactables.splice(Z.interactables.indexOf(A.vent), 1); vent.parent?.remove(vent); R.armed = null; G.el('gas')?.style.setProperty('opacity', '0'); note(A.k, 'You tore the tape off the cellar vent in time.'); later(4, () => G.line('(The hatch opens. There is only the kitchen floor, and the light on it.)')); } }; Z.interactables.push(A.vent); }
       if (A.t > 12 && !A.w1) { A.w1 = true; G.line('(Your head is heavy. Your nose is bleeding again and you did not feel it start.)'); if (!B.on) startBleed(); }
       if (A.t > 34) { R.armed = null; kill(A.k, 'gas'); }
     } else if (A.kind === 'church') { if (A.t > 13) { R.armed = null; kill(A.k, 'collapse'); } }
@@ -3284,10 +3284,10 @@ export function createSociety(G) {
       { shot: faceShot('dario'), say: 'DARIO: The White. The sound under every sound. Switch everything off — the fridge, the clock, your own blood — and listen. It is there.' },
       { shot: { pos: seatEye, look: headOf('dario'), fov: 56 }, choose: [['“That’s the fridge.”', () => { G.line('TOBIA: That’s the fridge. It’s a B flat.'); G.line('(Ottavio, who cannot have heard it, laughs.)'); }], ['“That’s an illness, not a god.”', (sc) => { G.line('TOBIA: That’s an illness, not a god.'); sc.steps.splice(sc.i + 1, 0, { shot: faceShot('sergio'), say: 'SERGIO: He’s not wrong, you know.' }, { shot: faceShot('dario'), say: '(Dario looks at Sergio for a long time. Then at you.)' }); affect('sergio', { t: .6 }); affect('dario', { g: .5 }, 'At your first dinner you called Il Bianco an illness, in front of Dario.'); }], ['(Say nothing.)', () => {}]] },
       { shot: { pos: seatEye, look: headOf('dario'), fov: 40 }, say: 'DARIO: (To you, quietly.) When it starts in someone, it has to come out somewhere. Usually the nose.' },
-      { shot: { pos: seatEye, look: headOf('dario'), fov: 52 }, choose: [['“I get nosebleeds.”', () => { G.line('TOBIA: I get nosebleeds.'); S.rel.dario.marked = true; G.line('(Nobody says anything. Ines passes you the bread. Dario smiles for the first time.)'); }], ['“It won’t start in me.”', () => { G.line('TOBIA: It won’t start in me.'); G.line('DARIO: It always says that, at the beginning.'); }], ['(Say nothing.)', () => {}]] },
+      { shot: { pos: seatEye, look: headOf('dario'), fov: 52 }, choose: [['“I get nosebleeds.”', () => { G.line('TOBIA: I get nosebleeds.'); S.rel.dario.marked = true; G.line('(Ines passes you the bread. Dario smiles for the first time.)'); }], ['“It won’t start in me.”', () => { G.line('TOBIA: It won’t start in me.'); G.line('DARIO: It always says that, at the beginning.'); }], ['(Say nothing.)', () => {}]] },
       { shot: { pos: seatEye, look: V(T.top[0], .85, T.top[1] + 1.4), fov: 62 }, say: 'IL PRIMO: Eat. It is still warm. Afterwards the guitar is on the table, if you want to make yourself useful.' },
       { do: () => { R.dripAt = now() + 70; S.introAt = now(); } },
-      { do: () => { G.flags.add('bianco-told'); G.journal({ id: 'il-bianco', title: 'Il Bianco', description: 'The White. They say it is the sound under every sound. Switch off the fridge, the clock and your own blood, and it is there. I switched off what I could. It was a quarter-tone under the fork. There is a pair of orange earplugs on the cloth at Il Primo’s end of the table. Nobody touches them. Dario says that when it starts in someone, it comes out through the nose.', kind: 'the house', zone: 'home' }); S.plotAt = now() + 240; } }
+      { do: () => { G.flags.add('bianco-told'); G.journal({ id: 'il-bianco', title: 'Il Bianco', description: 'The White. They say it is the sound under every sound. Switch off the fridge, the clock and your own blood, and it is there. I switched off what I could. It was a quarter-tone under the fork. There is a pair of orange earplugs on the cloth at Il Primo’s end of the table. Plates are put down round them. Dario says that when it starts in someone, it comes out through the nose.', kind: 'the house', zone: 'home' }); S.plotAt = now() + 240; } }
     ];
     runScene(steps, { onEnd: () => { G.camera.rotation.z = 0; G.resetLook(); } });
     return true;
@@ -3391,7 +3391,13 @@ export function createSociety(G) {
       const V = vio().V; V.scene = null; if (V.poison) V.poison = null; vio().getOut?.(); R.scene = null; R.armed = null; S.ending = null; if (R.active) endTalk(R.active, 'redirected'); if (S.seated) stand();
       for (const k of keys) { const r = S.rel[k]; r.grievance = Math.min(r.grievance, 1); r.marked = false; } R.cd = Math.max(R.cd || 0, 60); R.quietUntil = now() + 150;
       const n = S.killer && alive(S.killer) && npcOf(S.killer); S.killer = null; if (n) { G.peril?.unwield?.(n); G.peril?.pose?.(n, null); n.armPose = null; n.forceEmo = null; n.hunting = false; n.posed = false; returnHome(n); }
-    }, feud: (a, b, why) => stageFeud(a, b, why), hunt: (k) => { const m = R.motives[k]; if (!m || !m.alive || m.hunt) return false; release(m); return true; }, motive: (k) => R.motives[k] || null, click: (k, why) => { if (alive(k)) click(k, why); }, belong: (id) => S.belong[id], putBelong: (id, v, where) => { const B = S.belong[id]; if (B) putAt(B, v, where); }, npcOf: (k) => npcOf(k), alive: (k) => alive(k), present: () => present(), nm: (k) => nm(k), note: (k, t) => note(k, t), set: (f) => set(f), has: (f) => has(f), affect: (k, fx, cause) => affect(k, fx, cause), sendTo: (k, z, x, zz, yaw) => sendTo(k, z, x, zz, yaw), walkTo: (k, path, then) => walkTo(k, path, then), crowdStep: (n, x, z, sp, dt, crowd, opt) => crowdStep(n, x, z, sp, dt, crowd, opt), crowdReset: (n) => crowdReset(n), returnHome: (n) => returnHome(n), keepHome: (n) => keepHome(n), tense: (v) => tense(v), truths: () => S.truths, circle: (k) => CIRCLE[k], dead: () => R.dead, busy: () => !!(S.ui || R.scene || R.active || R.kissing || S.gather.active || R.feud || R.intruder), grave: () => !!(R.kissing || R.intruder || R.scene === 'veglia' || R.scene === 'dead' || R.scene === 'strike') },
+    },
+    // egt9: his chair (chair.js). Two people change places for good: each one's place at the table is now the other's
+    sitAt: (seat) => sit(seat), easeHouse: (v) => { S.tension = clamp(S.tension - v, 0, 1.2); },
+    swapSeats: (a, b) => { const A = npcOf(a), B = npcOf(b); if (!A || !B || !A.seated || !B.seated || out(A) || out(B) || R.moves.some(m => m.k === a || m.k === b)) return false; keepHome(A); keepHome(B); const h = A._home; A._home = B._home; B._home = h; walkBackHome(a); later(.7, () => walkBackHome(b)); return true; },
+    calmPair: (a, b) => { delete S.between[a + '>' + b]; delete S.between[b + '>' + a]; const F = R.feudRipe; if (F && !R.feud && (F.a === a && F.b === b || F.a === b && F.b === a)) R.feudRipe = null; },
+    feedPair: (a, b, why) => { conflict(a, b, why); if (R.feud || R.feudRipe || R.scene) return false; R.feudRipe = { a, b, why, at: now(), signed: true }; return true; },
+    feud: (a, b, why) => stageFeud(a, b, why), hunt: (k) => { const m = R.motives[k]; if (!m || !m.alive || m.hunt) return false; release(m); return true; }, motive: (k) => R.motives[k] || null, click: (k, why) => { if (alive(k)) click(k, why); }, belong: (id) => S.belong[id], putBelong: (id, v, where) => { const B = S.belong[id]; if (B) putAt(B, v, where); }, npcOf: (k) => npcOf(k), alive: (k) => alive(k), present: () => present(), nm: (k) => nm(k), note: (k, t) => note(k, t), set: (f) => set(f), has: (f) => has(f), affect: (k, fx, cause) => affect(k, fx, cause), sendTo: (k, z, x, zz, yaw) => sendTo(k, z, x, zz, yaw), walkTo: (k, path, then) => walkTo(k, path, then), crowdStep: (n, x, z, sp, dt, crowd, opt) => crowdStep(n, x, z, sp, dt, crowd, opt), crowdReset: (n) => crowdReset(n), returnHome: (n) => returnHome(n), keepHome: (n) => keepHome(n), tense: (v) => tense(v), truths: () => S.truths, circle: (k) => CIRCLE[k], dead: () => R.dead, busy: () => !!(S.ui || R.scene || R.active || R.kissing || S.gather.active || R.feud || R.intruder), occupied: () => !!(S.ui || R.scene || R.active || R.kissing || R.feud || R.intruder), grave: () => !!(R.kissing || R.intruder || R.scene === 'veglia' || R.scene === 'dead' || R.scene === 'strike') },
     // test hooks
     introScene, _kill: (k, kind) => kill(k, kind, { noMercy: true }), _leave: (k, then) => leaveHouse(k, then), _plot: () => plotScene(), _click: (k, w) => click(k, w || 'test'), _errand: () => { R.errandT = 0; }, _req: R, _gatherEnded: () => gatherEnded(), _beckon: (id) => beckon(id), _motive: (k, kind, why, hidden) => motive(k, kind, why, hidden), _set: set, _canAct: () => G.canAct(), _gesture: gesture, _ask: ask, _startBleed: startBleed, _gather: gatherStart, _affect: affect, _giveSkull: () => giveSkull(), _drip: () => R.drip, _unsoc: () => { R.unsocT = 0; unsocialTick(0); }, _intruderNow: () => R.intruder, _plotQ: () => R.plotQ, _note: () => R.notePending, _meet: () => R.meet, _deliver: (w, k, kind) => deliverNote(w, { k, kind: 'stalk', at: now(), noted: true }, kind), _knife: (k) => fetchKnife(k, S.belong.knife), _dripNow: () => { R.dripAt = 0; S.beatAt = -1e9; }, _feud: (a, b, why) => stageFeud(a, b, why || 'a test'), _feudState: () => R.feud, _aftermath: () => R.aftermath, _priv: () => R.priv, _hunt: (k) => { const m = R.motives[k], n = npcOf(k); if (!m || !n) return false; keepHome(n); m.hunt = { state: 'stalk', where: null, t: 0, seenT: 0, cd: 2 }; placeH(m, G.zone(), n.object.position.x, n.object.position.z, n.object.rotation.y); m.hunt.state = 'stalk'; return true; }, _bold: (k) => bold(R.motives[k]), _wipe: (k) => wipe(k), onInspect, _errand: errand, _snap: snapErrand, _spring: springTrap, _assign: assignErrands, _directAsk: () => { R.askedAt = -1e9; directAsk(); }, attention: () => attention(), _circle: CIRCLE, _veglia: () => veglia(), _vegliaWhy: () => Object.entries({ done: !S.veglia, stage: attention().stage >= 4, home: G.zone() === 'home', act: G.canAct(), welcomed: G.welcomed(), intro: S.introDone, ui: !S.ui, scene: !R.scene, active: !R.active, beckon: !R.beckon, huddle: !R.huddle, gather: !S.gather.active, lines: !G.linesBusy(), kiss: !R.kissing, people: present().filter(p => p.key !== 'primo').length >= 5, primo: !!who('primo') }).filter(([k, v]) => !v).map(([k]) => k), _vegliaVoices: () => vegliaVoices(), _huddle: (r) => huddleFor(r), _intruder: () => R.intruder, _reqGate: (n) => requestGate(n), _startTalk: (id) => startTalk(id)
   };

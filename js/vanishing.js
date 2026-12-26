@@ -58,7 +58,7 @@ export function createVanishing(G) {
     if (V.answer) return; V.answer = how; V.phase = 'asked'; G.flags().add('doubt-answered'); G.flags().add('doubt-' + how);
     const x = X(); if (!x) return;
     if (how === 'left') {
-      G.line(`(Nobody answers.${them('walter', ' Walter puts down his spoon.')}${them('franco', ' Franco looks at the door, and then at you, for a long time.', ' Somebody looks at the door, and then at you, for a long time.')})`);
+      G.line(`(A tap drips.${them('walter', ' Walter puts down his spoon.')}${them('franco', ' Franco looks at the door, and then at you, for a long time.', ' They look at the door, and then at you, for a long time.')})`);
       FAITHFUL.forEach(k => x.affect(k, { g: 1.3 }, 'You said Il Primo was not coming back.'));
       DOUBTERS.forEach(k => x.affect(k, { t: .4 }));
       x.truths().push('You told the table Il Primo was not coming back. The faithful heard blasphemy.');
@@ -77,7 +77,7 @@ export function createVanishing(G) {
       V.after = (() => { let w = 0; return (dt) => { w += dt; if (V.fed || w < 45) return; const by = ['walter', 'franco', 'dario'].find(k => alive(k) && k !== goat); if (!by || !alive(goat)) { V.fed = true; return; }
         if ((G.zone() === 'road' && w > 45) || w > 160) { V.fed = true; x.feud(by, goat, `what Tobia said at the table about ${nm(goat)} and Il Primo`); G.flags().add('scapegoat-taken'); } }; })();
     } else {
-      G.line(`(${them(['sergio', 'pino'], 'Sergio looks at Pino. ')}${them('pino', 'Pino looks at your hands. ', 'They look at your hands. ')}Nobody says anything more about it, which is worse.)`);
+      G.line(`(${them(['sergio', 'pino'], 'Sergio looks at Pino. ')}${them('pino', 'Pino looks at your hands. ', 'They look at your hands. ')}The bread goes round.)`);
       DOUBTERS.forEach(k => x.affect(k, { g: 1.2 }, 'Il Primo spoke in his ear and he says he did not hear it.'));
       FAITHFUL.forEach(k => x.affect(k, { g: .4 }));
       x.truths().push('You said you did not hear what Il Primo whispered. The doubters decided you had.');

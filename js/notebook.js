@@ -48,8 +48,8 @@ const LEADS = {
   'house-game': { soon: 30, p: 'Sit at the table tonight. Wait for the recorder.', f: 'Sit at the table. When the tape starts, you’ll know.', c: 'They want you at the table tonight. Don’t drink everything they pour.', d: 'There’s a game at the table tonight. With a knife. Don’t play.', n: 'sit at the table and wait for the recorder' },
   'house-canal': { p: 'Aurelio liked the water behind the house. Under the big tree.', c: '(Not looking at you.) Don’t go behind the house, to the ditch under the big poplar. Not in the dark.', f: 'Aurelio left something in the scolo. Behind the house, south-west. By the white stake.', d: 'Behind the house, across the field: the ditch under the big poplar. Look in the water.', o: 'ditch. poplar. behind house. look down.', n: 'the ditch behind the house, under the big poplar — look into the water' },
   'house-hospital': { soon: 15, p: 'Somebody is not well. You have a car.', c: 'Go back to the house. Somebody is on the floor. Please.', f: 'Somebody is sick at the table. You drive. Take them.', d: 'One of them’s collapsed. Get them to the hospital before Il Primo says not to.', n: 'somebody is sick at the house — the car, the hospital' },
-  'service': { soon: 5, c: 'Is there a light on in the church? There shouldn’t be.', d: 'They have started without you.', n: 'the church. The windows are lit, and nobody said anything about a service' },
-  'house-plugs': { soon: 25, p: 'Come back to the table. Listen to the room.', c: 'Come and sit. Just listen. Nobody will say anything.', f: 'Back to the table. Listen.', d: 'They want you at the table. Listening. Don’t put anything in your ears.', n: 'back to the table — listen to the room' },
+  'service': { soon: 5, c: 'Is there a light on in the church? There shouldn’t be.', d: 'They have started without you.', n: 'the church. The windows are lit' },
+  'house-plugs': { soon: 25, p: 'Come back to the table. Listen to the room.', c: 'Come and sit. Just listen.', f: 'Back to the table. Listen.', d: 'They want you at the table. Listening. Don’t put anything in your ears.', n: 'back to the table — listen to the room' },
   'listen': { p: 'The platter is in the cellar. It has been waiting for you.', c: 'The record is in the cellar. You don’t have to.', f: 'The White. The cellar. Now you can.', d: 'The black record in the cellar. Go on, then.', o: 'the record. cellar. put your hand on it.', n: 'the black platter in the cellar' }
 };
 // v70: what he writes against a thing once it is over (the page called Tonight)
@@ -70,7 +70,7 @@ const FOUND = { clipping: 'the newspaper, 1977', list: 'the seating list', fork:
 // Tobia's own words when nobody has told him anything about what comes next.
 const VAGUE = [
   'Nobody has told me what happens next. Someone here knows. Ask — alone, if they will only talk alone.',
-  'They are waiting for me to do something, and nobody will say what. Ask one of them.',
+  'They are waiting for me to do something. Ask one of them what.',
   'I don’t know where to go. Somebody in this house does.'
 ];
 // The false directions. Whoever gives one is waiting there, or sends someone.
@@ -209,7 +209,7 @@ export function createNotebook(G) {
     { id: 'since', when: () => NB.notes.filter(n => n.kind === 'lead').length >= 7, run: () => { const e = NB.notes.find(n => n.step === 'house'); if (e) rewrite(e, e.text + ', and he has been waiting since 1977'); later(14, () => thought('“Since 1977.” I didn’t write that. It is my handwriting.', { uncanny: true })); } },
     { id: 'poem', when: () => G.has?.('aurelio-poem'), run: () => { alien('sono ancora sotto'); mapAlien('aurelio', 'AURELIO', ['ditch', 'cellar'], 74, 74); later(20, () => thought('That isn’t my writing. It isn’t anybody’s writing, here.')); } },
     { id: 'thirteen', when: () => G.has?.('dark-report') || G.has?.('butcher-ledger') || G.has?.('beam'), run: () => { mapAlien('thirteen', '13', ['church', 'darkroom'], 66, 40); later(25, () => thought('I counted them on the beam, and in the ledger. I keep getting thirteen, and one.')); } },
-    { id: 'me', when: () => NB.notes.length >= 26, run: () => { mapAlien('me', 'me', ['table', 'cellar'], 120, 66); later(10, () => thought('Somebody drew me on the map. At the table, in my chair. I would remember drawing myself.', { uncanny: true })); } },
+    { id: 'me', when: () => NB.notes.length >= 26, run: () => { mapAlien('me', 'me', ['table', 'cellar'], 120, 66); later(10, () => thought('I am on the map. At the table, in my chair. I would remember drawing myself.', { uncanny: true })); } },
     { id: 'white', when: () => G.has?.('aurelio-poem') && NB.notes.length >= 34, run: () => { mapAlien('white', 'THE WHITE', ['cellar', 'church', 'ditch'], 100, 92); alien('non ascoltare'); } }
   ];
   function uncannyTick() {
@@ -287,7 +287,7 @@ export function createNotebook(G) {
     T.sprung = true;
     const what = G.hazard?.(T.zone, T.entry) || 'nothing';
     const e = NB.notes.find(n => n.i === T.ref);
-    strike(e, 'lie', what === 'member' ? 'WRONG. Nobody said this. I said it, and somebody heard me think it.' : 'WRONG. Nobody meant this. I did.');
+    strike(e, 'lie', what === 'member' ? 'WRONG. This was me. I said it, and one of them heard me think it.' : 'WRONG. Nobody meant this. I did.');
     later(4, () => thought(`${T.k === 'primo' ? 'He' : nm(T.k)} never said ${T.x}. I read it into ${T.k && her(T.k) ? 'her' : 'him'}. Check what I write. Check it the way I check them.`));
     later(40, () => { if (NB.misread === T) NB.misread = null; });
   }
@@ -323,7 +323,7 @@ export function createNotebook(G) {
       }
       return;
     }
-    if (!NB.deduced && since > 420) { NB.deduced = true; addNote(step.id, 'tobia', plain(step.text), false); thought('Nobody told me this. I worked it out. Or I remembered it.'); }
+    if (!NB.deduced && since > 420) { NB.deduced = true; addNote(step.id, 'tobia', plain(step.text), false); thought('I worked it out. Or I remembered it.'); }
   }
   function plain(t) {
     return String(t || '').replace(/\s*\((?:[A-Z]|E|F|Q|SHIFT)\)/g, '').replace(/\s*—\s*/g, ' — ').toLowerCase().replace(/(^|[.!?]\s+)([a-z])/g, (m, a, b) => a + b.toUpperCase())
@@ -349,7 +349,7 @@ export function createNotebook(G) {
     // the others who told him the truth about this get underlined
     NB.notes.forEach(n => { if (n.kind === 'lead' && n.step === T.stepId && !n.lie && n.from !== 'tobia' && !n.mark) { n.mark = 'under'; n.unreadFix = true; } });
     thought(`${nm(T.k)} lied. ${pick(['I should have looked at where ' + (her(T.k) ? 'her' : 'his') + ' eyes were.', 'I wrote it down in the same ink as the true things. They look the same.', 'Go back. Check every line with ' + (her(T.k) ? 'her' : 'his') + ' name on it.'], T.k.length)}`);
-    G.journal?.({ id: 'lie-' + T.k, title: nm(T.k) + ' lied', description: `${nm(T.k)} sent me to the ${({ cellar: 'cellar', abattoir: 'slaughterhouse', church: 'church', ruin: 'empty house' })[T.zone]} and said Il Primo wanted me there. Nobody wanted me there.${ok ? ' Only ' + nm(T.k) + ', who had got there first.' : ''}`, kind: 'what happened', zone: T.zone });
+    G.journal?.({ id: 'lie-' + T.k, title: nm(T.k) + ' lied', description: `${nm(T.k)} sent me to the ${({ cellar: 'cellar', abattoir: 'slaughterhouse', church: 'church', ruin: 'empty house' })[T.zone]} and said Il Primo wanted me there. He was not there.${ok ? ' Only ' + nm(T.k) + ', who had got there first.' : ''}`, kind: 'what happened', zone: T.zone });
     later(30, () => { if (NB.trap === T) NB.trap = null; });
   }
   const later = (s, fn) => setTimeout(fn, s * 1000);

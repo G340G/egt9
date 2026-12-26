@@ -29,7 +29,7 @@ const OUT = {
   thermos: { k: 'ines', zone: 'church', at: [2.2, -7.2], prompt: '[ E ] LEAVE THE THERMOS FOR DON REMO',
     ask: 'Take this to Don Remo at the church. Tea. He doesn’t eat, he hasn’t eaten since Aurelio. Leave it by the altar rail if he isn’t there.',
     n: 'Ines’s thermos for Don Remo — the church, by the altar rail',
-    take: '(You set the thermos on the altar rail. Somebody has already left a cup there, still warm, with a lipstick mark on the rim.)',
+    take: '(You set the thermos on the altar rail. There is a cup there already, still warm, with a lipstick mark on the rim.)',
     back: '(She takes your cold hands in her warm ones for a second.) Did he drink it? (She doesn’t want to know.)', fx: { t: 1 } }
 };
 

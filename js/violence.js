@@ -93,7 +93,7 @@ export function createViolence(C) {
     if (witnessesNear('franco', 3.4) > (m.high ? 1 : 0)) { abortKnife(m, n, E); return; }
     if (E.stage === 'approach') {
       if (d > 2.0) C.stepTo(n, p.x, p.z, .95, dt, 'home'); else { E.stage = 'corner'; E.t = 0; n.walking = false; G.line(pick(FRANCO_CORNER)); }
-      if (d > 9) { E.far += dt; if (E.far > 6) { E.stage = 'carry'; m.cool = now() + 40; affect('franco', { g: .3 }, 'You walked away from Franco while he was talking to you, with the knife in his hand.'); say(null, 'Franco stops in the middle of the room, and looks at the knife in his hand as if somebody else had given it to him, and goes back to the board.'); C.walkTo('franco', [BOARD], () => { const k = C.npcOf('franco'); if (k) k.object.rotation.y = Math.PI; }); } } else E.far = 0;
+      if (d > 9) { E.far += dt; if (E.far > 6) { E.stage = 'carry'; m.cool = now() + 40; affect('franco', { g: .3 }, 'You walked away from Franco while he was talking to you, with the knife in his hand.'); say(null, 'Franco stops in the middle of the room, and looks at the knife in his hand as if it had come with the bread, and goes back to the board.'); C.walkTo('franco', [BOARD], () => { const k = C.npcOf('franco'); if (k) k.object.rotation.y = Math.PI; }); } } else E.far = 0;
       return;
     }
     if (E.stage === 'corner') {
@@ -367,7 +367,7 @@ export function createViolence(C) {
   function firstAfter(k, kind, how, act, after) {
     const A = {
       franco: { humiliated: '(Franco stands there with his empty hand open, breathing through his nose. Then he goes back to the board and starts cutting again, with the small knife, very fast.)', resentful: '(Franco pulls the knife out of the wood. He wipes it on his apron, both sides. “Look at that,” he says. “Look what you did to the door.”)', satisfied: '(Franco looks at the blood on the floor for a long time, as if he had dropped something. Then he goes to get the mop.)', afraid: '(Franco sits down on the floor of the kitchen. He doesn’t say anything.)', ashamed: '(Franco says your name, once, and doesn’t finish.)' },
-      pino: { afraid: '(Pino drops the wrench in the gravel. His hands are shaking worse than yours. “I didn’t,” he says. “I wasn’t going to.”)', humiliated: '(Pino gets up off the gravel and doesn’t look at you. He picks up the wrench and goes to close the bonnet.)', satisfied: '(Pino stands over you breathing hard. Then he gets in the van and sits in the driver’s seat with the door open, not starting it.)', resentful: '(Pino spits in the gravel. “Next time hold still,” he says, and he almost laughs.)', ashamed: '(Pino looks at the wrench in his hand as if somebody had put it there.)' }
+      pino: { afraid: '(Pino drops the wrench in the gravel. His hands are shaking worse than yours. “I didn’t,” he says. “I wasn’t going to.”)', humiliated: '(Pino gets up off the gravel and doesn’t look at you. He picks up the wrench and goes to close the bonnet.)', satisfied: '(Pino stands over you breathing hard. Then he gets in the van and sits in the driver’s seat with the door open, not starting it.)', resentful: '(Pino spits in the gravel. “Next time hold still,” he says, and he almost laughs.)', ashamed: '(Pino looks at the wrench in his hand, and wipes it, and goes on holding it.)' }
     };
     return (!R.motives[k]?.hunt && A[k]?.[after]) || `(${nm(k)} stands there. Then ${he(k)} turns away and does something ordinary with ${his(k)} hands, as if nothing had happened, as if you were not there.)`;
   }
@@ -390,7 +390,7 @@ export function createViolence(C) {
   const STANCE_LINES = {
     defend: (k, a, w) => pick([`${UP(k)}: ${nm(a)} was working. You don’t go near a man when he’s working. Everybody knows that.`, `${UP(k)}: ${nm(a)} wouldn’t. Not ${nm(a)}. You must have done something.`, `${UP(k)}: (to ${nm(a)}, loud enough) Sit down. Eat. It’s finished.`]),
     accuse: (k, a, w) => pick([`${UP(k)}: I saw your face when you came in. I didn’t see ${his(a)}.`, `${UP(k)}: It was quiet here before. Strangers bring it in with them, on their shoes.`, `${UP(k)}: You went for ${him(a)}. That’s what it looked like from here.`]),
-    deny: (k, a, w) => pick([`${UP(k)}: (stirring) Nobody did anything. Who wants more bread?`, `${UP(k)}: What ${w.replace(/^the /, '')}? There’s no ${w.replace(/^the /, '')}.`, `${UP(k)}: The radio said rain tomorrow. (Nobody answers.)`, `${UP(k)}: I was in the other room. I didn’t hear anything. I never hear anything.`]),
+    deny: (k, a, w) => pick([`${UP(k)}: (stirring) Nobody did anything. Who wants more bread?`, `${UP(k)}: What ${w.replace(/^the /, '')}? There’s no ${w.replace(/^the /, '')}.`, `${UP(k)}: The radio said fog tomorrow.`, `${UP(k)}: I was in the other room. I didn’t hear anything. I never hear anything.`]),
     distance: (k, a, w) => pick([`(${nm(k)} gets up and moves ${his(k)} plate to the far end of the table, away from both of you.)`, `(${nm(k)} doesn’t look at you, or at ${nm(a)}. ${UP(k)}: I’m going to bed.)`, `(${nm(k)} keeps both hands under the table.)`]),
     side: (k, a, w) => pick([`${UP(k)}: (quietly) ${he(a)[0].toUpperCase() + he(a).slice(1)} went for you. I saw it. I’m not saying it twice.`, `(${nm(k)} pours you a glass of wine without asking, and pushes it across, and keeps a hand on the bottle.)`]),
     torn: (k, a, w) => pick([`${UP(k)}: ${nm(a)} isn’t like that. ${he(a)[0].toUpperCase() + he(a).slice(1)} isn’t. (${he(k)[0].toUpperCase() + he(k).slice(1)} doesn’t finish.)`, `(${nm(k)} looks from ${nm(a)} to you and back, and puts a hand over ${his(k)} mouth.)`])
@@ -399,7 +399,7 @@ export function createViolence(C) {
     franco: { knife: 'FRANCO: I had a knife in my hand because I was cutting. That’s what it’s for. He jumped at me. Thirty years nobody jumped at me.' },
     pino: { wrench: 'PINO: I was fixing the van. He came up behind me in the dark. I’ve got a wrench in my hand, I’ve always got a wrench in my hand.', van: 'PINO: The brakes. I told you all about the brakes. Nobody listens to me about the brakes.' },
     ines: { cup: 'INES: (calmly) He has a weak stomach. I made him tea. That is all I did. That is all I ever do.' },
-    walter: { pit: 'WALTER: That lid has been loose for years. I said it. I wrote it on the list. Nobody reads the list.', van: 'WALTER: I was moving the van. You were standing where nobody stands.', blast: 'WALTER: You were told to hold the line and call. You let go. You could have killed everyone.' },
+    walter: { pit: 'WALTER: That lid has been loose for years. I said it. I wrote it on the list. Nobody reads the list.', van: 'WALTER: I was moving the van. You were standing in the blind side.', blast: 'WALTER: You were told to hold the line and call. You let go. You could have killed everyone.' },
     gabri: { thrust: 'GABRI: (laughing too much) It was a joke. Tell them it was a joke. Tell them.' }
   };
   function reactScene(inc) {
@@ -428,7 +428,7 @@ export function createViolence(C) {
       V.versions[inc.id].primo = 'reframed';
     }
     if (!lines.length) return false;
-    G.line(pick(['(When you come back into the room, the talk stops. Then it starts again, about something else, too loudly.)', '(Everyone is very busy with their plates.)', '(Somebody has cleared your place, and then put it back.)']));
+    G.line(pick(['(When you come back into the room, the talk stops. Then it starts again, about something else, too loudly.)', '(Everyone is very busy with their plates.)', '(Your place has been cleared, and laid again.)']));
     lines.forEach(l => G.line(l));
     // and then, at once, the ordinary: food, money, the weather
     G.line(pick(['ANNA: The soup won’t keep. Eat it or I give it to the cats.', 'SERGIO: Has anybody paid the electricity? Because they’ll come on Monday.', 'MARTA: The pears are going soft. Somebody has to eat the pears.', 'FRANCO: Pass the salt. No, the coarse one.']));
@@ -606,7 +606,7 @@ export function createViolence(C) {
     later(3.6, () => {
       R.scene = null;
       if (near) { G.line('(A hand gathers your hair back from your face and holds it, gently, until you have finished. “You ate too fast,” Ines says. “You always eat too fast.”)'); ines.stareUntil = 0; }
-      else G.line('(You stay bent over the basin until your legs stop shaking. Nobody comes.)');
+      else G.line('(You stay bent over the basin until your legs stop shaking.)');
       const m = R.motives.ines; if (m) { if (m.v) m.v.stage = 'wait'; m.cool = now() + 260; }
       woundFrom('ines', 'cup', Pn.dose > .7 ? 'hurt' : 'clean');
     });
@@ -716,7 +716,7 @@ export function createViolence(C) {
     G.endScene(); G.resetLook(); V.scene = null; R.scene = null; C.closeUI('struck');
     const k = sc.k, n = k && C.npcOf(k);
     if (sc.came && n) { G.line(`${UP(k)}: (stepping back from the lid, wiping ${his(k)} hands) There you are. I told Pino a hundred times about that lid. Didn’t I? A hundred times.`); n.lookAt = null; later(4, () => { if (n._home) C.returnHome(n); }); }
-    else G.line('(You lie on the gravel beside the hole until your breathing comes back. The lid is leaning against the van wheel, where somebody put it.)');
+    else G.line('(You lie on the gravel beside the hole until your breathing comes back. The lid is leaning against the van wheel.)');
     const m = R.motives[k] || { k: k || 'walter' }; incident(m, 'pit', 'hurt', 'climb', n);
   }
 
@@ -741,7 +741,7 @@ export function createViolence(C) {
     const heading = new THREE.Vector3(-Math.sin(v.rotation.y), 0, -Math.cos(v.rotation.y));    // the van's nose
     const to = new THREE.Vector3(p.x - o.x, 0, p.z - o.z), d = to.length(); to.normalize();
     if (W.phase === 'parked') {
-      if (!W.noticed && d < 18) { W.noticed = true; G.line('(The van is parked by the wall, where nobody parks it, nose toward the yard. The bonnet is warm.)'); }
+      if (!W.noticed && d < 18) { W.noticed = true; G.line('(The van is parked by the wall, nose toward the yard. The bonnet is warm.)'); }
       if (G.canAct() && !V.scene && d > 9 && d < 22 && heading.dot(to) > .86) { W.phase = 'start'; W.t = 0; G.peril.impact('starter'); }
       return;
     }
@@ -774,7 +774,7 @@ export function createViolence(C) {
       if (W.t > 9) parkVan(W);
       return;
     }
-    if (W.phase === 'stopped' && !W.recorded) { W.recorded = true; G.line('(It stops against the wall with a sound like a dropped tray. The engine runs on. Nobody gets out.)'); incident(W.m, 'van', 'clean', 'cover', null); }
+    if (W.phase === 'stopped' && !W.recorded) { W.recorded = true; G.line('(It stops against the wall with a sound like a dropped tray. The engine runs on.)'); incident(W.m, 'van', 'clean', 'cover', null); }
     if (W.phase === 'stopped' && W.t > 4) parkVan(W);
   }
   function vanAfter(W, how) { W.phase = 'gone'; setTimeout(() => parkVan(W), 4000); const m = W.m; incident(m, 'van', how, W.dove ? 'dive' : 'step', null); }
@@ -791,9 +791,9 @@ export function createViolence(C) {
       if (name === 'home') {
         const asker = C.present().find(x => x.key !== 'primo' && x.key !== m.k);
         const opts = [
-          `(${nm(m.k)}’s chair is pushed back from the table. ${his(m.k)[0].toUpperCase() + his(m.k).slice(1)} glass is full. Nobody has moved it.)`,
+          `(${nm(m.k)}’s chair is pushed back from the table. ${his(m.k)[0].toUpperCase() + his(m.k).slice(1)} glass is full, to the brim.)`,
           asker ? `${UP(asker.key)}: Has anyone seen ${nm(m.k)}? ${he(m.k)[0].toUpperCase() + he(m.k).slice(1)} didn’t finish ${his(m.k)} plate.` : null,
-          '(The back door is standing open. Cold air comes along the floor. Nobody remembers opening it.)',
+          '(The back door is standing open. Cold air comes along the floor.)',
           m.k === 'franco' && knifeBlock && !knifeBlock.slots[0].visible ? '(The knife block by the sink has an empty slot. The big one.)' : null
         ].filter(Boolean);
         later(1.4, () => G.line(pick(opts))); return;
