@@ -453,6 +453,30 @@ const tmpV = new THREE.Vector3();
 export function detailOf(P, d) {
   const H = P.hairMesh; if (!H) return; const k = d < 3.6 ? 1 : d < 7 ? .55 : d < 13 ? .3 : .14; if (P._lod === k) return; P._lod = k; const n = H.geometry.index.count; H.geometry.setDrawRange(0, Math.floor(n * k / 3) * 3); if (P.lashes) P.lashes.visible = k > .5;
 }
+// egt9: where somebody is looking, when js/attention.js is minding them (P.att). The eyes are already there when the head
+// starts; the head leaves with its own weight and stops without a jerk; the shoulders give a little, last. at.head and
+// at.eye are points in the world; at.speed is how quick the head is, at.reach how much of the way it goes.
+const D_ = { v: 0 };
+function damp(cur, to, v, w, dt) { const x = w * dt, e = 1 / (1 + x + .48 * x * x + .235 * x * x * x), c = cur - to, q = (v + w * c) * dt; D_.v = (v - w * q) * e; return to + (c + q) * e; }
+const wrapA = (a) => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
+const past = (a, dead) => a > dead ? a - dead : a < -dead ? a + dead : 0;   // a small turn is made with the eyes alone
+function turnHead(P, at, neckX, tilt, dt) {
+  if (!at.live) { at.live = true; at.y = P.neck.rotation.y + P.head.rotation.y; at.x = P.head.rotation.x; at.z = P.head.rotation.z; at.vy = at.vx = at.vz = at.vt = 0; }
+  P.head.getWorldPosition(tmpV); const dx = at.head.x - tmpV.x, dy = at.head.y - tmpV.y - .13, dz = at.head.z - tmpV.z;
+  const yaw = wrapA(Math.atan2(dx, dz) - P.root.rotation.y - (P.parentYaw || 0)) + at.aside, pitch = -Math.atan2(dy, Math.hypot(dx, dz));
+  at.turn = damp(at.turn, P.walking ? 0 : Math.max(-.34, Math.min(.34, past(yaw, .3) * at.torso)), at.vt, at.speed * .42, dt); at.vt = D_.v;
+  const hy = Math.max(-1.2, Math.min(1.2, past(yaw - at.turn, .09) * at.reach)), hx = neckX * .55 + Math.max(-.5, Math.min(.55, pitch)) * at.reach * .85;
+  at.y = damp(at.y, hy, at.vy, at.speed, dt); at.vy = D_.v; at.x = damp(at.x, hx, at.vx, at.speed * .8, dt); at.vx = D_.v;
+  at.z = damp(at.z, tilt, at.vz, at.speed * .5, dt); at.vz = D_.v;
+  P.neck.rotation.y = at.y * .4; P.head.rotation.y = at.y * .6; P.head.rotation.x = at.x; P.head.rotation.z = at.z;
+}
+// the mouth says the words that are on the screen: open on the vowels, forward on o and u, shut on m, b and p, still at a comma
+const VOW = { a: 1, e: .62, i: .4, o: .74, u: .42, y: .4 }, SHUT = { m: 1, b: 1, p: 1, f: .5, v: .5 };
+function mouthing(P, S, dt) {
+  S.t += dt; const i = S.t * S.cps, a = S.text[i | 0], b = S.text[(i | 0) + 1]; if (a === undefined) { S.round = 0; return 0; }
+  const v = Math.max(VOW[a] || 0, (VOW[b] || 0) * .6); S.round = a === 'o' || a === 'u' || a === 'w' ? 1 : b === 'o' || b === 'u' ? .5 : 0;
+  return SHUT[a] === 1 ? 0 : a === ' ' ? .12 : ',.;:?!—…'.includes(a) ? 0 : v ? v * S.force : .2;
+}
 export function updatePerson(P, dt, t, camPos) {
   const k = P.k; const L = P.legs, Ar = P.arms;
   if (camPos && P.hairMesh && (P._lt = (P._lt || 0) - dt) < 0) { P._lt = .3; if (P.dress) { if (!P.quiet || P.quiet.g !== P.garment) { P.quiet = []; P.quiet.g = P.garment; for (const o of P.garment) if (!/chest|belly|sleeve|trousers|bare/.test(o.name)) P.quiet.push(o); P.head.traverse(o => { if (o.isMesh && o !== P.headShade) P.quiet.push(o); }); } for (const o of P.quiet) o.castShadow = false; } const e = P.head.matrixWorld.elements; detailOf(P, Math.hypot(e[12] - camPos.x, e[13] - camPos.y, e[14] - camPos.z)); }
@@ -530,6 +554,7 @@ export function updatePerson(P, dt, t, camPos) {
   P.hips.position.y += (hipsY - P.hips.position.y) * Math.min(1, dt * 10);
   for (let i = 0; i < 2; i++) { const l = L[i]; l.th.rotation.x += (legT[i][0] - l.th.rotation.x) * Math.min(1, dt * 12); l.kn.rotation.x += (legT[i][1] - l.kn.rotation.x) * Math.min(1, dt * 12); l.an.rotation.x = -l.th.rotation.x - l.kn.rotation.x; }
   for (let i = 0; i < 2; i++) { const a = Ar[i]; const tr = P.tremble ? Math.sin(t * 40 + i) * P.tremble * 0.03 : 0; a.sh.rotation.x += (shX[i] + tr - a.sh.rotation.x) * Math.min(1, dt * 8); a.sh.rotation.z += (shZ[i] - a.sh.rotation.z) * Math.min(1, dt * 8); a.el.rotation.x += (elX[i] - a.el.rotation.x) * Math.min(1, dt * 8); const gr = Math.min(1, dt * (P.gesturing ? 10 : 6)); a.sh.rotation.y += (shY[i] - a.sh.rotation.y) * gr; a.wr.rotation.y += (wrY[i] - a.wr.rotation.y) * gr; a.wr.rotation.x += (wrX[i] - a.wr.rotation.x) * gr; if (a.sh.userData.y0 === undefined) a.sh.userData.y0 = a.sh.position.y; a.sh.position.y = a.sh.userData.y0 + eb.shrug; }
+  if (P.att) P.spine.rotation.y -= P.att.put;
   if (ov) {
     const w = ov.w, mix = (a, b) => a + (b - a) * w;
     P.hips.position.y = mix(P.hips.position.y, ov.hipsY);
@@ -544,12 +569,15 @@ export function updatePerson(P, dt, t, camPos) {
     P.hips.rotation.y *= 0.8; P.hips.rotation.z *= 0.8; P.hips.position.x *= 0.8; P.spine.rotation.y *= 0.8; P.chest.rotation.y *= 0.8; P.chest.rotation.z *= 0.8;
     L.forEach(l => { l.th.rotation.z *= 0.8; }); if (P.skirt) { P.skirt.rotation.x *= 0.9; P.skirt.rotation.z *= 0.9; }
   }
+  if (P.att) { if (!P.att.on) P.att.turn *= 1 - Math.min(1, dt * 4); P.att.put = P.att.turn * (ov ? 1 - ov.w : 1); P.spine.rotation.y += P.att.put; }   // egt9: the shoulders go a little way with the head
   P.idleShape = P.idleShape || [null, null]; P.idleShape[0] = P.idleShape[1] = null;
   if (P.idle) P.idle(P, t, dt);
   P.spine.rotation.x = spineX; P.chest.rotation.x = chestX + br * 0.012; P.chestMesh.scale.y = 1 + br * 0.015;
   // head: look at a point (usually the camera) within limits
+  const at = P.att && P.att.on ? P.att : null; if (P.att && !at) P.att.live = false;
   let hy = 0, hx = neckX;
-  if (P.look && P.lookW > 0.01) {
+  if (at) turnHead(P, at, neckX, P.headTilt + eb.tilt * (P.goodSide || 1) + at.y * -.07, dt);
+  else if (P.look && P.lookW > 0.01) {
     P.head.getWorldPosition(tmpV);
     const target = P.look === 'cam' ? camPos : P.look;
     const dx = target.x - tmpV.x, dy = target.y - tmpV.y, dz = target.z - tmpV.z;
@@ -557,17 +585,20 @@ export function updatePerson(P, dt, t, camPos) {
     const pitch = -Math.atan2(dy, Math.hypot(dx, dz));
     hy = Math.max(-1.2, Math.min(1.2, yaw)) * P.lookW; hx = hx * (1 - P.lookW) + Math.max(-0.6, Math.min(0.5, pitch)) * P.lookW;
   }
-  P.neck.rotation.y += (hy * 0.4 - P.neck.rotation.y) * Math.min(1, dt * 5); P.head.rotation.y += (hy * 0.6 - P.head.rotation.y) * Math.min(1, dt * 5);
-  P.head.rotation.x += (hx - P.head.rotation.x) * Math.min(1, dt * 5);
-  P.head.rotation.z += (P.headTilt - (ov ? ov.roll * 0.55 : 0) - P.head.rotation.z) * Math.min(1, dt * 3);
-  let blink = 0; if (P.lids) { P.blinkT = (P.blinkT ?? (2 + P.t0 % 3)) - dt; if (P.blinkT < 0.12) blink = 1; if (P.blinkT < 0) P.blinkT = 2.4 + Math.random() * 4 * (eb.energy > 1.2 ? .6 : 1); }
+  if (!at) {
+    P.neck.rotation.y += (hy * 0.4 - P.neck.rotation.y) * Math.min(1, dt * 5); P.head.rotation.y += (hy * 0.6 - P.head.rotation.y) * Math.min(1, dt * 5);
+    P.head.rotation.x += (hx - P.head.rotation.x) * Math.min(1, dt * 5);
+    P.head.rotation.z += (P.headTilt - (ov ? ov.roll * 0.55 : 0) - P.head.rotation.z) * Math.min(1, dt * 3);
+  }
+  let blink = 0; if (P.lids) { P.blinkT = (P.blinkT ?? (2 + P.t0 % 3)) - dt; if (P.blinkT < 0.12) blink = 1; if (P.blinkT < 0) P.blinkT = (2.4 + Math.random() * 4 * (eb.energy > 1.2 ? .6 : 1)) * (P.blinkK || 1); }
   if (P.eyesShut) blink = Math.max(blink, P.eyesShut);   // v34: held shut for a moment (a kiss, a prayer)
   let open = 0;
-  if (P.talk > 0) { open = (Math.sin(t * 17 + P.t0) * 0.5 + 0.5) * (Math.sin(t * 5.3) * 0.3 + 0.7); P.talk -= dt; }
+  const sp = P.talk > 0 && P.speech && P.speech.text ? P.speech : null;
+  if (P.talk > 0) { open = sp ? mouthing(P, sp, dt) : (Math.sin(t * 17 + P.t0) * 0.5 + 0.5) * (Math.sin(t * 5.3) * 0.3 + 0.7); P.talk -= dt; }
   if (lg > 0) open = Math.max(open, 0.7 + Math.sin(t * 22) * 0.3);
   if (P.laughFrozen) open = 0;
   open = Math.max(open, (em.au[26] || 0) * .55);
-  if (P.bigHead) { moveFace(P, em.au, open, blink, dt, t); moveEyes(P, P.look === 'cam' ? camPos : P.look || null, dt, P.lookW); }
+  if (P.bigHead) { moveFace(P, em.au, open, blink, dt, t, sp ? sp.round : null); if (at) moveEyes(P, at.eye, dt, 1); else moveEyes(P, P.look === 'cam' ? camPos : P.look || null, dt, P.lookW); }
   else if (P.lips) updateFace(P, em.au, open, blink, dt);
   else if (P.lids) P.lids.forEach(l => { l.scale.y = 0.12 + blink * 0.62; });
   // one hand shape per hand per frame: the held object, else the speech gesture, else the habit
@@ -654,7 +685,7 @@ export function personalize(P, X, tex = {}) {
   const frontZ = (yc, x = 0) => { const c = trunkSection(s, W, k, yc + 0.27 * k, 1.06), q = Math.min(.95, Math.abs(x) / c.a); return c.f * Math.pow(1 - Math.pow(q, 2.3), 1 / 2.3) + 0.004 + (P.layer || 0); };
   if (P.bigHead) {
     const len = { sergio: .026, pino: .017, franco: .036 }[P.key] ?? .022;
-    if (e.has('beard-full') || e.has('beard-grey')) addBeard(P, s.hair[1], { len, n: 1100, curl: P.key === 'franco' ? .003 : .0014, grey: P.key === 'franco' ? .14 : e.has('beard-grey') ? .8 : .05 }), addBeard(P, s.hair[1], { moustache: true, n: 420 });
+    if (e.has('beard-full') || e.has('beard-grey')) addBeard(P, s.hair[1], { len, n: 1100, curl: P.key === 'franco' ? .003 : .0014, grey: P.key === 'franco' ? .42 : e.has('beard-grey') ? .8 : .05 }), addBeard(P, s.hair[1], { moustache: true, n: 420 });
     if (e.has('moustache')) addBeard(P, 0x9a948a, { moustache: true, n: 260 });
   } else if (e.has('beard-full') || e.has('beard-grey')) { const bm = e.has('beard-grey') ? M(0xa29d93, 1) : hairM; add(new THREE.Mesh(beardGeometry(P.headGeo, 1.05, 0.67), bm), head, 0, 0.11, 0); const mo = add(new THREE.Mesh(new THREE.CapsuleGeometry(0.0045, 0.026, 3, 8), bm), head, 0, 0.069, surfaceZ(P.headGeo, 0, 0.069 - 0.11) + 0.004); mo.rotation.z = Math.PI / 2; mo.scale.set(1, 1, 0.7); }
   if (e.has('stubble') && !P.bigHead) add(new THREE.Mesh(beardGeometry(P.headGeo, 1.012, 0.64), M(new THREE.Color(s.skin).multiplyScalar(0.62).getHex(), 1, { transparent: true, opacity: 0.6 })), head, 0, 0.11, 0);

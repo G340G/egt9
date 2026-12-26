@@ -28,6 +28,8 @@ function common() {
   const all = new Uint16Array(BIN, META.index[0], META.index[1] + META.index[2]), index = all, lash = new Uint16Array(BIN, META.lash[0], META.lash[1]);
   const names = Object.keys(META.morphs), M = names.map(k => { const [a, b, c] = META.morphs[k]; return { hot: new Uint16Array(BIN, a, c), d: new Int16Array(BIN, b, c * 3) }; });
   const dense = M.map(m => { const a = new Float32Array(n * 3); m.hot.forEach((v, i) => { for (let k = 0; k < 3; k++) a[v * 3 + k] = m.d[i * 3 + k] * .05 / 32767; }); return a; });
+  // egt9: the same three actions, one side against the other: with them a face can smile with one corner or lift one brow
+  for (const k of ['au2', 'au12', 'au15']) { const i = names.indexOf(k); if (i < 0) continue; const a = dense[i].slice(); for (let v = 0; v < n; v++) { const s = clamp(T[v * 3] / .012, -1, 1); a[v * 3] *= s; a[v * 3 + 1] *= s; a[v * 3 + 2] *= s; } dense.push(a); names.push('s' + k.slice(2)); }
   const loader = new THREE.TextureLoader(), tex = (f, srgb) => { const t = loader.load(new URL(f, BASE).href); t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
   // the nape belongs to the neck: a face that hangs below the hairline there would stand off it like a collar
   const nape = (i) => { let y = 0, z = 0; for (let k = 0; k < 3; k++) { y += T[index[i + k] * 3 + 1] / 3; z += T[index[i + k] * 3 + 2] / 3; } return z < -.008 && y < .058; };
@@ -254,19 +256,24 @@ export function buildHead(P, head, spec) {
 function surf(P, x, y) { const p = P.headGeo.attributes.position; let b = .08, best = 9; for (let i = 0; i < p.count; i++) { if (p.getZ(i) < .05) continue; const d = Math.hypot(p.getX(i) - x, p.getY(i) + DY - y); if (d < best) { best = d; b = p.getZ(i); } } return b; }
 
 // FACS intensities to the sculpted actions; everything eased, nothing snaps except a blink
-export function moveFace(P, au, open, blink, dt, t = 0) {
-  const g = (k) => au[k] || 0, W = P.w, I = P.weights, r = Math.min(1, dt * 11);
-  const set = (k, v, q = r) => { const i = I[k]; W[i] += (clamp(v, 0, 1.15) - W[i]) * q; };
-  set('au1', g(1) * .9); set('au2', g(2) * .85); set('au4', g(4) * .95); set('au5', g(5) * .85 * (1 - blink)); set('au7', Math.min(.75, g(6) * .3 + g(7) * .5 + g('droop') * .3 + g(4) * .12) * (1 - blink));
-  set('blink', Math.max(blink, g('droop') * .26), Math.min(1, dt * 30)); set('au10', g(9) * .8 + g(10) * .7 + g('contempt') * .35); set('au12', g(12) * .85 + g('contempt') * .3); set('au15', g(15) * .8); set('au20', g(20) * .8); set('au23', g(23) * .8 * (1 - open));
-  const m = Math.min(1, dt * 20); set('open', open * .55 + g(26) * .12, m); set('part', g(12) > .7 ? .55 * g(12) : 0); set('pucker', open > .05 ? (Math.sin(t * 9.1 + P.t0) * .5 + .5) * .38 : 0, m);
+// (`round`: the lips pushed forward, 0 to 1, when what is being said is known. An action that has died away is a true
+// zero: the shader does not read a morph that weighs nothing, and most of a face is at rest most of the time)
+let _W = null, _I = null, _au = null; const g = (k) => _au[k] || 0;
+const set = (k, v, q, lo = 0) => { const i = _I[k]; if (i === undefined) return; v = clamp(v, lo, 1.15); const w = _W[i] + (v - _W[i]) * q; _W[i] = v === 0 && w < .004 && w > -.004 ? 0 : w; };
+export function moveFace(P, au, open, blink, dt, t = 0, round = null) {
+  _au = au; _W = P.w; _I = P.weights; const W = _W, r = Math.min(1, dt * 11), down = P.gaze ? Math.max(0, P.gaze.y - .04) : 0;
+  set('au1', g(1) * .9, r); set('au2', g(2) * .85, r); set('au4', g(4) * .95, r); set('au5', Math.max(0, g(5) * .85 - down) * (1 - blink), r); set('au7', Math.min(.75, g(6) * .3 + g(7) * .5 + g('droop') * .3 + g(4) * .12) * (1 - blink), r);
+  set('s2', g('s2') * .8, r, -1); set('s12', g('s12') * .9, r, -1); set('s15', g('s15') * .8, r, -1);
+  // the upper lid rides on the eye: somebody looking down at a bowl has it half lowered
+  set('blink', Math.max(blink, Math.min(.55, g('droop') * .26 + down * 1.25)), Math.min(1, dt * 30)); set('au10', g(9) * .8 + g(10) * .7 + g('contempt') * .35, r); set('au12', g(12) * .85 + g('contempt') * .3, r); set('au15', g(15) * .8, r); set('au20', g(20) * .8, r); set('au23', g(23) * .8 * (1 - open), r);
+  const m = Math.min(1, dt * 20); set('open', open * .55 + g(26) * .12, m); set('part', g(12) > .7 ? .55 * g(12) : 0, r); set('pucker', round !== null ? round * .7 : open > .05 ? (Math.sin(t * 9.1 + P.t0) * .5 + .5) * .38 : 0, m);
   for (const f of P.faces) { const inf = f.morphTargetInfluences; if (inf) for (let i = 0; i < W.length; i++) inf[i] = W[i]; }
 }
 // the eyes find the camera before the head does, and wander off it when nobody is being addressed
 const _w = new THREE.Vector3();
 export function moveEyes(P, target, dt, held = 0) {
   if (!P.eyes) return; const G = P.gaze; G.t -= dt;
-  if (target) { P.head.worldToLocal(_w.copy(target)); _w.y -= .13; const z = Math.max(.05, _w.z); G.lx = clamp(Math.atan2(_w.x, z), -.5, .5); G.ly = clamp(-Math.atan2(_w.y, Math.hypot(_w.x, z)), -.32, .32); }
+  if (target) { P.head.worldToLocal(_w.copy(target)); _w.y -= .13; const z = Math.max(.05, _w.z); G.lx = clamp(Math.atan2(_w.x, z), -.58, .58); G.ly = clamp(-Math.atan2(_w.y, Math.hypot(_w.x, z)), -.32, .42); }
   if (G.t < 0) { G.t = .35 + Math.random() * (held > .5 ? 1.6 : 2.6); const a = held > .5 ? .035 : .3; G.tx = (Math.random() - .5) * a * 2; G.ty = (Math.random() - .5) * a; }
   const x = (target ? (G.lx || 0) * held : 0) + G.tx, y = (target ? (G.ly || 0) * held : 0) + G.ty, k = Math.min(1, dt * 26); G.x += (x - G.x) * k; G.y += (y - G.y) * k;
   for (const e of P.eyes) e.rotation.set(G.y, G.x, 0);
