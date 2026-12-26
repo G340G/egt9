@@ -55,7 +55,7 @@ One integrator writes `js/game.js`, `js/society.js` and `js/emptying.js`. Everyt
 | **1. The change in Tobia** | `belief.js`, a host for the table, `white.js` (the cellar and the six endings), ledger as notebook, the whisper, the collar and the jacket | built and tested; review by engineer and playtester still to do |
 | **1b. Faces** | Who they look at, how they react, expression (the playtester's first complaint) | **done**: `attention.js`; expressions still barely read at table distance |
 | **2. The house as people** | Each member's private Bianco, feuds, his chair, the carton that cannot be put down | begun: `confide.js` (`npm run test:confide`). Standing still near one of the eleven makes them talk: what Il Bianco is for them, what does not fit, then somebody else. Tobia repeats it, carries the kind half, or keeps it; repeated, it ends in the yard or, for five of the pairs, without blood. His chair and the carton still to do |
-| **3. The gun** | `gun.js`, aftermath by witness, the second round | built and tested (`npm run test:gun`): the radio, two rounds, light or gun, the basin, the one who asks, the man in the field, half his hearing. Reviewed by the engineer: seven defects, all fixed (a missed shot that froze Pino in the field; the one who waits by the van moved by two systems; a dead Don Remo saying Mass; the aftermath lost if he died straight after; torch, first-sight lines, pistol on the death screen). Brought forward before 2 because the author asked for it by name |
+| **3. The gun** | `gun.js`, aftermath by witness, the second round | built and tested (`npm run test:gun`): the radio, two rounds, light or gun, the basin, the one who asks, the man in the field, half his hearing. Reviewed by the engineer: seven defects, all fixed (a missed shot that froze Pino in the field; the one who waits by the van moved by two systems; a dead Don Remo saying Mass; the aftermath lost if he died straight after; torch, first-sight lines, pistol on the death screen) and by the playtester: nine more, all fixed (see 6c). Brought forward before 2 because the author asked for it by name |
 | **4. Images and prose** | The label, the beam, the man on all fours; dates; "nobody" and "somebody" halved; dead code cut | |
 
 After every milestone the engineer and the playtester review it separately, then `test:path`, `test:killers`, `removal` and photographs. Nothing is called done that has not been seen working in the running game.
@@ -94,6 +94,22 @@ He touches the platter. The picture hangs at the lamp, over a man on his hands a
 | Goes up to an empty house | *The Laid Table* | three or fewer alive |
 
 Lifting the needle does nothing, every time. The social ending of version 71 (exclusion, disintegration, abandonment, departure, witness) is the second paragraph of the last page.
+
+## 6c. Second review (after 0.3.0)
+
+Playtester's scores for the new parts: gameplay 6 (was 4), horror 7 (6), characters 6 (5), writing 8 (7), technical 6 (5). Not a full night, and not a person at the keyboard.
+
+| Seen | Now |
+|---|---|
+| The table went on talking about cards after a shot | Everybody looks at the floor, one after another, then at him; forty seconds in which nobody changes the subject; one chair scrapes. Whoever is shot at the table stays at the table |
+| Shots at some seats always missed | The beam of the lamp over the table is a mesh, and stopped them. Nothing transparent does any more |
+| Bodies toppled like planks | The knees go first; the way they fall is the way there is room |
+| The endings told a second, contradicting story | Only what he did is listed under them |
+| Whoever asked to meet him by the wall never came (broken by the shorter introductions) | Two functions had the same name. Fixed |
+| The disc went blank for three seconds | The door it passed through is out of the picture |
+| The man in the field was named before he was reached, had no bag and no jacket | He has both, passes near enough to be seen, and is nobody until Tobia stands over him |
+| Missing words hit directions and questions | Places, questions and his own voice are exempt; a missing word is a dash |
+| The handwriting came from the internet, and its sevens have no bar | The typefaces are in `assets/fonts`; the clue is now that the sevens have **no** bar, in a country where everybody bars them |
 
 ## 7. Limits of what is known
 

@@ -44,6 +44,7 @@ export function createVanishing(G) {
   }
   const TITLE = 'WHERE IS HE?';
   function ask() {
+    if (G.hushed?.()) { V.phase = 'asking'; V.t = 0; return; }   // not over somebody who has just been shot
     const again = V.phase === 'asking'; V.phase = 'asking'; V.t = 0; const a = asker(), goat = scapegoat(); V.goat = goat;
     G.line(!a ? 'VOICE: Where is he?' : again ? `${nm(a).toUpperCase()}: You didn’t answer. Where is he?` : `${nm(a).toUpperCase()}: Nobody takes this long over a cigarette. It was you he spoke to, Tobia. Where is he?`);
     const opts = [

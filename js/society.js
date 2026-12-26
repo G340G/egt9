@@ -3271,7 +3271,7 @@ export function createSociety(G) {
     const mine = S.seats.find(x => x.mine), T = G.seats(), V = (x, y, z) => new THREE.Vector3(x, y, z);
     const seatEye = V(mine.x, 1.12, mine.z), center = V(T.top[0], 1.0, T.top[1]);
     // egt9: two of them say who they are, and he has his legs back in half the time. The others say it when he comes near:
-    // a roll call explains the house before it has been felt. S.met keeps who has said it (meetTick)
+    // a roll call explains the house before it has been felt. S.met keeps who has said it (helloTick)
     const order = ['walter', 'sergio'].filter(k => who(k)); S.met = new Set([...order, 'dario', 'primo']);
     const steps = [
       { shot: { pos: V(-3.9, 1.62, 5.7), look: center, fov: 60 }, say: 'IL PRIMO: Everyone. This is Tobia. The fog has closed the road; he eats with us tonight.' },
@@ -3333,7 +3333,7 @@ export function createSociety(G) {
 
   // what the others say about themselves and about it, the first time he stands beside them
   const MEET = { ines: 'INES: It comes in through the ears. The mouth. The nose. (She is cutting bread. She could be talking about a cold.)', marta: 'MARTA: Aurelio was the first. He listened until there was no room left in him. We found him at this table, smiling. Full.' };
-  function meetTick() {
+  function helloTick() {
     if (!S.met || S.met.size > 11 || G.flags.has('primo-gone') || S.seated || S.ui || !G.canAct() || G.linesBusy() || R.scene || S.gather.active || now() < (S.metAt || 0)) return;
     for (const p of present()) { const k = p.key; if (S.met.has(k) || !INTRO[k] || dist2(p) > 2.0) continue;
       S.met.add(k); S.metAt = now() + 5; p.npc.lookAt = G.camera.getWorldPosition(new THREE.Vector3()); p.npc.stareUntil = now() + 6; later(6, () => { p.npc.lookAt = null; });
@@ -3341,7 +3341,7 @@ export function createSociety(G) {
   }
   // ---- per frame ---------------------------------------------------------------------
   function update(dt) {
-    meetTick();
+    helloTick();
     if (!S.built && G.home() && G.seats()) buildWorld();
     watchFlags();
     // rumours travel whether or not Tobia is in the room

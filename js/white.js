@@ -16,7 +16,7 @@ const NAMES = [
 ];
 // hold: seconds the last picture stays. `what` is said in the present, by the house; nobody dead is named in it
 const ENDS = {
-  air: { title: 'The Window', small: 'ENDING · AIR', copy: 'You forced the shutter and the cold came down into the cellar like water into a boat. The candles, which had been small and blue all night, stood up and turned yellow. You had not noticed they were blue. You sat under the window with your mouth open until it was light, and you were sick, and you were alive, and it was a gas heater. It had always been a gas heater. In the spring you will be tuning a piano in a school, and somebody will open a window behind you, and you will cry in front of children and not be able to say why.', voice: 'There was never anything on it. You are allowed to be sorry.' },
+  air: { title: 'The Window', small: 'ENDING · AIR', copy: 'You forced the shutter and the cold came down into the cellar like water into a boat. The candles, which had been small and blue all night, stood up and turned yellow. You had not noticed they were blue. You sat under the window with your mouth open until it was light, and you were sick, and you were alive. When you went to look, the heater on the stairs was off. It had run out, or somebody had turned it off, a long time before. In the spring you will be tuning a piano in a school, and somebody will open a window behind you, and you will cry in front of children and not be able to say why.', voice: 'There was never anything on it. You are allowed to be sorry.' },
   fill: { title: 'The Fourteenth Place', small: 'ENDING · THE FOURTEENTH PLACE', copy: 'You sat down. It was the right height. After a while you stopped listening for the end of it, and a while after that you stopped listening, and it was still there, the way a room is there. You had been going to say something. It was a good word. It would have explained everything, and there was nobody it needed explaining to.', voice: 'Now you know. Now you cannot say.' },
   names: { title: 'Thirteen Chairs', small: 'ENDING · THE NAMES', copy: 'You went round the ring and put your hand on the back of every chair, and said who had been in it. It took less time than a song. At the last one you noticed that the platter had stopped, and you did not know when, and you did not mind. Nothing had been filled and nobody had been saved. Thirteen people had gone to hear some music on a cold night. That was all that had ever been on the record, and you were the first person in twenty-nine years to play it.', voice: 'Bruna. Ezio. Wanda. Ivo. They can go home.' },
   leave: { title: 'Still Turning', small: 'ENDING · STILL TURNING', copy: 'You did not touch it. You went up the stairs and through the kitchen and down the lane, and nobody asked you to stay. It was a long walk to the provinciale. Sometimes, in a bank, in a lift, in the half second after you close a piano, you can hear that it is still going round. You have never told anybody. You have noticed that you have begun to choose who you do not tell.', voice: 'You left it on. Somebody will come down and listen.' },
@@ -57,6 +57,8 @@ export function createWhite(ctx, G) {
     P.blots = []; const bm = new THREE.MeshStandardMaterial({ color: 0x5a0705, roughness: .18, polygonOffset: true, polygonOffsetFactor: -4 }), bg = new THREE.CircleGeometry(.022, 10); bg.rotateX(-Math.PI / 2);
     for (let i = 0; i < 26; i++) { const m = new THREE.Mesh(bg, bm); m.visible = false; g.add(m); P.blots.push(m); }
     g.traverse(o => { if (o.isPointLight) { const p = o.getWorldPosition(V()); if (Math.abs(p.x - 4.6) < .4 && Math.abs(p.z + 3.4) < .4) P.lamp = o; } });
+    // the candles have been small and blue for some time. Nobody says so
+    for (const c of G.candles()) if (c.flame && c.root.parent === g) { c.flame.material = c.flame.material.clone(); c.flame.material.color.setRGB(.22, .34, 1); S.wick = S.wick || c; }
     P.flames = []; G.batcher?.();
   }
 
@@ -88,6 +90,7 @@ export function createWhite(ctx, G) {
   function begin() {
     if (on()) return; build(); S.phase = 'disc'; G.hush(true); ctx.clearLines(); ctx.audio?.setMuffle?.(true, 1.5);
     const D = S.disc = { t: 0, gone: 0, v: 0, walk: 0, sway: 0, x: 0, z: 0, vx: 0, vz: 0, lens: V(), neck: V(6, .7, 5.6), headAt: V(), yaw: 0, bead: 0, nextBlot: 2, blot: 0, let: 0, keyAt: ctx.keys.has('KeyE'), i: 0 };
+    S.door = Z().interactables.find(i => i.destination === 'darkroom')?.object; if (S.door) S.door.visible = false;   // it is as high as the lamp, and in the way of it
     R().pose = crawl; const P = S.props; P.cord.visible = true; P.drop.visible = true; P.blots.forEach(b => { b.visible = false; });
     if (P.lamp) P.lampAt = P.lampAt || { p: P.lamp.position.clone(), i: P.lamp.intensity };
     G.fade(1, .05); ctx.after(.9, () => G.fade(0, 2.6), 'white'); ctx.after(1.2, () => disc.classList.add('on'), 'white');
@@ -104,7 +107,8 @@ export function createWhite(ctx, G) {
       const u = Math.min(1, D.gone / LONG); path.getPointAt(u, _a); const drift = Math.sin(D.t * .5) * .05;
       const cx = _a.x + (D.camX ?? 0) + D.x + drift, cz = _a.z + D.z + .25 + Math.cos(D.t * .37) * .05; let y = 2.62;
       if (D.let) { D.let += dt; const f = Math.min(1, D.let / .78), e = f * f * f; y = 2.62 + (D.headAt.y + .12 - 2.62) * e; }
-      const px = cx + (D.headAt.x - cx) * (D.let ? Math.min(1, D.let / .78) ** 2 : 0), pz = cz + (D.headAt.z - cz) * (D.let ? Math.min(1, D.let / .78) ** 2 : 0);
+      const post = Math.exp(-((cz - .15) ** 2) * 1.4) + Math.exp(-((cz + 5) ** 2) * 1.4), px0 = cx + (Math.max(7.5, Math.min(8.3, cx)) - cx) * Math.min(1, post);   // between the posts and the wall
+      const px = px0 + (D.headAt.x - px0) * (D.let ? Math.min(1, D.let / .78) ** 2 : 0), pz = cz + (D.headAt.z - cz) * (D.let ? Math.min(1, D.let / .78) ** 2 : 0);
       const roll = Math.sin(D.t * .21) * .1 + D.x * .12 + (D.let ? D.let * D.let * 2.2 : 0);
       TP().shot = { pos: V(px, y, pz), look: V(_a.x - D.x * .25, .3, _a.z - .02), fov: 54, roll, up: null };
       D.lens.set(px + Math.cos(roll) * .0, y - .34, pz + .2); D.bead = (D.bead + dt * .11) % 1; cord(D.let ? 1 : 0);
@@ -115,13 +119,26 @@ export function createWhite(ctx, G) {
       if (D.let > .8 && !D.cut) { D.cut = true; land(); }
     } });
   }
-  function letGo() { const D = S.disc; D.let = .001; disc.classList.remove('key'); ctx.clearLines(); ctx.audio?.mechanicalNoise?.(.5, 260, .6, .2, 0); }
+  // one flame, near: a small blue bead on the wick, and what it turns into when there is air
+  function burn(C, y, t) {
+    let B = S.burn; if (!B) {
+      const tex = (stops, w0) => { const c = document.createElement('canvas'); c.width = 128; c.height = 256; const g = c.getContext('2d'); g.filter = 'blur(5px)';
+        for (const [k, col] of stops) { const w = w0 * k, h = 216 * k, b = 244 - (1 - k) * 16; g.fillStyle = col; g.beginPath(); g.moveTo(64, b - h); g.bezierCurveTo(64 + w * .35, b - h * .62, 64 + w, b - h * .42, 64 + w * .72, b - h * .13); g.quadraticCurveTo(64, b + 5, 64 - w * .72, b - h * .13); g.bezierCurveTo(64 - w, b - h * .42, 64 - w * .35, b - h * .62, 64, b - h); g.fill(); }
+        const q = new THREE.CanvasTexture(c); q.colorSpace = THREE.SRGBColorSpace; return q; };
+      const spr = (map) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); s.center.set(.5, .05); s.position.set(0, .203, 0); C.root.add(s); return s; };
+      const wick = new THREE.Mesh(new THREE.CylinderGeometry(.0016, .002, .02, 5), new THREE.MeshBasicMaterial({ color: 0x080504 })); wick.position.y = .208; C.root.add(wick);
+      B = S.burn = { low: spr(tex([[1, 'rgba(18,40,150,.55)'], [.7, 'rgba(50,90,235,.6)'], [.36, 'rgba(8,10,40,.9)']], 40)), high: spr(tex([[1, 'rgba(190,78,14,.7)'], [.8, 'rgba(255,160,48,.85)'], [.52, 'rgba(255,226,150,.95)'], [.2, 'rgba(70,70,150,.5)']], 34)) };
+    }
+    C.flame.visible = false; const w = 1 + Math.sin(t * 9.3) * .03 + Math.sin(t * 23) * .02 * y; B.low.material.opacity = 1 - y * .85; B.low.scale.set(.026, .034 * w, 1); B.high.material.opacity = y; B.high.scale.set(.03 + .024 * y, (.036 + .096 * y) * w, 1); B.high.material.rotation = Math.sin(t * 2.1) * .03 * (1 - y * .5);
+    C.light.color.setRGB(.25 + .75 * y, .4 + .24 * y, 1 - .71 * y); C.base = .18 + 1.1 * y;
+  }
+  function letGo() { const D = S.disc; D.let = .001; disc.classList.remove('key'); ctx.clearLines(); document.getElementById('subtitle-wrap')?.classList.remove('visible'); ctx.audio?.mechanicalNoise?.(.5, 260, .6, .2, 0); }
   function land() {
     G.fade(1, 0); disc.classList.add('cut'); disc.classList.remove('on'); ctx.shake(1); ctx.audio?.mechanicalTone?.(58, 24, .5, 'sine', .5, 0); G.silence(4.2);
     ctx.after(3.4, () => {
       const P = S.props; R().pose = null; TP().shot = null; TP().snap = true; P.cord.visible = P.drop.visible = false; if (P.lampAt) { P.lamp.position.copy(P.lampAt.p); P.lamp.intensity = P.lampAt.i; }
       const root = ctx.emptying.bodyRoot?.(); if (root) { root.rotation.order = 'XYZ'; root.rotation.set(0, Math.PI, 0); }
-      G.endStory(); disc.classList.remove('cut'); S.disc = null; S.phase = 'hands'; ctx.anchor.position.set(7.0, 0, -4.7); G.look(-.18, Math.PI * -.02 + (0)); G.fade(0, 3); ctx.audio?.setMuffle?.(false, 3); hands();
+      G.endStory(); disc.classList.remove('cut'); S.disc = null; S.phase = 'hands'; if (S.door) S.door.visible = true; ctx.anchor.position.set(7.75, 0, -4.3); G.look(-.3, .02); G.fade(0, 3); ctx.audio?.setMuffle?.(false, 3); hands();
     }, 'white');
   }
 
@@ -172,9 +189,10 @@ export function createWhite(ctx, G) {
     const P = S.props, T = { t: 0, i: 0 }, shot = (p, l, f) => { TP().shot = { pos: p, look: l, fov: f, hide: true }; };
     const run = (dur, lines, update) => G.story({ update: (s, dt) => { T.t += dt; while (T.i < lines.length && T.t > lines[T.i][0]) ctx.line(lines[T.i++][1]); update(T.t, dt); if (T.t > dur - 1.6 && !T.f) { T.f = true; G.fade(1, 1.5); } if (T.t > dur && !T.done) { T.done = true; TP().shot = null; G.endStory(); road(id); } } });
     if (id === 'air') { ctx.audio?.mechanicalNoise?.(.6, 240, .9, .5, -.6); ctx.shake(.6);
-      run(15, [[1.6, '(The cold comes down into the cellar like water into a boat.)'], [7, '(The candles stand up. They had been blue.)']], (t) => { const k = THREE.MathUtils.smoothstep(t, 0, 1.1), d = THREE.MathUtils.smoothstep(t, .4, 9); P.shut.rotation.y = 1.95 * k; P.dawn.color.setRGB(.02 + .62 * d, .03 + .69 * d, .04 + .74 * d); if (Z().mist) Z().mist.visible = true;
+      run(15, [[1.6, '(The cold comes down into the cellar like water into a boat.)'], [6.6, '(The candles stand up. They had been blue.)']], (t) => { const C = S.wick; if (C) { const y = THREE.MathUtils.smoothstep(t, 6.2, 9.2); burn(C, y, t); if (t > 5.4 && t < 10.4) { C.flame.getWorldPosition(_c); shot(V(_c.x + .5, _c.y + .09, _c.z + .34 - (t - 5.4) * .008), V(_c.x, _c.y + .01, _c.z), 24); return; } } const k = THREE.MathUtils.smoothstep(t, 0, 1.1), d = THREE.MathUtils.smoothstep(t, .4, 9); P.shut.rotation.y = 1.95 * k; P.dawn.color.setRGB(.02 + .62 * d, .03 + .69 * d, .04 + .74 * d); if (Z().mist) Z().mist.visible = true;
         if (P.lamp) { P.lamp.parent.worldToLocal(_b.set(-7.6, 2.3, 3.1)); P.lamp.position.copy(_b); P.lamp.color.setHex(0xb9cbd6); P.lamp.intensity = 34 * d; } shot(V(-3.9 - t * .06, 1.05, 4.9 - t * .03), V(-8.6, 1.95, 3.0), 46 - t * .5); }); }
-    else if (id === 'fill') run(17, [[2, '(It is the right height.)'], [8.5, '(You had been going to say something.)']], (t) => { const k = THREE.MathUtils.smoothstep(t, 0, 16); shot(V(-6.0 + .1, 1.18 - k * .06, .75), V(-2 + k * 1.2, 1.0, -.5 - k * .4), 60 - k * 26); if (P.lamp) P.lamp.intensity = P.lampAt.i * (1 - k * .9); });
+    else if (id === 'fill') { for (const o of Z().group.children) if (o.visible && !o.isLight && Math.hypot(o.position.x - P.chairs[7].x, o.position.z - P.chairs[7].z) < .2) o.visible = false;   // nobody sits between him and it
+      run(17, [[2, '(It is the right height.)'], [8.5, '(You had been going to say something.)']], (t) => { const k = THREE.MathUtils.smoothstep(t, 0, 16); shot(V(-6.0 + .1, 1.18 - k * .06, .75), V(-2 + k * 1.2, 1.0, -.5 - k * .4), 60 - k * 26); if (P.lamp) P.lamp.intensity = P.lampAt.i * (1 - k * .9); }); }
     else if (id === 'names') run(16, [[2.2, '(You did not hear it stop.)'], [8, '(Thirteen chairs. Somebody ought to put them away.)']], (t) => { const a = -.5 + t * .05; shot(V(Math.cos(a) * 7.0, 1.5, Math.sin(a) * 5.4 + .4), V(0, .7, .2), 50); });
     else if (id === 'leave') { G.fade(1, 0); G.enter('road', [0, 0, -4]); ctx.after(.4, () => G.fade(0, 2.2), 'white-end'); run(15, [[1.6, '(Nobody asks you to stay.)'], [7.5, '(Behind you, under the ground, it goes round.)']], (t) => shot(V(.35, 1.62, 1.5 + t * .55), V(0, 2.0, -10), 48 - t * .8)); }
     else { G.fade(1, 0); G.enter('home', [0, 0, 5]); ctx.after(.4, () => G.fade(0, 2.2), 'white-end'); const Q = ctx.seats, n = Q.north, ty = Q.topY; const who = G.house(), first = who.includes('ines') ? 'INES' : null;
@@ -187,7 +205,7 @@ export function createWhite(ctx, G) {
   }
   function page(id) {
     const E = ENDS[id], H = G.houseEnding(); S.phase = 'page';
-    G.card({ id: 'white-' + id, title: E.title, small: E.small, copy: E.copy, voice: E.voice, after: H?.copy || '', ledger: H?.ledger || [] });
+    G.card({ id: 'white-' + id, title: E.title, small: E.small, copy: E.copy, voice: E.voice, after: '', ledger: H?.ledger || [] });
     ask();
   }
   // the last line is the player's: what he said. In the next night Il Primo will say it
