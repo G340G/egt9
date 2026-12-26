@@ -358,6 +358,9 @@ async function run() {
   await until('nothing left in the house', () => window.__epi.emptying().pending().length === 0, { max: 60 });
   if (!(await page.evaluate(inZone('cellar')))) await door('home', 'cellar');
   await task('listen to the White', 'cellar', 'listen', flag('listened-to-white'));
+  // egt9: the lamp, then his own body again; the ending is something he does. This player has had enough and takes the stairs
+  await until('the head in the disc: he lets go, and stands up', () => { const W = window.__epi.white(); if (W.phase === 'disc') { const k = window.__epi.keys(), D = W.S.disc; if (D.t > 8) k.has('KeyE') ? k.delete('KeyE') : k.add('KeyE'); } return W.free; }, { max: 90 });
+  await until('he goes up the stairs', () => { const E = window.__epi, W = E.white(); if (W.free) E.inspectTarget(E.zones.cellar.interactables.find(i => i.type === 'door' && i.destination === 'home')); return W.phase === 'end'; }, { max: 20 });
   await until('an ending', () => !!window.__bot.state().ended, { max: 400, chunk: 1000, endOk: true });
   const st = await state(); if (st.ended !== 'ending') throw new Stuck(`expected an ending, got ${st.ended}`);
 }

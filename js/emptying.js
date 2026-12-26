@@ -44,6 +44,12 @@ export function createEmptying(G) {
   // ---------------------------------------------------------------------------------------------
   const SPEC = { label: 'TOBIA', h: 1.77, w: .93, skin: 0xd4b8a2, hair: ['short', 0x2a2119], top: [0x3f4236, 'jacket', 0x8c8a82], legs: 0x283244, shoes: 0x66625c, f0: 118 };
   let P = null; const stains = []; let bandage = null;
+  // egt9: his jacket, on him. The same cut, in black leather
+  function wearJacket(on) {
+    const b = body(), top = b.chestMesh?.material; if (!top?.color) return; if (!b.ownTop) b.ownTop = { c: top.color.getHex(), r: top.roughness };
+    const mats = new Set(); b.root.traverse(o => { if (o.isMesh && o.material?.color && (o.material === top || o.material.map && o.material.map === top.map)) mats.add(o.material); });
+    for (const m of mats) { m.color.setHex(on ? 0x1c1917 : b.ownTop.c); m.roughness = on ? .38 : b.ownTop.r; }
+  }
   function body() {
     if (P) return P;
     P = makePerson('tobia', SPEC); P.look = null; P.lookW = 0; P.pose = 'stand'; P.root.visible = false; G.scene.add(P.root);
@@ -224,6 +230,7 @@ export function createEmptying(G) {
     findHands(dt, Pb);
     if (RITE.game?.tobiaArms) RITE.game.tobiaArms(Pb, dt);
     if (RITE.drown?.pose) RITE.drown.pose(Pb, dt);
+    if (RITE.pose) RITE.pose(Pb, dt);   // egt9: white.js, on his hands and knees
     if (drv) driveArms(Pb, drv);
     if (BODY.sickT > 0) { const k = Math.sin(Math.min(1, (6 - BODY.sickT) / 1.2) * Math.PI / 2) * (BODY.sickT < 1 ? BODY.sickT : 1); Pb.spine.rotation.x += .95 * k; Pb.head.rotation.x = Pb.head.rotation.x * (1 - k) + .35 * k; }
     // the body remembers
@@ -2081,7 +2088,7 @@ export function createEmptying(G) {
       if (entry) { entry.prompt = `[ E ] ${N.toUpperCase()}`; entry.run = () => G.line(`(${N} is still in the passenger seat, ${p.his} head on the glass. The window has misted on ${p.his} side only. You do not get in.)`); }
       soc()?.memberGone?.(H.k);
       const loops = H.wraps ? ` I drove past the end of the lane ${H.wraps === 1 ? 'once' : H.wraps + ' times'}, and it was the start of the lane.` : '';
-      G.journal({ id: 'hospital', title: N, description: `I took ${N} to the hospital. There is no hospital on this road. The bottle in ${p.his} lap was empty, and the pupils were pinpoints: I know what that is, I have read it in a hundred case notes. ${p.His} breathing got longer, and then there was the engine.${loops} I kept driving. I do not know for how long.` + (BODY.implicated < 1 ? ' Somebody will know what it was. A doctor would have known.' : ''), kind: 'witness account', zone: 'road' });
+      G.journal({ id: 'hospital', title: N, description: `I took ${N} to the hospital. There is no hospital on this road. The bottle in ${p.his} lap was empty, and the pupils were pinpoints: I know what that is. There was a piano at the detox in Mantova; I tuned it for six winters. ${p.His} breathing got longer, and then there was the engine.${loops} I kept driving. I do not know for how long.` + (BODY.implicated < 1 ? ' Somebody will know what it was. A doctor would have known.' : ''), kind: 'witness account', zone: 'road' });
       H.phase = 'report-due'; H.reportAt = 0; H.driven = true; RITE.hospitalDone = true; RITE.hospitalAt = now();
       veilTo('#000', 0, 2.2);
     });
@@ -2126,7 +2133,7 @@ export function createEmptying(G) {
       soc()?.offerExt?.('HIS EARPLUGS', `(Everyone at the table has orange foam in their ears. Everyone but you. His are ${where}: the orange pair, still the shape of his ears.)`, [
         ['Leave them out.', () => { X()?.truths?.()?.push('Everyone at the table had their earplugs in. You had his, and left them out.'); }],
         ['Put them in.', () => watcher(Pl)]
-      ], { timeout: 22, onTimeout: () => {} });
+      ], { timeout: 14, onTimeout: () => {} });
     }
     if (Pl.phase === 'watcher') {
       // the plugs are in. Nothing: not the fridge, not his breath. They get up and come and look at him, close
@@ -2144,7 +2151,7 @@ export function createEmptying(G) {
     }
     if (Pl.phase === 'notice') {
       if (Pl.t > Pl.next && Pl.shot < Pl.order.length) {
-        const n = Pl.order[Pl.shot++], e = earOf(n); Pl.next = Pl.t + 6;
+        const n = Pl.order[Pl.shot++], e = earOf(n); Pl.next = Pl.t + 3.4;
         TP.witness = { at: e, y: e.y, fov: 16, until: now() + 2.6, close: true };
         G.attend?.(() => earOf(n), { dur: 2.4, strength: 1, fov: 18, pri: 3, force: true, tag: 'plug' });
         G.audio()?.mechanicalNoise(.08, 3200, 3, .015, 0);
@@ -2167,7 +2174,7 @@ export function createEmptying(G) {
         n.lookAt = tobiaHead(); n.stareUntil = now() + 2;
       });
       if (Math.hypot(p.x - HATCH.x, p.z - HATCH.z) < 1.5 && G.canAct()) fall('went');
-      else if (Pl.t > 120) fall('blank');
+      else if (Pl.t > 40) fall('blank');
       return;
     }
     if (Pl.phase === 'fall') {
@@ -2193,7 +2200,7 @@ export function createEmptying(G) {
     const order = ps.filter(n => n !== primo).sort((a, b) => d(a) - d(b)).slice(0, 3); if (primo && ps.includes(primo)) order.push(primo);
     for (const n of ps) G.setEarplugs?.(n, true);   // silently: it has already happened when he looks
     G.openScene('plugs', plugsOver);
-    RITE.plugs = { phase: 'notice', t: 0, all: ps, order, primo, shot: 0, next: 3, drops: 0, nextDrop: 5 };
+    RITE.plugs = { phase: 'notice', t: 0, all: ps, order, primo, shot: 0, next: 2, drops: 0, nextDrop: 4 };
     { const R = soc()?._req; if (R) R.trap = null; }   // v64: a promise to meet somebody somewhere is void now: the house has its own plans for him
     raise(.1);
   }
@@ -2614,7 +2621,7 @@ export function createEmptying(G) {
   }
 
   // v64: the night Il Primo disappears (js/primo.js)
-  const PN = createPrimoNight(G, { TP, RITE, X, soc, later, veilTo, dropOut, now, tobiaHead, headOf, npcKey, anchor, cam, override, release, SPOT, WY, CZ });
+  const PN = createPrimoNight(G, { wearJacket, TP, RITE, X, soc, later, veilTo, dropOut, now, tobiaHead, headOf, npcKey, anchor, cam, override, release, SPOT, WY, CZ });
   return {
     update: (dt) => { update(dt); PN.update(dt); spurtTick(dt); pillTick(dt); autoTick(); carryTick(); fewTick(dt); hemoWait(dt); if (RITE.aurelio && !RITE.aurelio.whole && X()?.has('skull-given')) completeAurelio(); },
     renderPre, renderPost, onKey, cutaway, setThird, onEnterZone, intercept: (it) => intercept(it) || PN.intercept(it), primo: PN, find, get finding() { return !!FIND.on; },
@@ -2622,7 +2629,7 @@ export function createEmptying(G) {
     TP, BODY, BI, RITE, raise, dropOut, pending, hasten,
     urgent: () => urgent(),
     _pillNow: () => { const Pl = RITE.pills || (RITE.pills = { next: 0, n: 0, offer: null, used: new Set() }); Pl.next = 0; }, _offerNow: () => { const Pl = RITE.pills; Pl.n = Math.max(1, Pl.n); Pl.next0 = 1; Pl.offer = null; }, _pills: () => RITE.pills, _swallow: () => swallow(RITE.pills.offer), _refusePills: () => refusePills(RITE.pills.offer, 'wall'), _od: (N) => overdose(N || 'Pino'),
-    comeTo, onGone, bodyRoot: () => body()?.root, _start: startGame, _ditch: () => RITE.ditch, _ditchStart: () => { RITE.ditch = RITE.ditch || { phase: 'wait', t: 0 }; ditchStart(); }, _drown: (how = 'accuse') => { const D = RITE.ditch || (RITE.ditch = {}); D.who = ditchPair(); D.phase = 'drown'; drownStart(D, how); return D.who; }, _drownKey: (c) => drownKey(c), _dbgShot: (o) => { TP.dbgShot = o ? { pos: V(...o.pos), look: V(...o.look), fov: o.fov } : null; }, _drownR: () => RITE.drown, _cold: (w) => ditchCold(w || ditchPair()), _toOffer: () => { const g = RITE.game; if (!g) return false; release(g.fn); g.phase = 'gabri'; endGabri(true); return RITE.game?.phase; }, _play: () => play(), _knife: () => KNIFE, _press: () => onKey('Space'), _wounded: () => RITE.wounded, _refuse: () => refuse('waited'), _vomit: () => vomit(), _aurelio: () => { buildAurelio(); buildTapes(); return !!RITE.aurelio; }, _complete: () => completeAurelio(), _body: () => P, _torch: () => TORCH, _splash: (x, z, k) => splash(x, z, k), _ground: (x, z) => groundAt(x, z), _audio: () => G.audio(), _occ: () => occ,
+    wearJacket, comeTo, onGone, bodyRoot: () => body()?.root, _start: startGame, _ditch: () => RITE.ditch, _ditchStart: () => { RITE.ditch = RITE.ditch || { phase: 'wait', t: 0 }; ditchStart(); }, _drown: (how = 'accuse') => { const D = RITE.ditch || (RITE.ditch = {}); D.who = ditchPair(); D.phase = 'drown'; drownStart(D, how); return D.who; }, _drownKey: (c) => drownKey(c), _dbgShot: (o) => { TP.dbgShot = o ? { pos: V(...o.pos), look: V(...o.look), fov: o.fov } : null; }, _drownR: () => RITE.drown, _cold: (w) => ditchCold(w || ditchPair()), _toOffer: () => { const g = RITE.game; if (!g) return false; release(g.fn); g.phase = 'gabri'; endGabri(true); return RITE.game?.phase; }, _play: () => play(), _knife: () => KNIFE, _press: () => onKey('Space'), _wounded: () => RITE.wounded, _refuse: () => refuse('waited'), _vomit: () => vomit(), _aurelio: () => { buildAurelio(); buildTapes(); return !!RITE.aurelio; }, _complete: () => completeAurelio(), _body: () => P, _torch: () => TORCH, _splash: (x, z, k) => splash(x, z, k), _ground: (x, z) => groundAt(x, z), _audio: () => G.audio(), _occ: () => occ,
     _collapse: () => { const c = hospitalCandidate(); if (c) collapse(c[0], c[1]); return c; }, _hospital: () => beginHospital(), _hospR: () => RITE.hospital, _tp: () => TP, _leave: () => leaveThem(false), _endDrive: () => { const s = { t: 0 }; endHospital(s); },
     _now: () => now(), _find: () => FIND.on && { t: FIND.on.t, obj: FIND.on.obj.position.toArray(), lens: FIND.on.lens, short: FIND.on.short, lean: FIND.on.lean, step: FIND.on.step, body: body().root.position.toArray(), cam: TP.pos.toArray(), look: TP.look.toArray(), seated: !!soc()?.seated }, _hemo: (how = 'self') => { RITE.hemoDone = false; hemorrhage(how); }, _faceCam: FACE_CAM, _handsCam: HANDS_CAM, _plugs: () => startPlugs(), _fall: (how = 'went') => fall(how), _stand: () => RITE.plugs && standUp(RITE.plugs)
   };

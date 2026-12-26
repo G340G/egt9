@@ -6,7 +6,7 @@
 
 ## Logline
 
-On the night before Christmas Eve, 2006, a young man with chronic nosebleeds is invited to a farmhouse in the Po Valley, where eleven people are waiting to hear an album that does not exist. On his first night the man who invited him disappears from the table. To leave, Tobia has to find out where Il Primo went, and the answer turns out to be the same as the answer to what Il Bianco is.
+On the night of 5 January 2006, the eve of Epiphany, a piano tuner with chronic nosebleeds is invited to a farmhouse in the Po Valley, where eleven people are waiting to hear an album that does not exist. On his first night the man who invited him disappears from the table. To leave, Tobia has to find out where Il Primo went, and the answer turns out to be the same as the answer to what Il Bianco is.
 
 ## Premise
 
@@ -61,10 +61,11 @@ The answer Tobia gives at the table decides who comes for him (see *Doubt* below
 
 ### Act III — The ledger
 
-11. **The slaughterhouse.** On a table by the north wall lies Il Primo's ledger. It has no animals in it. It records *tonight*: every person at the table, what each did after the chair was empty, and the seconds each one took. The last line is Tobia's name and a time that has not happened yet.
+11. **The slaughterhouse.** On a table by the north wall lies Il Primo's ledger. It has no animals in it. It records *tonight*: every person at the table, what each did after the chair was empty, and the seconds each one took. Then what Tobia did, down to the seconds he spent looking at the floor. It is in the handwriting of Tobia's own notebook. Nobody says so. The names he has been crossing out of the notebook since Act I are the ones the house gets to first.
     From the road, the windows of the church are lit. **The service**: whoever is left is holding it, and one of them does not come out. If nobody is left, fourteen hassocks stand in a row with a lit candle before each, thirteen of them knelt on. When Tobia leaves, the church comes down inward. Ines watches from the road with orange foam in both ears: *he said after the last service. He was very exact about it.* A flash goes off at the edge of the field. Nobody in the road has a camera.
 12. **The earplugs.** Back at the table everybody has orange foam in their ears except Tobia, who has Il Primo's pair. If he puts them in, the house kills him in the silence (*The Watcher*). If he leaves them out, they stand up, one after another, and there is one door open: the hatch. The fall is black. He comes to on the cellar floor.
-13. **The platter.** In the cellar the black platter turns. Tobia listens to Il Bianco. What he hears, and what he does next (fill the fourteenth place, open the windows, touch nothing, or say the thirteen names aloud) is the ending.
+13. **The platter.** Tobia puts his hand on it, and the picture is hung at the lamp, on a cord that goes down into the back of a man's collar. The man is on his hands and knees. He goes to the platter without being asked. The player can swing the lamp, and let go. Then Tobia is on his feet with the needle down, and nobody asks him anything: he can force the shutter, sit in the fourteenth chair, say who was in the other thirteen, or go up the stairs. In Il Primo's jacket, the stairs lead to a table that has waited for him to begin. In the last line of the last page the player writes what Il Primo whispered. The next night, he says it.
+14. **The collar.** The jacket has name tapes sewn inside it, one over another: C. VESCI, AURELIO, two rows of needle holes. The top one is blank, with the needle still in it. When the jacket comes back to Tobia's chair, it is not blank.
 
 ## Doubt: the disappearance as play
 

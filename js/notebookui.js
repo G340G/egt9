@@ -133,7 +133,7 @@ export function createNotebookUI(nb, G) {
     el.classList.remove('cover', 'torn', 'grid', 'blank'); el.dataset.key = key;
     if (idx === -1) {
       el.classList.add('cover');
-      body.innerHTML = `<div class="nb-owner">Tobia</div><div class="nb-owner-sub">dicembre 2006</div><div class="nb-owner-note">If you find this — don’t read it to them.</div><div class="nb-owner-sub2">Tel. ———— (no signal anyway)</div>`;
+      body.innerHTML = `<div class="nb-owner">Tobia</div><div class="nb-owner-sub">gennaio 2006</div><div class="nb-owner-note">If you find this — don’t read it to them.</div><div class="nb-owner-sub2">Tel. ———— (no signal anyway)</div>`;
       num.textContent = '';
     } else if (U.pages[idx] === 'torn') {
       el.classList.add('torn'); body.innerHTML = ''; num.textContent = '';

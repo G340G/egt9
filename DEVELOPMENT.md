@@ -51,22 +51,49 @@ One integrator writes `js/game.js`, `js/society.js` and `js/emptying.js`. Everyt
 
 | Milestone | Pieces | State |
 |---|---|---|
-| **0. Foundation** | Owned input blocks, game-time scheduler, offers that always resolve, `mortality.js`, system registry, `coming-to` and `removal` tests | being built |
-| **1. The change in Tobia** | `belief.js`, a host for the table, `endings.js`, ledger as notebook, the whisper, the collar, the cellar, his trade | next |
+| **0. Foundation** | Owned input blocks, game-time scheduler, offers that always resolve, `mortality.js`, system registry, `coming-to` and `removal` tests | **done** |
+| **1. The change in Tobia** | `belief.js`, a host for the table, `white.js` (the cellar and the six endings), ledger as notebook, the whisper, the collar and the jacket | built and tested; review by engineer and playtester still to do |
+| **1b. Faces** | Who they look at, how they react, expression (the playtester's first complaint) | in a separate worktree |
 | **2. The house as people** | Each member's private Bianco, `feuds.js`, his chair, the carton that cannot be put down | |
 | **3. The gun** | `gun.js`, aftermath by witness, the second round | after 0, 1 and 2 |
 | **4. Images and prose** | The label, the beam, the man on all fours; dates; "nobody" and "somebody" halved; dead code cut | |
 
 After every milestone the engineer and the playtester review it separately, then `test:path`, `test:killers`, `removal` and photographs. Nothing is called done that has not been seen working in the running game.
 
-## 6. Known problems in version 71
+## 6. What the playtester found, and where it stands
 
-- Drowning at the ditch and then waking froze the controls (fixed in `egt2` 71.1; fixed here by milestone 0).
-- Clues held by Ines, Ottavio, Don Remo and the Widow are lost if that person dies.
-- Dinners, the vigil and three departures stop when Il Primo leaves.
-- Most nights end in the same two endings; four final acts are written and never offered.
-- Somebody who dies while walking can be put back on their feet.
-- There is no saved game.
+Scores for version 71: gameplay 4, design 5, horror 6, characters 5, places 8, uniqueness 8, writing 7, technical 5. Full report: `docs/reports/4-playtest.md`.
+
+| Problem | State |
+|---|---|
+| Characters do not look or react | being built (1b) |
+| The climax collapses after the earplugs | Earplugs shortened (13 s of looks, at most 40 s standing), nobody chatters during them; the 130 s of voice-over are gone |
+| No final choice; endings ignore the night; the dead are named as alive | Six endings, each a physical act; nobody dead is named as alive |
+| The dead and vanished keep acting | Fixed where found; `test:removal` guards it |
+| 169 seconds of opening without control | about 80 s; seven of the eleven now introduce themselves when he comes near. Target still 60 |
+| Text cut at a colon | fixed |
+| Red screen over scenes | a scene is no longer seen through the nosebleed |
+| Table picture flat, white patch on Il Primo's face on the porch | open |
+| Violence without consequences | open, before the gun |
+| The interface narrates the horror | the worst lines removed, the rest open |
+| Dates and ages that contradict each other | fixed (5 January 2006 everywhere; Franco, Dario, the Widow, the photograph) |
+
+Also open: the wall note that opens during the drive; clues lost with a dead owner are now told by somebody else or found on paper; there is no saved game.
+
+## 6b. The six endings (`js/white.js`)
+
+He touches the platter. The picture hangs at the lamp, over a man on his hands and knees. E lets go. Then he is on his feet with the needle down, and nothing asks him anything.
+
+| What he does | Ending | Needs |
+|---|---|---|
+| Forces the shutter, three times | *The Window* | nothing |
+| Sits in the fourteenth chair | *The Fourteenth Place* | easier the more he believes; a sceptic has to sit three times |
+| Says who was in each of the thirteen chairs | *Thirteen Chairs* | the burned photograph |
+| Goes up the stairs | *Still Turning* | |
+| Goes up in the jacket | *The First* | the jacket on, and he has come to resemble him; two people alive |
+| Goes up to an empty house | *The Laid Table* | three or fewer alive |
+
+Lifting the needle does nothing, every time. The social ending of version 71 (exclusion, disintegration, abandonment, departure, witness) is the second paragraph of the last page.
 
 ## 7. Limits of what is known
 
