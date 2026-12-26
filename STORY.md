@@ -115,10 +115,16 @@ The land outside is composed like a church. The road is the nave.
 
 ## The pistol
 
-It was Sergio's father's: a small 7.65, two rounds in a magazine for seven. In 1977 he left it on the back seat of the Fiat, next to his four-year-old son, and went in to listen. It was the one thing that might have opened the door, and it was with a child. Sergio put it in the back of a radio he says he never opened.
+It was Sergio's father's: a small 7.65, two rounds in a magazine for seven. In 1977 he left it on the back seat of the Fiat, next to his six-year-old son, and went in to listen. It was the one thing that might have opened the door, and it was with a child. Sergio put it in the back of a radio he says he never opened.
 
 Tobia can find it only after Il Primo has gone out. No mission mentions it. In his hand it takes the place of the light. It frightens fewer people than it should: Dario kneels, Ines asks him to put it away as if it were a wet umbrella. If he kills somebody nobody calls anyone. They fill a basin with warm water. They lay the dead one's place. He tells the body to open its eyes, as he was told, and it only ever works on him. He loses half his hearing, and with it half of what people say.
 
 The first round can be an accident. For the second there is somebody who counted, and who tells him where they will be standing.
 
 The man in the black jacket crossing the field is never Il Primo. It is Pino, going home, in a jacket Ines lent him because it was cold.
+
+## What they say to a man who says nothing
+
+Tobia tunes instruments: he leaves the note hanging and waits. With people it works the same way. If he stands close to one of them and does not speak, they go on. First comes what Il Bianco really is for each of them, and no two are the same: a warm hand that no longer wants anything, a motor stopping, a husband coming in with his boots on, a wall that has stopped holding and has not fallen. Then the thing that does not fit: the butcher has not eaten meat since he was fifteen, the mute soprano talks perfectly well when she is peeling potatoes. Then somebody else's name.
+
+He can carry that sentence across a kitchen. The house does the rest.

@@ -217,7 +217,7 @@ export const PEOPLE = {
     }
   },
   franco: {
-    age: 55, role: 'Butcher’s counter, twenty years', houseWord: 'the soft part',
+    age: 44, role: 'Butcher’s counter, twenty years', houseWord: 'the soft part',
     surface: 'Jokes first because silence makes him feel watched. Then lets the joke die without rescuing it.',
     wound: 'Twenty years of clean cuts for strangers’ Sunday tables. His father called it a trade, not a craft. Nobody ever once asked him what he thought about while he worked.',
     secret: 'He is ashamed of how quickly he learned the house’s words. “Become who you are” was the first compliment he had in years.',

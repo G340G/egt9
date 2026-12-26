@@ -84,7 +84,7 @@ export function createGun(ctx, G) {
     if (S.have || has('gun-given') || !ctx.canAct()) return;
     soc()?.offerExt?.('IN THE CHILD’S VEST', has('gun-back') ? '(It is where you put it. It is warmer than the radio.)' : '(Calibre 7.65. Two in the magazine. There is room for seven.)', [
       ['Take it.', () => { S.have = true; F.add('gun'); F.delete('gun-back'); hold(); line('(It weighs less than the tuning hammer. It goes into the inside pocket as if the pocket had been cut for it.)'); ctx.toast('R'); ctx.notebook?.thought?.('There is a pistol in Sergio’s radio. There was.');
-        const s = one('sergio'); if (s) { ctx.affect(s, { g: .4, f: .5 }, 'You took his father’s pistol out of the radio, and he watched you do it.'); ctx.after(5, () => { if (one('sergio')) line('SERGIO: He left it on the back seat. Next to me. I was four, I thought it was a present.'); }, 'gun'); } }],
+        const s = one('sergio'); if (s) { ctx.affect(s, { g: .4, f: .5 }, 'You took his father’s pistol out of the radio, and he watched you do it.'); ctx.after(5, () => { if (one('sergio')) line('SERGIO: He left it on the back seat. Next to me. I was six, I thought it was a present.'); }, 'gun'); } }],
       ['Leave it there.', () => { line('(You fold the vest over it again, the S on the outside, the way it was.)'); F.add('gun-left'); const s = one('sergio'); if (s) ctx.affect(s, { t: 1.2 }, 'You found what is in his radio, and put the back on again without a word.'); }]], { leave: () => {} });
   }
   function drop(how) { draw(false, true); S.have = false; F.delete('gun'); F.add('gun-' + how); }
@@ -109,11 +109,12 @@ export function createGun(ctx, G) {
   };
   // the first time it is pointed at them
   const AIMED = {
-    dario: 'DARIO: Lower. That’s bone. … There.', ines: 'INES: Have you eaten?', sergio: 'SERGIO: Go on, then. (His voice has gone up.) He’d have liked it to get some use.', gabri: 'GABRI: (laughing) No. No. No, hang on, no.', walter: 'WALTER: You’re shutting the wrong eye.', pino: 'PINO: I’ve got a daughter. (A pause.) I haven’t. I don’t know why I said that.', franco: 'FRANCO: Look at me, not at the shirt. You have to look at them, or it goes bad.', anna: 'ANNA: There’s a pan on.', marta: 'MARTA: Stay like that. (She is looking for a pencil.)', livia: '(Livia hums. It is an A. It is a perfect A.)', ottavio: 'OTTAVIO: I won’t hear it, you know. I’ll only see you flinch.', remo: 'DON REMO: Tobia. That is your name, isn’t it? I should like to get it right.', widow: 'WIDOW: Is that you, Aurelio?'
+    dario: 'DARIO: Lower. That’s bone. … There.', ines: 'INES: Have you eaten?', sergio: 'SERGIO: Go on, then. (His voice has gone up.) He’d have liked it to get some use.', gabri: 'GABRI: (laughing) No. No. No, hang on, no.', walter: 'WALTER: You’re shutting the wrong eye.', pino: 'PINO: I’ve got a daughter. She’s nine. (A pause.) Ten. She’s ten.', franco: 'FRANCO: Look at me, not at the shirt. You have to look at them, or it goes bad.', anna: 'ANNA: There’s a pan on.', marta: 'MARTA: Stay like that. (She is looking for a pencil.)', livia: '(Livia hums. It is an A. It is a perfect A.)', ottavio: 'OTTAVIO: I won’t hear it, you know. I’ll only see you flinch.', remo: 'DON REMO: Tobia. That is your name, isn’t it? I should like to get it right.', widow: 'WIDOW: Is that you, Aurelio?'
   };
   function shown() {   // it is in his hand, and there are people
-    const p = ctx.anchor.position; for (const n of ctx.present()) { const k = ctx.keyOf(n); if (!k || k === 'primo' || S.seen.has(k)) continue; const w = n.object.getWorldPosition(V(0, 0, 0)), d = Math.hypot(w.x - p.x, w.z - p.z); if (d > 7) continue;
-      S.seen.add(k); n.stareUntil = ctx.elapsed + 9; if (SEES[k] && S.sayT <= 0 && !ctx.linesBusy()) { line(SEES[k]); S.sayT = 9; }
+    const p = ctx.anchor.position; for (const n of ctx.present()) { const k = ctx.keyOf(n); if (!k || k === 'primo' || (S.seen.has(k) && (S.said.has('see-' + k) || S.sayT > 0 || ctx.linesBusy()))) continue; const w = n.object.getWorldPosition(V(0, 0, 0)), d = Math.hypot(w.x - p.x, w.z - p.z); if (d > 7) continue;
+      if (SEES[k] && S.sayT <= 0 && !ctx.linesBusy()) { S.said.add('see-' + k); line(SEES[k]); S.sayT = 11; }
+      if (S.seen.has(k)) return; S.seen.add(k); n.stareUntil = ctx.elapsed + 9;
       ctx.affect(k, ['dario', 'ines'].includes(k) ? { t: .3 } : k === 'franco' ? { g: .3 } : { f: 1, g: .3 }, 'You had a pistol in your hand, in the room, and did not put it away at once.'); return; }
   }
 
@@ -136,6 +137,7 @@ export function createGun(ctx, G) {
     if (S.rounds <= 0) { ctx.audio?.mechanicalNoise(.04, 2600, 5, .16, .1); if (!S.said.has('empty')) { S.said.add('empty'); line('(A small dry click. Nobody in the world needs to be told what it is.)'); } return 'empty'; }
     S.rounds--; S.kick = 1; const n0 = S.shots.length, F0 = fieldHit(), T = F0 || inFront(Math.min(.012, ctx.fear * .012)), stop = wall(T ? Math.max(.5, T.d - .45) : 30), hit = T && !stop ? T : null;
     S.shots.push({ k: hit?.k || null, zone: ctx.zone, t: ctx.elapsed, n: n0 + 1 }); S.at = ctx.elapsed; F.add('gun-fired'); F.add('gun-fired-' + (n0 + 1));
+    if (hit?.field) { S.field = null; hit.n.fieldFigure = false; hit.n.walking = false; F.add('gun-field-shot'); }
     bang(); if (stop && !hit) mark(stop); if (hit) down(hit, n0 + 1); else missed(n0 + 1);
     return hit ? hit.k : 'miss';
   }
@@ -155,10 +157,10 @@ export function createGun(ctx, G) {
   const DEAR = { gabri: ['anna', 'ines', 'pino'], anna: ['gabri', 'sergio'], ines: ['walter', 'dario', 'anna'], sergio: ['anna', 'franco'], franco: ['walter', 'sergio'], walter: ['franco', 'ines'], pino: ['gabri', 'anna'], dario: ['marta', 'ines'], marta: ['dario', 'livia'], livia: ['ottavio', 'marta'], ottavio: ['livia'], remo: ['anna', 'livia'], widow: ['ines'] };
   function down({ n, k, field }, which) {
     const w = n.object.getWorldPosition(V(0, 0, 0)), zone = ctx.zone, home = zone === 'home', saw = home ? inHouse().filter(q => q !== k) : [];
-    S.busy = true; S.killed.push(k); F.add('gun-killed'); F.add('gun-killed-' + k); ctx.block('gun', true); ctx.open('gun', () => { S.busy = false; });
+    S.busy = true; S.killed.push(k); F.add('gun-killed'); F.add('gun-killed-' + k); ctx.block('gun', true); let told = false; const after = () => { if (told) return; told = true; S.busy = false; aftermath(k, which, saw, zone, field); }; ctx.open('gun', after);   // also if he dies before it is over
     fall(n, k, zone, w);
     ctx.after(2.4, () => { line(DOWN[k] || '(It is very quick, and it does not look like anything.)'); }, 'gun');
-    ctx.after(5.6, () => { ctx.block('gun', false); ctx.close('gun'); S.busy = false; aftermath(k, which, saw, zone, field); }, 'gun');
+    ctx.after(5.6, () => { ctx.block('gun', false); ctx.close('gun'); after(); }, 'gun');
     ctx.after(.2, () => ctx.splat?.(.4), 'gun');
   }
   // the body is laid at once, where it will be; what is seen is the way there. The pool comes after, and slowly
@@ -203,11 +205,13 @@ export function createGun(ctx, G) {
   // ---- the second round: somebody asks for it -------------------------------------------------------------------
   const ASKS = { walter: 'WALTER: There’s one left. I counted. (He is folding his napkin into four.) I’m not asking you to. I’m only telling you where I’ll be. By the van. I’ll have my back to you, it’s easier.', dario: 'DARIO: You have one more. You don’t have to say anything. I’ll be outside, by the van, I’ll be listening. That’s all it is. Somebody listening.', sergio: 'SERGIO: Funny thing, there’s one left and I’m the only one here it belongs to. I’ll be by the van. If you were passing.' };
   function ask() {
-    const k = ['walter', 'dario', 'sergio'].find(q => q !== S.killed[0] && inHouse().includes(q)); S.asks = null; if (!k || !S.have) return; const n = ctx.person(k); if (!n || n.hunting || n.walking) return;
+    const k = ['walter', 'dario', 'sergio'].find(q => q !== S.killed[0] && inHouse().includes(q) && !taken(q)); S.asks = null; if (!k || !S.have) return; const n = ctx.person(k); if (!n || n.hunting || n.walking) return;
     F.add('gun-asked'); line(ASKS[k]); S.wait = { k, n, stage: 'going', at: ctx.elapsed, until: 0 }; ctx.truth(`${nm(k)} counted your rounds, and told you where ${he(k)} would be.`);
   }
+  // somebody else is moving him: a grudge, a hunt, the ditch, the floor, another death. Then he is theirs, and this is over
+  function taken(k) { const n = ctx.person(k), RT = ctx.emptying?.RITE, r = soc()?._req; return !n || n.hunting || !!X()?.motive(k)?.alive || JSON.stringify(RT?.ditch?.phase !== 'done' && RT?.ditch?.who || '').includes(k) || (RT?.hospital && RT.hospital.k === k && RT.hospital.phase !== 'reported' && RT.hospital.phase !== 'done') || !!r?.feud && (r.feud.a === k || r.feud.b === k) || !!G.playing?.(); }
   function waiting() {
-    const W = S.wait; if (!W) return; if (!here(W.k)) { S.wait = null; return; }
+    const W = S.wait; if (!W) return; if (!here(W.k) || (W.stage !== 'back' && taken(W.k))) { S.wait = null; return; }
     // he goes out while Tobia is not looking: the next time there is a road, he is on it
     if (W.stage === 'going' && ctx.zone === 'road') { const [x, z, yaw] = G.vanAt; ctx.sendTo(W.k, 'road', x, z, yaw); W.stage = 'there'; W.until = ctx.elapsed + 150; }
     else if (W.stage === 'going' && ctx.elapsed - W.at > 420) S.wait = null;
@@ -232,7 +236,7 @@ export function createGun(ctx, G) {
     const near = Math.hypot(Q.n.object.position.x - ctx.anchor.position.x, Q.n.object.position.z - ctx.anchor.position.z) < 5; if (near && !Q.met) { Q.met = true; line('(It is Pino.)'); line('PINO: Christ. Don’t — Christ. I thought you were him.'); F.add('gun-met-pino'); Q.t = L / .95 - 7; }
     if (k >= 1 || ctx.zone !== 'road') { const n = Q.n; S.field = null; n.walking = false; n.fieldFigure = false; Q.dress(); ctx.returnHome(n); F.add('gun-let-go'); S.pino = ctx.elapsed + 40; }
   }
-  function fieldHit() { const Q = S.field; if (!Q) return null; ctx.camera.getWorldPosition(_c); ctx.camera.getWorldDirection(_d); chest(Q.n, _w).sub(_c); const d = _w.length(), off = d * Math.sin(_d.angleTo(_w)); if (_d.dot(_w) <= 0 || off > .35 + d * .03) return null; S.field = null; Q.n.fieldFigure = false; Q.n.walking = false; F.add('gun-field-shot'); return { n: Q.n, k: 'pino', d, field: true }; }
+  function fieldHit() { const Q = S.field; if (!Q) return null; ctx.camera.getWorldPosition(_c); ctx.camera.getWorldDirection(_d); chest(Q.n, _w).sub(_c); const d = _w.length(), off = d * Math.sin(_d.angleTo(_w)); if (_d.dot(_w) <= 0 || off > .35 + d * .03) return null; return { n: Q.n, k: 'pino', d, field: true }; }
   function jacket(n) { const was = []; n.object.traverse(o => { const m = o.material; if (o.isMesh && m && !Array.isArray(m) && m.color && /coat|jacket|chest|torso|sleeve|upper|vest|garment|body/i.test(o.name || '')) { was.push([o, m]); const c = m.clone(); c.map = null; c.color.setHex(0x131211); c.roughness = .42; o.material = c; } }); return () => was.forEach(([o, m]) => { o.material.dispose(); o.material = m; }); }
 
   // ---- half his hearing ----------------------------------------------------------------------------------------------
