@@ -111,6 +111,22 @@ Playtester's scores for the new parts: gameplay 6 (was 4), horror 7 (6), charact
 | Missing words hit directions and questions | Places, questions and his own voice are exempt; a missing word is a dash |
 | The handwriting came from the internet, and its sevens have no bar | The typefaces are in `assets/fonts`; the clue is now that the sevens have **no** bar, in a country where everybody bars them |
 
+## 6d. Third review (0.5.0: the milk, his chair, the head and the body)
+
+An engineer read the new modules; every finding was a real one and is fixed. The rest was found in the running game.
+
+| Found | Now |
+|---|---|
+| From his chair Tobia could send somebody to change places with a man at the harpsichord, or at the fridge | Only the people who are at the table |
+| He could sit in Ines, once she has taken that place | The place is hers while she is alive |
+| One feud stirred up from the chair counted as several, and decided the ending | Counted once |
+| Leaving in the middle of the milk: it went on, and its lines arrived on the road | It stops on somebody without him |
+| Whoever has the carton is killed: the dead man could still drink | The round is over, and it is on the floor |
+| "X didn't drink" could never be offered: the only one who pretends was not at the table | It is Livia, and it is Gabri who takes it out of the fridge |
+| Walter shot on his hands and knees stood up first in order to fall | He goes down from where he is |
+| "Where is he?" could wait for ever for a silence at the table; the night stopped there | It waits, then cuts across them |
+| Finding a clear view of whoever is drinking cost a tenth of a second a ray | It looks only at what stands on the cloth |
+
 ## 7. Limits of what is known
 
 The reports on story, systems and engineering come mostly from reading the code. The playtester's report comes from the running game and may change the order above. Heat on a real computer has not been measured: this machine has no graphics card.

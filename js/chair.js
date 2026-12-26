@@ -19,14 +19,14 @@ export function createChair(ctx, G) {
     'ottavio+livia': ['Livia turns her face away whenever Ottavio looks for her mouth', null], 'anna+ines': ['Anna and Ines are both holding the ladle', null], 'sergio+pino': ['Sergio asks Pino what time he is leaving. Pino has a key in his fist', null], 'marta+livia': ['Marta is talking for Livia. Livia lets her', null]
   };
   const pid = (a, b) => PAIRS[a + '+' + b] ? a + '+' + b : PAIRS[b + '+' + a] ? b + '+' + a : null;
-  const at = () => (X()?.present?.() || []).filter(p => p.key !== 'primo' && p.npc.seated && ctx.mortality.here(p.key) && !p.npc.hunting && !p.npc.dead).map(p => ({ k: p.key, n: p.npc, x: p.npc.object.position.x, z: p.npc.object.position.z }));
+  const at = () => (X()?.present?.() || []).filter(p => p.key !== 'primo' && p.npc.seated && ctx.mortality.here(p.key) && !p.npc.hunting && !p.npc.dead && Math.abs(p.npc.object.position.x - ctx.seats.top[0]) < 1.3 && Math.abs(p.npc.object.position.z - ctx.seats.top[1]) < 3.1).map(p => ({ k: p.key, n: p.npc, x: p.npc.object.position.x, z: p.npc.object.position.z }));
   const beside = (a, b) => { const dz = Math.abs(a.z - b.z), same = Math.abs(a.x - b.x) < .6; return same ? dz < 1.05 : dz < .4 && Math.abs(a.x - b.x) < 2.3; };
   function read() {   // the pairs that matter, as they are sitting now
     const L = at(), near = [], far = []; for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const id = pid(L[i].k, L[j].k); if (!id) continue; (beside(L[i], L[j]) ? near : far).push([id, L[i], L[j]]); } return { L, near, far };
   }
   function seat() { const T = ctx.seats; return S.seat || (S.seat = { id: 'north0', side: 'north', k: 0, x: T.north[0], z: T.north[1], face: [0, 1], entry: { prompt: '' } }); }
   function sit() {
-    if (!ctx.seats || !ctx.canAct()) return false; X().sitAt(seat()); S.on = true; S.n++; S.got = 0;
+    if (!ctx.seats || !ctx.canAct()) return false; const N = ctx.seats.north; if (ctx.present().some(n => !n.dead && Math.hypot(n.object.position.x - N[0], n.object.position.z - N[1]) < .6)) return false; X().sitAt(seat()); S.on = true; S.n++; S.got = 0;
     { const T = ctx.seats, tp = ctx.emptying?._tp?.(), V = (x, y, z) => new ctx.THREE.Vector3(x, y, z); if (tp?.on) S.shot = tp.shot = { pos: V(T.north[0] + .5, 1.74, T.north[1] - 1.05), look: V(T.top[0], .86, T.top[1] + .5), fov: 50, hide: false }; }   // down the table, over his shoulder
     ctx.after(1.6, () => { if (S.on) S.n >= 3 && S.moved ? unasked() : ask(); }, 'chair'); return true;
   }
@@ -59,6 +59,7 @@ export function createChair(ctx, G) {
   const unlens = () => { const tp = ctx.emptying?._tp?.(); if (S.shot && tp?.shot === S.shot) { tp.shot = null; tp.snap = true; } S.shot = null; };
   let acc = 0;
   function tick(dt) {
+    if (S.shot && (!ctx.canAct() || ctx.emptying?.RITE?.plugs)) unlens();   // something else wants the picture
     if (S.on && ctx.society?.seated !== S.seat) { S.on = false; unlens(); ctx.cancel('chair'); if (S.moved && !S.told) { S.told = true; line('(When you stand up, the talk stops. When you have gone a few steps, it goes on.)'); } }
     acc += dt; if (acc < 1) return; acc = 0; if (!ctx.running || !S.fed.size || ctx.zone !== 'home') return;
     // what he put side by side goes on by itself

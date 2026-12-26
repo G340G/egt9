@@ -20,17 +20,19 @@ export function createVanishing(G) {
   const presentKeys = () => (X()?.present?.() || []).map(q => q.key).filter(k => k !== 'primo');
 
   // ---- after the night: long enough for one cigarette, then somebody says it ---------------------
+  // it is not said over anybody; but this house is never quiet for long, and after a while whoever asks cuts across them
+  function gap(dt) { if (G.zone() !== 'home' || !G.canAct() || G.busy()) return false; if (!G.talking()) { V.wait = 0; return true; } if ((V.wait = (V.wait || 0) + dt) < 12) return false; V.wait = 0; G.clearLines(); return true; }
   function tick(dt) {
     if (!G.running()) return;
     if (V.phase === 'before') {
       if (!G.flags().has('primo-gone') || G.nightBusy()) return;
-      V.t += dt; if (V.t > 9 && G.zone() === 'home' && G.canAct() && !G.busy()) ask();
+      V.t += dt; if (V.t > 9 && gap(dt)) ask();
       return;
     }
     // the night cannot go on until it is answered. If he walks off, if somebody talks over it, if a blow lands, they wait and ask again
     if (V.phase === 'asking') {
       const u = G.ui(); if (u && u.title === TITLE) V.t = 0;
-      else if (!V.answer && G.zone() === 'home' && G.canAct() && !G.busy() && (V.t += dt) > 7) { V.t = 0; ask(); }
+      else if (!V.answer && (V.t += dt) > (V.pending ? 45 : 7) && gap(dt)) { V.t = 0; ask(); }
     }
     if (V.phase === 'asked' && V.after) V.after(dt);
     if (V.phase === 'asked') toldTick(dt);
@@ -52,7 +54,7 @@ export function createVanishing(G) {
       ...(goat ? [[`“Ask ${nm(goat)}. ${goat === 'anna' || goat === 'livia' ? 'She' : 'He'} went to the door after him.”`, () => answer('named')]] : []),
       ['“I don’t know. I didn’t hear what he said.”', () => answer('unknown')]
     ];
-    G.queue(() => V.answer || G.offer(TITLE, '', opts, { timeout: 18, onTimeout: () => answer('unknown'), lost: false }));
+    V.pending = true; G.queue(() => { V.pending = false; if (!V.answer) G.offer(TITLE, '', opts, { timeout: 18, onTimeout: () => answer('unknown'), lost: false }); });
   }
   function answer(how) {
     if (V.answer) return; V.answer = how; V.phase = 'asked'; G.flags().add('doubt-answered'); G.flags().add('doubt-' + how);
@@ -98,10 +100,10 @@ export function createVanishing(G) {
   function toldTick(dt) {
     // egt9: the question can be lost before it is ever on the screen (a blow, a scene). He waits, and asks once more; then he has his answer
     if (V.told === 'asking') {
-      if (G.busy()) { V.lost = 0; return; } if ((V.lost = (V.lost || 0) + dt) < 6) return; V.lost = 0;
+      if (G.busy() || G.talking()) { V.lost = 0; return; } if ((V.lost = (V.lost || 0) + dt) < 6) return; V.lost = 0;
       if (V.askedTold > 1) kept(); else { V.told = null; V.toldAt = G.now() + 50; } return;
     }
-    if (V.told || G.now() < (V.toldAt || 0) || !G.flags().has('prints-end') || G.zone() !== 'home' || !G.canAct() || G.busy() || !G.flags().has('doubt-answered')) return;
+    if (V.told || G.now() < (V.toldAt || 0) || !G.flags().has('prints-end') || G.zone() !== 'home' || !G.flags().has('doubt-answered') || !gap(dt)) return;
     const k = ['sergio', 'ottavio', 'pino', 'gabri', 'ines'].find(q => alive(q) && presentKeys().includes(q)); if (!k) return;
     V.told = 'asking'; V.askedTold = (V.askedTold || 0) + 1; const x = X();
     G.line(`${nm(k).toUpperCase()}: (low, not looking at you) You followed them. His footprints. Where do they go?`);

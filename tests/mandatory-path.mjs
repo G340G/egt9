@@ -397,6 +397,7 @@ try {
   const st = await state().catch(() => null);
   console.log(`\nFAIL — ${e.message}`); console.log('  deaths:    ' + await page.evaluate(() => JSON.stringify(window.__epi.tragedy.log)).catch(() => '?'));
   if (st) console.log(`  where:     ${st.zone}\n  objective: ${st.objective}\n  ditch: ${st.ditch} · hospital: ${st.hospital} · free to act: ${st.input}\n  flags:     ${st.flags.join(' ')}`);
+  console.log('  the question: ' + await page.evaluate(() => { const E = window.__epi, V = E.vanishing().V, x = E.society().ext, R = E.emptying().RITE; return JSON.stringify({ phase: V.phase, t: V.t, answer: V.answer, occupied: x.occupied(), game: !!R.game, plugs: R.plugs?.phase, quiet: E.ctx.quiet(), can: E.ctx.canAct(), blocks: [...E.kernel.owners], hush: E.gun().hush, primo: !!E.emptying().primo?.busy }); }));
   console.log('  the house: ' + await page.evaluate(() => { const S = window.__epi.society(), R = S._req, E = window.__epi.emptying().RITE; return JSON.stringify({ busy: S.ext.busy(), grave: S.ext.grave?.(), active: R.active, scene: R.scene, priv: R.priv?.phase, kissing: R.kissing, intruder: R.intruder?.phase, feud: R.feud?.phase, gather: !!S.S.gather.active, ui: S.S.ui?.title, plugs: E.plugs?.phase, canalSeen: E.canalSeen, canalTold: E.canalTold, people: S.ext.present().map(q => q.key) }); }).catch(e => e.message));
   if (pageErrors.length) console.log('  page errors:\n    ' + [...new Set(pageErrors)].slice(0, 10).join('\n    '));
   fs.mkdirSync(OUT, { recursive: true });

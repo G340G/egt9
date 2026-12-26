@@ -54,9 +54,10 @@ export function createFigure(ctx, G) {
   }
 
   // ---- under the lamp -------------------------------------------------------------------------------------
+  const feuding = () => { const r = ctx.society?._req; return [r?.feud, r?.feudRipe].some(f => f && (f.a === 'walter' || f.b === 'walter')); };
   function ready() {
     const R = ctx.emptying?.RITE || {}, s = ctx.society, k = 'walter'; if (S.done || S.walter || !R.canalDone || ctx.elapsed - S.canal < 6 || ctx.zone !== 'road' || !ctx.canAct() || driving() || R.ditch?.who?.includes(k)) return false;
-    const n = ctx.person(k); return !!n && ctx.mortality.here(k) && !n.hunting && !n.dead && n.object.parent === ctx.zones.home.group && !s?._req?.scene && !s?._req?.motives?.[k]?.alive;
+    const n = ctx.person(k); return !!n && ctx.mortality.here(k) && !n.hunting && !n.dead && n.object.parent === ctx.zones.home.group && !s?._req?.scene && !feuding() && !s?._req?.motives?.[k]?.alive;
   }
   const pairsOf = () => (G.nave() || []).map(q => ({ x: (q[0].x + q[1].x) / 2 + .5, z: q[0].z + .35, q })), driving = () => /carry|left|drive/.test(ctx.emptying?.RITE?.hospital?.phase || '');
   function begin() {
@@ -64,7 +65,7 @@ export function createFigure(ctx, G) {
     const p = ctx.anchor.position, d = (m) => Math.hypot(m.x - p.x, m.z - p.z), Z = ctx.zones.road, clear = (m) => !(Z.solids || []).some(b => m.x > b.minX - 1 && m.x < b.maxX + 1 && m.z > b.minZ - 1 && m.z < b.maxZ + 1);
     const at = pairsOf().filter(m => d(m) > 12 && d(m) < 34 && clear(m)).sort((a, b) => Math.hypot(a.x, a.z + 7) - Math.hypot(b.x, b.z + 7))[0]; if (!at) return;
     const { x, z } = at, yaw = Math.atan2(p.x - x, p.z - z) + 1.25; ctx.sendTo('walter', 'road', x, z, yaw); const n = ctx.person('walter'); if (!n || n.object.parent !== ctx.zones.road.group) return;
-    at.q?.forEach(l => { l.out = false; l.set?.(1); }); const W = S.walter = { n, x, z, yaw, t: 0, said: 0, at: ctx.elapsed }; n.posed = true; n.bodyPose = (P, dt) => crawl(W, P, dt || .016); n.forceEmo = { sad: .2 };
+    at.q?.forEach(l => { l.out = false; l.set?.(1); }); const W = S.walter = { n, x, z, yaw, t: 0, said: 0, at: ctx.elapsed }; n.posed = true; n.prone = V(x - Math.sin(yaw) * .9, .33, z - Math.cos(yaw) * .9); n.bodyPose = (P, dt) => crawl(W, P, dt || .016); n.forceEmo = { sad: .2 };
     n._still = n.lookAt; n.lookAt = null; const g = W.g = new THREE.Group(); ctx.zones.road.group.add(g);
     // a mason's line, from the back of his collar, turning on itself once on the ground, and then off into the fog as straight as a thing that is holding something
     const m = new THREE.MeshStandardMaterial({ color: 0xc9b48c, roughness: .8, emissive: 0x2a2010 }); W.mat = m; W.cable = null; { const b = yaw + Math.PI; W.lineTo = V(x + Math.sin(b) * 24, .55, z + Math.cos(b) * 24); }
@@ -75,7 +76,7 @@ export function createFigure(ctx, G) {
   const _a = V(), _b = V();
   function crawl(W, P, dt) {   // on his hands and knees: the root lies forward, the thighs come under it (as in white.js)
     if (W.gone) return; const o = W.n.object, th = 1.42, hy = P.hips.position.y, hip = .47; W.t += dt; o.rotation.order = 'YXZ'; o.rotation.set(th, W.yaw, 0); o.position.set(W.x - Math.sin(W.yaw) * hy * Math.sin(th), hip - hy * Math.cos(th), W.z - Math.cos(W.yaw) * hy * Math.sin(th));
-    P.spine.rotation.set(-.06, 0, 0); P.chest.rotation.set(0, 0, 0); const near = W.said ? 1 : 0; W.hd = (W.hd || 0) + (near - (W.hd || 0)) * Math.min(1, dt * 1.4); P.head.rotation.set(.55 - W.hd * .75 + Math.sin(W.t * .6) * .03, W.hd * W.side * .9 || 0, 0);
+    W.n.prone.copy(o.position); P.spine.rotation.set(-.06, 0, 0); P.chest.rotation.set(0, 0, 0); const near = W.said ? 1 : 0; W.hd = (W.hd || 0) + (near - (W.hd || 0)) * Math.min(1, dt * 1.4); P.head.rotation.set(.55 - W.hd * .75 + Math.sin(W.t * .6) * .03, W.hd * W.side * .9 || 0, 0);
     for (let i = 0; i < 2; i++) { const L = P.legs[i]; L.th.rotation.set(-th + (i ? .16 : -.12), 0, 0); L.kn.rotation.x = Math.PI / 2 - (i ? .14 : -.1); L.an.rotation.x = .75; } P.root.updateMatrixWorld(true);
     for (const j of [0, 1]) { const A = P.arms[j], sh = A.sh.getWorldPosition(_b), side = (sh.x - W.x) * Math.cos(W.yaw) - (sh.z - W.z) * Math.sin(W.yaw) > 0 ? 1 : -1, reach = side > 0 ? .3 + Math.sin(W.t * .8) * .05 : .06; _a.set(sh.x + Math.sin(W.yaw) * reach + Math.cos(W.yaw) * .05 * side, .06, sh.z + Math.cos(W.yaw) * reach - Math.sin(W.yaw) * .05 * side); reachArm(P, j, _a, V(-Math.sin(W.yaw) * .6, .1, -Math.cos(W.yaw) * .6), 1); poseHand(A.H, side > 0 ? 'point' : 'spread', 1, dt, A.sd); }
     if (!W.cable) { P.root.updateMatrixWorld(true); const c = (P.neck || P.head).getWorldPosition(V()).add(V(0, .06, 0)), b = V(-Math.sin(W.yaw), 0, -Math.cos(W.yaw)), l = V(b.z, 0, -b.x), at = (k, s, y) => V(c.x, y, c.z).addScaledVector(b, k).addScaledVector(l, s), pts = [c, at(.12, .1, c.y + .05), at(.4, .42, .3), at(.75, .62, .02), at(1.35, .5, .02), at(1.5, .05, .02), at(1.1, -.12, .025), at(.95, .3, .03), at(1.5, .72, .02), at(2.6, .5, .05), at(5, .3, .22), at(10, .1, .42), W.lineTo];
@@ -88,15 +89,16 @@ export function createFigure(ctx, G) {
       ['Untie it.', () => { ctx.line('(You undo the knot. The end goes away over the ground, slowly, not as if it had been let go but as if somebody were winding it in. Walter has not noticed. He is on forty-three.)', 3); W.reel = true; W.leave = ctx.elapsed + 10; ctx.affect('walter', { t: .4 }); F.add('walter-untied'); ctx.truth('You untied the line from Walter’s collar. Something wound it in.'); }]], { leave: () => { W.leave = ctx.elapsed + 6; } }); }
   }
   function finish() {
-    const W = S.walter; if (!W || W.gone) return; W.gone = true; S.done = true; W.off?.(); ctx.cancel('walter-road'); const n = W.n; if (n.bodyPose) n.bodyPose = null; n.forceEmo = null; n.posed = false; n.object.rotation.order = 'XYZ'; n.object.rotation.set(0, 0, 0); n.object.scale.setScalar(n.object.scale.x);
-    if (n.rig) { n.rig.legs.forEach(l => { l.th.rotation.set(0, 0, 0); l.kn.rotation.x = 0; l.an.rotation.x = 0; }); } W.g.parent?.remove(W.g); W.cable?.geometry.dispose(); if (ctx.mortality.here('walter')) ctx.returnHome(n); S.walter = null;
+    const W = S.walter; if (!W || W.gone) return; W.gone = true; S.done = true; W.off?.(); ctx.cancel('walter-road'); const n = W.n; if (n.bodyPose) n.bodyPose = null; if (n.dead || n.fate === 'dead') { if (W.cable) { W.g.remove(W.cable); W.cable.geometry.dispose(); } S.walter = null; return; }   // however he was laid, he stays; and so does the rule
+    n.prone = null; n.forceEmo = null; n.posed = false; n.object.rotation.order = 'XYZ'; n.object.rotation.set(0, 0, 0); n.object.scale.setScalar(n.object.scale.x);
+    if (n.rig) { n.rig.legs.forEach(l => { l.th.rotation.set(0, 0, 0); l.kn.rotation.x = 0; l.an.rotation.x = 0; }); } W.g.parent?.remove(W.g); W.cable?.geometry.dispose(); if (ctx.mortality.here('walter') && !n.hunting) ctx.returnHome(n); S.walter = null;
   }
   let slow = 0;
   function tick(dt) {
     if (ctx.zone === 'cellar' && S.face) { const on = !!ctx.emptying && !G.white?.()?.S?.stopped; if (on) S.a += dt * .55; S.face.rotation.z = -S.a; }
     const W = S.walter; if (W) { if (W.reel && W.cable) { W.cable.position.x -= Math.sin(W.yaw) * dt * .9; W.cable.position.z -= Math.cos(W.yaw) * dt * .9; }
       const p = ctx.anchor.position, d = Math.hypot(p.x - W.x, p.z - W.z), hot = ctx.society?._req?.motives?.walter?.alive; if (d < 17 && !W.shown && ctx.canAct()) { W.shown = true; ctx.audio?.mechanicalNoise(.05, 2400, 6, .06, .2); ctx.attend?.(V(W.x, .6, W.z), { dur: 2.4, strength: .55, fov: 44, tag: 'walter' }); }
-      if (ctx.zone !== 'road' || hot || driving() || d > 14 && (W.said || ctx.elapsed - W.at > 200)) finish(); }
+      if (ctx.zone !== 'road' || hot || feuding() || driving() || d > 14 && (W.said || ctx.elapsed - W.at > 200)) finish(); }
     slow += dt; if (slow < .6) return; slow = 0; if (!ctx.running) return; label(); beam(); const R = ctx.emptying?.RITE; if (R?.canalDone && S.canal === undefined) S.canal = ctx.elapsed; if (ready()) begin();
   }
   return { S, tick, begin, finish, carving, face, comeTo() { finish(); }, onGone(k) { if (k === 'walter' && S.walter) finish(); }, onEnterZone(z) { if (z !== 'road') finish(); } };

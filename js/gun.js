@@ -162,7 +162,7 @@ export function createGun(ctx, G) {
     const w = n.object.getWorldPosition(V(0, 0, 0)), zone = ctx.zone, home = zone === 'home', saw = home ? inHouse().filter(q => q !== k) : [];
     S.busy = true; S.killed.push(k); F.add('gun-killed'); F.add('gun-killed-' + k); ctx.block('gun', true); let told = false; const after = () => { if (told) return; told = true; S.busy = false; field ? (S.reveal = { k, which, saw, zone, p: S.fall?.to.clone() || w }) : aftermath(k, which, saw, zone, field); }; ctx.open('gun', after);   // also if he dies before it is over
     fall(n, k, zone, w); if (home) still(saw, S.fall.to);
-    ctx.after(2.4, () => { line(field ? '(He goes down without a sound. The fog closes over the place.)' : DOWN[k] || '(It is very quick, and it does not look like anything.)'); }, 'gun');
+    ctx.after(2.4, () => { line(field ? '(He goes down without a sound. The fog closes over the place.)' : S.fall?.prone ? '(He goes down on the forty-third. The rule is still open underneath him.)' : DOWN[k] || '(It is very quick, and it does not look like anything.)'); }, 'gun');
     ctx.after(5.6, () => { ctx.block('gun', false); ctx.close('gun'); after(); }, 'gun');
     ctx.after(.2, () => ctx.splat?.(.4), 'gun');
   }
@@ -177,23 +177,24 @@ export function createGun(ctx, G) {
   // what is seen is the way there. The pool comes after, and slowly
   // at the table they stay at the table: forward, on to the cloth, with the bowl. Nobody moves them
   function fall(n, k, zone, w) {
-    const o = n.object, yaw0 = o.rotation.y, sat = !!n.seated, grp = ctx.zones[zone].group, was = new Set(grp.children), Z = ctx.zones[zone];
+    const o = n.object, yaw0 = o.rotation.y, sat = !!n.seated, prone = n.prone || null, grp = ctx.zones[zone].group, was = new Set(grp.children), Z = ctx.zones[zone];
     M9.remove(k, 'shot', { npc: n, body: 'lay', zone, x: w.x, z: w.z }); const pool = grp.children.find(c => !was.has(c) && c.geometry?.type === 'CircleGeometry');
     // back, the way he was not facing; if there is a wall there, whichever way there is not
     const room = (y) => { for (let r = .3; r < 2; r += .3) { const x = w.x - Math.sin(y) * r, z = w.z - Math.cos(y) * r; if (x < Z.bounds.minX + .2 || x > Z.bounds.maxX - .2 || z < Z.bounds.minZ + .2 || z > Z.bounds.maxZ - .2 || (Z.solids || []).some(b => x > b.minX - .12 && x < b.maxX + .12 && z > b.minZ - .12 && z < b.maxZ + .12)) return false; } return true; };
     const yaw = sat ? yaw0 : yaw0 + ([0, .6, -.6, 1.2, -1.2, 1.9, -1.9, Math.PI].find(q => room(yaw0 + q)) ?? 0), f = V(Math.sin(yaw), 0, Math.cos(yaw)), to = sat ? V(w.x, 0, w.z) : V(w.x - f.x * .1, .1, w.z - f.z * .1);
     if (pool) { if (sat) pool.position.set(w.x + f.x * .62, (zone === 'home' && ctx.seats?.topY || .78) + .012, w.z + f.z * .62); else pool.position.set(to.x - f.x * 1.15, .015, to.z - f.z * 1.15); pool.scale.setScalar(.02); }
     const L = Z.interactables, i = L.findIndex(q => q.type === 'look' && q.title === n.name); if (i >= 0) L.splice(i, 1);   // body() below speaks for this one
-    n.falling = true; n.slumped = sat; S.fall = { n, k: 0, o, yaw0, yaw, sat, from: V(w.x, 0, w.z), to, pool, t: 0 };
+    n.falling = true; n.slumped = sat; if (prone) { to.set(prone.x, .125, prone.z); pool?.position.set(prone.x + Math.sin(yaw0) * 1.25, .015, prone.z + Math.cos(yaw0) * 1.25); } S.fall = { n, k: 0, o, yaw0, yaw, sat, prone, from: V(w.x, 0, w.z), to, pool, t: 0 };
     n.bodyPose = (P) => { const c = S.fall?.n === n ? S.fall.k : 1;
       if (sat) { P.spine.rotation.x += .52 * c; P.chest.rotation.x += .44 * c; P.head.rotation.set(P.head.rotation.x * (1 - c) + .3 * c, P.head.rotation.y * (1 - c) + 1.05 * c, P.head.rotation.z * (1 - c)); return; }
-      const G2 = P.legs, u = n._fold || 0; for (const q of [0, 1]) { G2[q].th.rotation.set(-(1.25 * u + (q ? .62 : .12) * c), 0, (q ? -.1 : .14) * c); G2[q].kn.rotation.x = 2.05 * u + (q ? 1.05 : .2) * c; } };
+      const G2 = P.legs, u = n._fold || 0; if (prone) { P.spine.rotation.set(-.05, 0, 0); P.chest.rotation.set(-.08, 0, 0); P.head.rotation.set(-.12, .95 * c * 2.5, 0); const a = c * 2.5; P.arms.forEach((A, j) => { A.sh.rotation.set(-1.4 - (j ? 1.35 : 1) * a, 0, (j ? 1 : -1) * A.sd * .35 * a); A.el.rotation.x = -.35 * a * (j ? 1 : 2.4); }); P.legs.forEach(L => { L.an.rotation.x = 1.1 * a; }); } for (const q of [0, 1]) { G2[q].th.rotation.set(-(1.25 * u + (q ? .62 : .12) * c), 0, (q ? -.1 : .14) * c); G2[q].kn.rotation.x = 2.05 * u + (q ? 1.05 : .2) * c; } };
     falling(0); body(k, zone, to);
   }
   // standing, the knees go first and he is on his heels before he goes back
   function falling(dt) {
     const L = S.fall; if (!L) return; L.t += dt; const o = L.o; o.rotation.order = 'YXZ';
     if (L.sat) { const k = Math.max(0, Math.min(1, (L.t - .55) / .75)); L.k = k * k; o.rotation.set(0, L.yaw, 0); o.position.copy(L.to); if (k >= 1 && !L.down) { L.down = true; ctx.shake?.(.1); ctx.audio?.mechanicalNoise(.12, 900, 2, .16, 0); } }
+    else if (L.prone) { const k = Math.min(1, L.t / .55), e = k * k; L.k = e * .4; L.n._fold = .9 * (1 - e); o.rotation.set(1.42 + .1 * e, L.yaw0, .1 * e); o.position.lerpVectors(L.prone, L.to, e); if (k >= 1 && !L.down) { L.down = true; ctx.shake?.(.1); ctx.audio?.mechanicalNoise(.12, 500, 2, .14, 0); } }   // he was on his hands and knees: the hands go
     else { const down = Math.min(1, L.t / .75), k = Math.max(0, Math.min(1, (L.t - .94) / .8)), e = k * k, low = -.5 * down * down; L.k = e; L.n._fold = down * down * (1 - e);
       o.rotation.set(-Math.PI / 2 * e + .22 * L.n._fold, L.yaw0 + (L.yaw - L.yaw0) * down, 0); o.position.lerpVectors(L.from, L.to, e); o.position.y = low + (L.to.y - low) * e; if (k >= 1 && !L.down) { L.down = true; ctx.shake?.(.15); } }
     if (L.pool) L.pool.scale.setScalar(Math.max(.02, Math.min(1, (L.t - 1.6) / 11)) ** .5 * (L.sat ? .42 : 1)); if (L.t > 13) { L.n.falling = false; S.fall = null; }

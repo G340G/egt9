@@ -135,7 +135,7 @@ BIANCO is a brand of milk. The box has a point where its bottom should be, a maz
 
 The first time it comes to him a drop from his nose falls on the edge of the lid. It takes every turn there is, and goes down the straw, and they watch it go.
 
-If it runs out on him nobody will take it from him, and there is nowhere in the house where it will stand. It stands up in the earth. By the rope in the ditch there are thirteen already, and what looked like a painted stake is one of them. They have been out in the rain for years, and the date on all of them is tonight's.
+If it runs out on him nobody will take it from him, and there is nowhere in the house where it will stand. It stands up in the earth. By the rope in the ditch there are thirteen already, and what looked like a painted stake is one of them. They have been out in the fog for years, and the date on all of them is tonight's.
 
 ## His chair
 

@@ -8531,7 +8531,7 @@ deaths = createDeaths({ THREE, zones: () => zones, zoneName: () => currentZone, 
   shot: (o) => { emptying.TP.shot = o; if (!o) emptying.TP.snap = true; }, story: (o) => { cancelHold(); keys.clear(); storyScene = o; setCinema(true); }, endStory: () => { storyScene = null; setCinema(false); clearLines(); $('subtitle-wrap').classList.remove('visible'); } });
 // v60 — what the table does with Il Primo's absence (js/vanishing.js)
 vanishing = createVanishing({ mortality, hushed: () => !!gun?.hush, society: () => society, rite: () => emptying?.RITE, running: () => gameStarted && !gameEnded, now: () => elapsed, zone: () => currentZone, ui: () => society?.S?.ui,
-  canAct: () => playerInputEnabled(), busy: () => !!storyScene || dialogueOpen || docOpen || doorTransitioning || linesPending() || !!society?.S?.ui || !!society?.ext?.occupied?.() || !!emptying?.RITE?.game || !!PERIL.reflex,
+  canAct: () => playerInputEnabled(), talking: () => linesPending(), busy: () => !!storyScene || dialogueOpen || docOpen || doorTransitioning || !!society?.S?.ui || !!society?.ext?.occupied?.() || !!emptying?.RITE?.game || !!PERIL.reflex,
   later: kernel.after, clearLines, nightBusy: () => !!emptying?.primo?.busy, audio: () => audio,
   flags: () => storyFlags, got: (id) => collected.has(id), seats: () => storyRef.tableSeats, v3: (x, y, z) => new THREE.Vector3(x, y, z),
   journal: (e) => { const i = journal.findIndex(j => j.id === e.id); if (i >= 0) journal.splice(i, 1); journal.push(e); updateJournalCount(); },
