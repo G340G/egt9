@@ -98,6 +98,8 @@ export function createOutings(G) {
       if (O.marks.screen) O.marks.screen.intensity = .3 + (Math.sin(now() * 6) > 0 ? .5 : 0);
     }
   }
+  // egt9: the one who asked is not there to give it back to: what is lying out there goes too
+  function onGone(k) { const A = O.active; if (!A || A.k !== k) return; O.done.add(A.id); O.active = null; const L = G.zoneObj?.(OUT[A.id].zone)?.interactables, i = L ? L.indexOf(O.entry) : -1; if (i >= 0) L.splice(i, 1); if (O.obj && !A.got) O.obj.visible = false; G.note?.('outing', 'tobia', '', A.id); }
   const status = () => O.active ? { ...O.active, n: OUT[O.active.id].n } : null;
-  return { offer, report, tick, status, O, OUT, _accept: accept };
+  return { offer, onGone, report, tick, status, O, OUT, _accept: accept };
 }

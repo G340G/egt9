@@ -119,7 +119,7 @@ export function createPrimoNight(G, H) {
   function start() {
     const T = G.seats(), n = G.primoNpc?.(); if (!T) return;
     const cam = H.cam, save = { p: cam.position.clone(), q: cam.quaternion.clone(), fov: cam.fov };
-    buildWindow(); G.clearLines?.(); G.block(true);
+    buildWindow(); G.clearLines?.(); G.block('primo', true); G.openScene('primo', finish);
     const tx = T.top[0], tz = T.top[1];
     const S = P.scene = { t: 0, phase: 'rise', pt: 0, n, save, T, i: 0, said: new Set(), path: [[tx - 1.4, tz - 2.7], [tx - 1.45, tz + 2.45], [tx - .58, tz + 2.72]], leg: 0, out: [[tx - .5, tz + 3.7], [-2.2, 7.4], [0, 8.4]], oleg: 0 };
     if (n) {
@@ -200,22 +200,22 @@ export function createPrimoNight(G, H) {
       else if (S.pt >= 5.2 && S.pt < 8.6 && dario) shot(dario.clone().add(V(dario.x > tx ? -.75 : .75, -.04, .2)), dario, 26);
       else if (S.pt >= 8.6 && S.pt < 12.4 && walter) shot(walter.clone().add(V(walter.x > tx ? -1.1 : 1.1, .1, .5)), walter.clone().add(V(0, -.3, 0)), 38);
       else shot(V(tx, 1.62, tz + 3.7), c, 30 + Math.min(1, Math.max(0, (S.pt - 12.4) / 4)) * 16);
-      say(S, 'a1', .3, '(Ines gets up and takes his plate. Halfway to the sink she stops. She brings it back and puts it down exactly where it was, and turns his glass so the handle of the jug is toward his chair.)');
-      say(S, 'a2', 5.4, '(Dario smiles at his soup.)');
-      say(S, 'a3', 8.8, 'WALTER: (getting up) I’m going to change my boots. (He goes up the stairs. You hear him on them for a long time.)');
+      say(S, 'a1', .3, G.mortality.them('ines', '(Ines gets up and takes his plate. Halfway to the sink she stops. She brings it back and puts it down exactly where it was, and turns his glass so the handle of the jug is toward his chair.)', '(His plate is still there. Nobody gets up to take it.)'));
+      say(S, 'a2', 5.4, G.mortality.them('dario', '(Dario smiles at his soup.)'));
+      say(S, 'a3', 8.8, G.mortality.them('walter', 'WALTER: (getting up) I’m going to change my boots. (He goes up the stairs. You hear him on them for a long time.)'));
       say(S, 'a4', 12.8, '(His chair. His jacket on it. His end of the table. Nobody looks at it, and nobody looks anywhere else.)');
       if (S.pt > 17.5) finish();
     }
   }
   function finish() {
-    const S = P.scene; if (!S) return; P.scene = null;
+    const S = P.scene; if (!S) return; P.scene = null; G.closeScene('primo');
     const n = S.n, cam = H.cam;
     TP.shot = null; cam.position.copy(S.save.p); cam.quaternion.copy(S.save.q); cam.fov = S.save.fov; cam.updateProjectionMatrix();
-    if (n) { H.release?.(n); n.object.visible = false; n.walking = false; n.fate = 'gone'; const L = G.home().interactables, ix = L.indexOf(n); if (ix >= 0) L.splice(ix, 1); }
+    if (n) { H.release?.(n); G.mortality.remove('primo', 'smoke', { npc: n, fate: 'gone', body: 'hide' }); }
     if (!S.off) { hangJacket(true); }
     if (!S.put) { const B = X()?.belong?.('earplugs'); if (B) { const T = S.T; X().putBelong('earplugs', V(T.top[0] + .31, T.topY + .012, T.top[1] + 2.06), 'mine'); } }
     if (P.window) P.window.boots.material.opacity = 0;
-    G.endStory(); G.resetLook?.(); G.block(false); TP.snap = true;
+    G.endStory(); G.resetLook?.(); G.block('primo', false); TP.snap = true;
     set('primo-gone'); set('first-tea'); set('first-dead'); set('institution-survives'); P.goneAt = now();
     X()?.truths?.()?.push('After the knife and the tape Il Primo set his orange earplugs beside Tobia’s plate, whispered something to him that nobody heard, said he was going out for a smoke, and went out in his shirt. He left his jacket on his chair. He did not come back.');
     G.journal({ id: 'primo-smoke', title: 'He went out for a smoke', description: 'Il Primo went out for a smoke.', kind: 'witness account', zone: 'home' });
@@ -384,7 +384,7 @@ export function createPrimoNight(G, H) {
       const C = P.cup, pres = (X()?.present?.() || []).map(q => q.key);
       const look = C.full ? '(A cup of tea at his place, poured, still steaming. Nobody is going to drink it. His jacket is on the back of the chair.)' : '(His place. The cup is empty. His jacket is on the back of the chair.)';
       const opts = [];
-      if (C.full) opts.push(['Drink it.', () => { C.full = false; set('drank-his-tea'); G.line('(It is sweet. Sweeter than you take it. He took it like that.) (Nobody says anything. Ines watches you put the cup down.)');
+      if (C.full) opts.push(['Drink it.', () => { C.full = false; set('drank-his-tea'); G.line('(It is sweet. Sweeter than you take it. He took it like that.) (Nobody says anything.' + G.mortality.them('ines', ' Ines watches you put the cup down.') + ')');
         pres.forEach(q => X()?.affect?.(q, q === 'dario' ? { g: 1.2 } : q === 'ines' ? { t: .3 } : { g: .4 }, 'You drank the tea Ines had poured at Il Primo’s place.')); X()?.truths?.()?.push('You drank the tea poured at Il Primo’s place.'); }]);
       opts.push(['Sit in his chair.', () => { set('sat-his-chair'); G.line('(You sit in his chair, against his jacket. From here the whole table is in front of you, and every one of them can see you. Somebody stops eating. You get up again.)');
         pres.forEach(q => X()?.affect?.(q, q === 'dario' || q === 'sergio' ? { g: 1.4 } : { g: .5, f: .2 }, 'You sat in Il Primo’s chair.')); X()?.truths?.()?.push('You sat in Il Primo’s chair while his jacket was still on it.'); }]);
@@ -396,7 +396,7 @@ export function createPrimoNight(G, H) {
     const C = P.cup; if (!C) return;
     // every night at three seventeen she pours it again: here, whenever he comes back in after a while
     if (!C.full && G.zoneName() !== 'home') C.away = true;
-    if (!C.full && C.away && G.zoneName() === 'home') { C.away = false; C.full = true; C.pouredAt = now(); later(1.5, () => { if (G.zoneName() === 'home') G.line('(At his place there is a cup of tea again, poured, steaming. Ines does not look up.)'); }); }
+    if (!C.full && C.away && G.zoneName() === 'home') { C.away = false; C.full = true; C.pouredAt = now(); later(1.5, () => { if (G.zoneName() === 'home') G.line('(At his place there is a cup of tea again, poured, steaming.' + G.mortality.them('ines', ' Ines does not look up.', ' Nobody says who pours it now.') + ')'); }); }
     if (G.zoneName() !== 'home') return;
     for (const st of C.steam) { st.life += dt; if (st.life > 3) { st.life = 0; st.s.position.copy(C.at).add(V((Math.random() - .5) * .03, .07, (Math.random() - .5) * .03)); }
       st.s.position.y += dt * .07; const k = st.life / 3; st.s.scale.setScalar(.02 + k * .06); st.s.material.opacity = C.full ? Math.sin(k * Math.PI) * .18 : 0; }
@@ -439,7 +439,7 @@ export function createPrimoNight(G, H) {
     if (P.cup) P.cup.full = false;
     G.attend?.(() => headOf(n), { dur: 3.4, strength: 1, fov: 34, pri: 3, force: true, tag: 'ines-seat' });
     G.line('(Ines comes round the table with her bowl and sits down in his chair. She does not move his place setting. She eats from her own bowl beside it.)');
-    later(4.5, () => G.line('(Dario puts his spoon down. Then he picks it up again.)'));
+    later(4.5, () => G.line(G.mortality.them('dario', '(Dario puts his spoon down. Then he picks it up again.)')));
     X()?.truths?.()?.push('When his jacket came back, Ines took Il Primo’s seat at the end of the table.');
   }
 
@@ -451,8 +451,8 @@ export function createPrimoNight(G, H) {
     const after = [
       'His place at the end of the table is cleared, and then set again.',
       'Beside Aurelio’s bowl there is another bowl.',
-      has('marta-mouth') ? 'Marta finishes the fourteenth face on the beam, round the open mouth.' : 'Marta finishes the fourteenth face on the beam.',
-      'Ines turns the lantern on the porch down low.',
+      !G.mortality.here('marta') ? 'There is a fourteenth face on the beam. It is not finished.' : has('marta-mouth') ? 'Marta finishes the fourteenth face on the beam, round the open mouth.' : 'Marta finishes the fourteenth face on the beam.',
+      G.mortality.them('ines', 'Ines turns the lantern on the porch down low.', 'Somebody turns the lantern on the porch down low.'),
       'The fog. The lane. Under the porch lamp, someone else is waiting.',
       'A new guest’s car comes up the lane with its headlights on.'
     ];

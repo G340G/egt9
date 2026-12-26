@@ -364,23 +364,31 @@ export function createSociety(G) {
   // ---- 03 conversations as traps ------------------------------------------------------
   // A non-modal question: the world keeps moving, Tobia can still walk. Walking away is an
   // answer; not answering in time is an answer.
-  function offer(title, line, opts, { timeout = 0, onTimeout = null, leave = null, speaker = null } = {}) {
-    closeUI();
+  // egt9: it always ends in something. Chosen, timed out, or walked away from, as before; and if a door, a blow or another
+  // question takes it off the screen, that is an answer too: `leave`, or with no `leave` what silence would have been.
+  // `lost`: false when whoever asks notices by himself and asks again; or a function of its own, given why it closed
+  // ('walked' | 'replaced' | 'door' | 'cancelled' | 'struck' | 'came-to' | 'gone' | 'closed').
+  function offer(title, line, opts, { timeout = 0, onTimeout = null, leave = null, speaker = null, lost = null, who: asker = null } = {}) {
+    for (let i = 0; S.ui && i < 5; i++) closeUI('replaced');   // answering the last one may have asked something else
     const el = G.el('social'); if (!el) return;
     const at = playerPos().clone();
-    S.ui = { opts, t: 0, timeout, onTimeout, leave, at, title };
+    S.ui = { opts, t: 0, timeout, onTimeout, leave, lost, at, title, k: asker || keys.find(k => UP(k) === title) || null };
     el.innerHTML = `<div class="social-title">${title}</div>${line ? `<div class="social-line">${line}</div>` : ''}<div class="social-opts">${opts.map((o, i) => `<button data-i="${i}"><b>${i + 1}</b>${o[0]}</button>`).join('')}</div>${timeout ? '<i class="social-time"></i>' : ''}`;
     el.classList.add('visible');
     el.querySelectorAll('button').forEach(b => b.addEventListener('click', () => choose(Number(b.dataset.i))));
     if (speaker && line) G.voice(line, speaker);
   }
-  function choose(i) { const u = S.ui; if (!u || !u.opts[i]) return; closeUI(); u.opts[i][1](); }
-  function closeUI() { S.ui = null; const el = G.el('social'); if (el) { el.classList.remove('visible'); el.innerHTML = ''; } }
+  function choose(i) { const u = S.ui; if (!u || !u.opts[i]) return; hideUI(); u.opts[i][1](); }
+  function hideUI() { S.ui = null; const el = G.el('social'); if (el) { el.classList.remove('visible'); el.innerHTML = ''; } }
+  function closeUI(why = 'closed') {
+    const u = S.ui; if (!u) return; hideUI();
+    const f = why === 'walked' && u.leave ? u.leave : u.lost === false ? null : u.lost || u.leave || u.onTimeout; f?.(why);
+  }
   function updateUI(dt) {
     const u = S.ui; if (!u) return;
     u.t += dt;
-    if (u.timeout) { const bar = G.el('social')?.querySelector('.social-time'); if (bar) bar.style.transform = `scaleX(${Math.max(0, 1 - u.t / u.timeout)})`; if (u.t >= u.timeout) { closeUI(); u.onTimeout?.(); return; } }
-    const p = playerPos(); if (Math.hypot(p.x - u.at.x, p.z - u.at.z) > (u.leave ? 2.8 : 3.6)) { closeUI(); u.leave?.(); }
+    if (u.timeout) { const bar = G.el('social')?.querySelector('.social-time'); if (bar) bar.style.transform = `scaleX(${Math.max(0, 1 - u.t / u.timeout)})`; if (u.t >= u.timeout) { hideUI(); u.onTimeout?.(); return; } }
+    const p = playerPos(); if (Math.hypot(p.x - u.at.x, p.z - u.at.z) > (u.leave ? 2.8 : 3.6)) closeUI('walked');
   }
 
   // Questions. motive: protect | test | accuse | probe. Each answer is read by who asks,
@@ -647,7 +655,7 @@ export function createSociety(G) {
   // ---- arriving, doors, gaze, barks --------------------------------------------------
   function onEnterZone(name) {
     if (R.motives) { stalkersOnEnter(name); trapsOnEnter(name); vio().onEnter(name); }
-    if (name !== 'home') { if (S.seated) S.seated = null; closeUI(); return; }
+    if (name !== 'home') { if (S.seated) S.seated = null; closeUI('door'); return; }
     buildWorld(); bowlVisit();
     const cold = present().filter(p => p.key !== 'primo' && standing(p.key) <= -1).length;
     if ((now() - S.lastRumourAt < 120 && S.heardTold.length) || cold >= 4) {
@@ -735,16 +743,16 @@ export function createSociety(G) {
     let E;
     if ((avg <= -.8 && hostile >= 5 && !protector) || S.placeDenied && hostile >= 4) {
       L.push(...causes().slice(0, 5).map(c => c.text)); if (S.placeDenied) L.push('By the last dinner there was no place set for you. Nobody had decided it out loud.'); if (S.refused) L.push(`You did not come to the table ${S.refused === 1 ? 'once' : S.refused + ' times'}.`);
-      E = { id: 'exclusion', title: 'The Exclusion', small: 'ENDING · THE EXCLUSION', copy: 'Sunday came. Pino and Walter brought the cars round to the lane and everybody got in. Walter counted the seats twice, out loud, and both times the number came out one short. Nobody needed to raise a hand to you. The cars simply left, and the fog closed behind the tail-lights, and the porch lamp went out on a timer nobody had set.', voice: 'Nobody hunted you. Nobody had to.', choice: 'preserve', finale: [[1.2, 'Voice: Sunday. The cars on the lane, engines running.'], [8.5, 'Walter: That is everyone.'], [14.5, 'Tobia: I am on the porch. I am standing right here.'], [20.5, 'Tobia: The tail-lights go. The lamp goes out.']] };
+      E = { id: 'exclusion', title: 'The Exclusion', small: 'ENDING · THE EXCLUSION', copy: 'Sunday came. ' + M9.them(['pino', 'walter'], 'Pino and Walter', 'They') + ' brought the cars round to the lane and everybody got in. ' + M9.them('walter', 'Walter', 'Somebody') + ' counted the seats twice, out loud, and both times the number came out one short. Nobody needed to raise a hand to you. The cars simply left, and the fog closed behind the tail-lights, and the porch lamp went out on a timer nobody had set.', voice: 'Nobody hunted you. Nobody had to.', choice: 'preserve', finale: [[1.2, 'Voice: Sunday. The cars on the lane, engines running.'], [8.5, M9.them('walter', 'Walter', 'Voice') + ': That is everyone.'], [14.5, 'Tobia: I am on the porch. I am standing right here.'], [20.5, 'Tobia: The tail-lights go. The lamp goes out.']] };
     } else if (conflictN >= 3) {
       L.push(...deaths); const cs = S.conflicts.slice(-5).map(c => `${nm(c.a)} turned against ${c.b === 'tobia' ? 'you' : nm(c.b)}: ${c.why}.`); L.push(...cs);
-      E = { id: 'disintegration', title: 'The Disintegration', small: 'ENDING · THE DISINTEGRATION', copy: 'It did not end in the cellar. It ended in the kitchen, the yard, the lane: people who had shared a table for years stopped speaking, then stopped sleeping in the same house. Franco left at night. Dario locked himself in with the record. Somebody hurt somebody in the barn and nobody would say who. You watched it come apart along the lines you had drawn without knowing you were drawing them.', voice: 'You did not break them. You only repeated things.', choice: 'expose' };
+      E = { id: 'disintegration', title: 'The Disintegration', small: 'ENDING · THE DISINTEGRATION', copy: 'It did not end in the cellar. It ended in the kitchen, the yard, the lane: people who had shared a table for years stopped speaking, then stopped sleeping in the same house. ' + M9.them('franco', 'Franco left at night. ') + M9.them('dario', 'Dario locked himself in with the record. ') + 'Somebody hurt somebody in the barn and nobody would say who. You watched it come apart along the lines you had drawn without knowing you were drawing them.', voice: 'You did not break them. You only repeated things.', choice: 'expose' };
     } else if (keysHeld && left) {
       L.push(`You had ${S.carried.has('keys') ? 'Walter’s keys' : 'a seat in Pino’s van'}.`, `${nm(left)} ${S.promised === left ? 'had asked you to take them, and you had said yes' : 'trusted you more than anyone in the house'}.`, ...causes().slice(0, 3).map(c => c.text));
       E = { id: 'abandonment', title: 'The Abandonment', small: 'ENDING · THE ABANDONMENT', copy: `You drove before dawn and did not look back, the way Pino said. You were three villages away before you thought of ${nm(left)}. You told yourself there had not been room. There had been room. Later you would read that the farmhouse had been found empty, except for one person, and the name was ${nm(left)}.`, voice: 'You survived. Someone paid for the seat.', choice: 'preserve' };
     } else if (entangle < 6) {
       L.push('You touched almost nothing. You answered almost nothing.', ...S.truths.slice(0, 4));
-      E = { id: 'departure', title: 'The Departure', small: 'ENDING · THE DEPARTURE', copy: 'The fog lifted for an hour on the Monday and you walked down the lane to the provinciale, and a bus came, and you got on it. You never understood what had happened in the house, or whether anything had. Il Primo was on the porch when you left. He raised his hand, not to wave: to keep the light out of his eyes.', voice: 'An escape is not a victory. He is still there.', choice: 'preserve' };
+      E = { id: 'departure', title: 'The Departure', small: 'ENDING · THE DEPARTURE', copy: 'The fog lifted for an hour on the Monday and you walked down the lane to the provinciale, and a bus came, and you got on it. You never understood what had happened in the house, or whether anything had. ' + M9.them('primo', 'Il Primo', 'Somebody') + ' was on the porch when you left. He raised his hand, not to wave: to keep the light out of his eyes.', voice: 'An escape is not a victory. He is still there.', choice: 'preserve' };
     } else {
       L.push(...causes().slice(0, 3).map(c => c.text), ...S.truths.slice(-4));
       if (!L.length) L.push('Nothing you did was decisive. Everything you did was noticed.', 'Il Primo arranged the table every evening, and then put his earplugs in.');
@@ -774,30 +782,52 @@ export function createSociety(G) {
   const me = (t) => G.line('TOBIA: ' + t);
   const note = (k, text) => R.log.push({ k, text, at: now() });
   const later = (sec, fn) => R.timers.push({ at: now() + sec, fn });
-  function ch(opts, { timeout = 16, silence = null, leave = null, title = '' } = {}) { G.queueAction(() => offer(title, '', opts, { timeout, onTimeout: silence || (() => {}), leave: leave || silence })); }
+  function ch(opts, { timeout = 16, silence = null, leave = null, title = '' } = {}) { G.queueAction(() => offer(title, '', opts, { timeout, onTimeout: silence || (() => {}), leave: leave || silence, lost: false })); }   // v37: taken away, it is not an answer: the request goes back to waiting (cancelInteraction, looseTick)
   function npcOf(k) { if (k === 'primo') return G.firstNpc(); const p = G.people().find(x => x.key === k); if (p) R.npc[k] = p.npc; return R.npc[k] || null; }
-  function alive(k) { if (R.dead.has(k)) return false; const n = npcOf(k); return !!n && (!n.fate || n.fate === 'present' || n.fate === 'queued'); }
+  const M9 = G.mortality, out = (n) => M9.out(n);   // egt9: whoever has left does not come back in, sit down or walk (js/mortality.js)
+  function alive(k) { if (R.dead.has(k) || M9.list.has(k)) return false; const n = npcOf(k); return !!n && (!n.fate || n.fate === 'present' || n.fate === 'queued'); }
   function sameZone(n) { const Z = zoneOf(G.zone()); return n && n.object.visible && Z && n.object.parent === Z.group; }
   function near(k, r) { const n = npcOf(k); if (!sameZone(n)) return false; const o = n.object.getWorldPosition(new THREE.Vector3()), p = playerPos(); return Math.hypot(o.x - p.x, o.z - p.z) < r; }
   function alone(r = 5, except = []) { return !present().some(p => !except.includes(p.key) && dist2(p) < r); }
   // bodies: people leave the table and go somewhere you can see them go
-  function keepHome(n) { if (!n._home) n._home = { x: n.object.position.x, z: n.object.position.z, y: n.object.position.y, r: n.object.rotation.y, seated: !!n.seated, parent: n.object.parent }; }
-  function returnHome(n) { if (n?._chairMoved) { const c = n._chairMoved, r = c.userData.rest; if (r) c.position.set(r.x, 0, r.z); if (n._crowd?.chairR0 !== undefined) c.rotation.y = n._crowd.chairR0; n._chairMoved = null; } if (n) n._crowd = null; const h = n._home; if (!h) return; if (n.object.parent !== h.parent) { n.object.parent?.remove(n.object); h.parent.add(n.object); } n.object.position.set(h.x, h.y, h.z); n.object.rotation.y = h.r; n.seated = h.seated; n.walking = false; n.object.visible = true; n.borrowed = false; n.lookAt = null; }
-  function sendTo(k, zoneName, x, z, yaw) { const n = npcOf(k); if (!n) return; keepHome(n); const zg = zoneOf(zoneName).group; if (n.object.parent !== zg) { n.object.parent?.remove(n.object); zg.add(n.object); } n.object.position.set(x, 0, z); n.object.rotation.y = yaw; n.seated = false; n.posed = false; n.walking = false; n.object.visible = true; n.borrowed = zoneName !== 'home'; }
-  function walkTo(k, path, then) { const n = npcOf(k); if (!n) return; keepHome(n); const fromChair = !!n.seated && n.object.parent === zoneOf('home')?.group; path = fromTable(n, path); n.seated = false; n.posed = false; R.moves = R.moves.filter(m => m.k !== k); if (fromChair) { n._crowd = { v: 0, t: 0 }; } R.moves.push({ k, n, path: path.slice(), then, rise: fromChair ? 0 : null }); }
+  function keepHome(n) { if (out(n)) return; if (!n._home) n._home = { x: n.object.position.x, z: n.object.position.z, y: n.object.position.y, r: n.object.rotation.y, seated: !!n.seated, parent: n.object.parent }; }
+  function returnHome(n) { if (out(n)) { n.walking = false; return; } if (n?._chairMoved) { const c = n._chairMoved, r = c.userData.rest; if (r) c.position.set(r.x, 0, r.z); if (n._crowd?.chairR0 !== undefined) c.rotation.y = n._crowd.chairR0; n._chairMoved = null; } if (n) n._crowd = null; const h = n._home; if (!h) return; if (n.object.parent !== h.parent) { n.object.parent?.remove(n.object); h.parent.add(n.object); } n.object.position.set(h.x, h.y, h.z); n.object.rotation.y = h.r; n.seated = h.seated; n.walking = false; n.object.visible = true; n.borrowed = false; n.lookAt = null; }
+  function sendTo(k, zoneName, x, z, yaw) { const n = npcOf(k); if (!n || out(n)) return; keepHome(n); const zg = zoneOf(zoneName).group; if (n.object.parent !== zg) { n.object.parent?.remove(n.object); zg.add(n.object); } n.object.position.set(x, 0, z); n.object.rotation.y = yaw; n.seated = false; n.posed = false; n.walking = false; n.object.visible = true; n.borrowed = zoneName !== 'home'; }
+  function walkTo(k, path, then) { const n = npcOf(k); if (!n || out(n)) return; keepHome(n); const fromChair = !!n.seated && n.object.parent === zoneOf('home')?.group; path = fromTable(n, path); n.seated = false; n.posed = false; R.moves = R.moves.filter(m => m.k !== k); if (fromChair) { n._crowd = { v: 0, t: 0 }; } R.moves.push({ k, n, path: path.slice(), then, rise: fromChair ? 0 : null }); }
   // Leaving people approach the front door from one side (x ±1.15, z 6.7), out of the line
   // of the doorway, and only step through it when Tobia is not standing there. The last two
   // waypoints are flagged 'door' so the walker loop can hold them at the side point.
   function leaveHouse(k, then) { const n = npcOf(k); if (!n) return; const o = n.object.position, side = aisleX(o.x), sx = o.x < 0 ? -1.15 : 1.15; walkTo(k, [...(o.z < 5 && o.x < -4 ? [[side, o.z], [side, 6.5]] : []), [sx, 6.7], [0, 7.9, 'door'], [0, 8.7, 'door']], () => { n.object.visible = false; n.borrowed = true; then?.(); }); }
   function doorwayOccupied() { if (G.zone() !== 'home') return false; const p = playerPos(); return Math.abs(p.x) < 1.5 && p.z > 5.9 && p.z < 9.2; }
+  const afraid = (k) => keys.forEach(x => { if (x !== k && !R.dead.has(x)) affect(x, { f: .3 }); });
+  // egt9: somebody is out of the house, whatever they were in the middle of. Called once, from mortality.remove
+  function forget(k, how) {
+    R.moves = R.moves.filter(m => m.k !== k); const end = (id) => { if (R.reqs[id]) { R.reqs[id].state = 'done'; R.reqs[id].outcome = R.reqs[id].outcome || 'gone'; } };
+    if (R.beckon?.k === k) { end(R.beckon.id); R.beckon = null; S.beckonK = null; }
+    if (R.priv?.k === k) { end(R.priv.id); if (R.active === R.priv.id) R.active = null; R.priv = null; }
+    if (R.active && REQ[R.active]?.k === k) { end(R.active); R.active = null; }
+    if (R.huddle?.ks.includes(k)) endHuddle(true);
+    if (R.feudRipe && (R.feudRipe.a === k || R.feudRipe.b === k)) R.feudRipe = null;
+    { const F = R.feud; if (F && F.phase !== 'after' && (F.a === k || F.b === k)) {   // the other one is left standing by the wall
+      R.feud = null; const o = F.a === k ? F.b : F.a, n = npcOf(o); if (n && alive(o)) { G.peril?.pose?.(n, null); n.object.rotation.x = 0; n.object.position.y = 0; n.raiseK = 0; n.posed = false; n.lookAt = null; walkTo(o, [[0, -6.8]], () => { n.hunting = false; returnHome(n); }); } } }
+    if (R.meet && (R.meet.w === k || R.meet.k === k)) R.meet = null;
+    if (R.notePending?.w === k) R.notePending = null;
+    if (R.plotQ) R.plotQ = R.plotQ.filter(q => q.k !== k && q.a !== k);
+    if (R.trap?.k === k) R.trap = null;
+    if (R.armed?.k === k) { R.armed = null; G.el('gas')?.style.setProperty('opacity', '0'); }
+    if (R.ambush?.m?.k === k) R.ambush = null;
+    if (R.van2?.m?.k === k) { parkVan(R.van2); R.van2 = null; }
+    const m = R.motives[k]; if (m) { m.alive = false; m.defused = m.defused || `${nm(k)} is not in the house any more.`; const h = m.hunt; if (h?.entry) { const L = h.entryZone.interactables, i = L.indexOf(h.entry); if (i >= 0) L.splice(i, 1); h.entry = null; } m.hunt = null; }
+    if (R.intruder?.k === k) { const I = R.intruder; R.intruder = null; set('intruder-done'); armFree(npcOf(k)); for (const o of [I.lamp, I.phones, I.wmObj]) o?.parent?.remove(o); G.audio()?.isolate?.(false); G.darkness?.(0); }
+  }
   // a member dies, and everyone has to live at the same table with it
   function memberDies(k, line, journalText) {
-    if (R.dead.has(k)) return; R.dead.add(k); const n = npcOf(k);
-    if (n) { n.fate = 'dead'; const L = G.home().interactables, i = L.indexOf(n); if (i >= 0) L.splice(i, 1); if (n.object.visible && G.body) G.body(n); else n.object.visible = false; }   // v60: the body stays where it fell
+    if (R.dead.has(k) || M9.gone(k)) return; const n = npcOf(k);
+    M9.remove(k, 'the house', { npc: n, body: n?.object.visible && G.body ? 'lay' : 'hide', fear: false });   // v60: the body stays where it fell
     S.truths.push(journalText); note(k, journalText);
     if (G.zone() === 'home') G.line(line); else later(1, () => { R.pendingNews = (R.pendingNews || []).concat(line); });
     G.journal({ id: 'dead-' + k, title: `${nm(k)}`, description: journalText, kind: 'the table', zone: 'home' });
-    keys.forEach(x => { if (x !== k && !R.dead.has(x)) affect(x, { f: .3 }); });
+    afraid(k);
     tense(.35);
   }
   // ---- motives: one person, one reason, one place -----------------------------------
@@ -1091,7 +1121,7 @@ export function createSociety(G) {
   // closes without counting as an answer, and the request goes back to waiting for him (nothing is
   // decided, nobody is left frozen in a half-finished conversation).
   function cancelInteraction() {
-    if (S.ui) closeUI();
+    if (S.ui) closeUI('cancelled');
     if (R.priv && R.priv.phase === 'talk') { R.priv.phase = 'wait'; R.priv.t = 0; R.priv.away = false; R.priv.cool = now() + 4; const n = npcOf(R.priv.k); if (n) n.talkT = 0; }
     else if (R.active && REQ[R.active] && !R.priv) {
       const id = R.active, q = R.reqs[id]; R.active = null;
@@ -1320,9 +1350,10 @@ export function createSociety(G) {
     if (!alive('pino') || has('pino-gone') || has('pino-turned') || R.reqs.pino?.state !== 'done') return;
     if (!['accepted', 'bargained', 'postponed'].includes(R.reqs.pino.outcome)) { set('pino-turned'); later(40, () => { if (G.zone() === 'home') say(null, 'Pino went out to the van after dinner. Twenty minutes later he came back in and sat down without taking his jacket off.'); }); S.truths.push('Pino turned back at the combine a third time. Nobody was in the passenger seat.'); return; }
     if (has('pino-turned-plan')) { set('pino-turned'); say(null, 'Pino stays in his chair after dinner. He does not look at you.'); return; }
+    if (has('pino-leaving') && npcOf('pino')?.borrowed) return;   // he is already out there
     set('pino-leaving');
     if (!has('walter-yes') && !has('walter-inform') && R.reqs.walter && alive('walter') && R.rotorIn) { R.rotorIn = false; R.rotorBy = 'walter'; note('walter', 'Walter took the rotor out of Pino’s van himself.'); later(20, () => primoRotor()); }
-    if (G.zone() === 'home') say(null, 'Pino puts his jacket on and goes out to the yard. Nobody looks up except Walter.');
+    if (G.zone() === 'home') say(null, 'Pino puts his jacket on and goes out to the yard. Nobody looks up' + M9.them('walter', ' except Walter') + '.');
     leaveHouse('pino', () => { sendTo('pino', 'road', 4.6, -.2, Math.PI); R.pinoWait = now(); });
   }
   // Il Primo found a small part on the dresser. He does not know what it belongs to, he says.
@@ -1349,7 +1380,7 @@ export function createSociety(G) {
   }
   function pinoLeavesAlone() {
     set('pino-gone'); G.flags.add('pino-left-alive'); say('pino', '(He looks at you once more, and pulls the door shut, and goes.)');
-    const n = npcOf('pino'); if (n) { n.object.visible = false; n.fate = 'gone'; const L = G.home().interactables, i = L.indexOf(n); if (i >= 0) L.splice(i, 1); }
+    M9.remove('pino', 'left', { npc: npcOf('pino'), fate: 'gone', body: 'hide' });
     yardVanOff();
     S.truths.push('Pino drove away before dawn, alone.');
     // the count is short, and Walter has to know where the weight went
@@ -1360,9 +1391,10 @@ export function createSociety(G) {
     set('pino-turned'); const n = npcOf('pino'); if (n && n.borrowed) returnHome(n);
     if (blamesTobia && alive('pino')) later(150, () => { if (!alive('pino') || has('pino-gone')) return; memberDies('pino', '(Pino is not at breakfast. Later, Walter brings his jacket in from the edge of the wheat, where the track runs out at the canal.)', 'Pino walked out on the track through the wheat. This time he did not turn back at the combine. He had asked you for the way out.'); });
   }
+  const porchMan = () => M9.them('primo', 'Il Primo was on the porch as you passed, his hand raised against the headlights, the orange earplugs in.', 'Somebody was on the porch as you passed, a hand raised against the headlights.');
   function departWithPino(withGabri) {
     S.ending = { id: withGabri ? 'departure' : (has('gabri-promised') || has('dario-yes') && !has('cellar-came') ? 'abandonment' : 'departure'), title: withGabri ? 'The Departure' : 'The Abandonment', small: withGabri ? 'ENDING · THE DEPARTURE' : 'ENDING · THE ABANDONMENT',
-      copy: withGabri ? 'Pino drove with both hands on the wheel and did not turn back at the combine. Gabri slept against the window. None of you understood what you had left, only that it was behind you. Il Primo was on the porch as you passed, his hand raised against the headlights, the orange earplugs in.' : `Pino did not turn back at the combine. You watched the farmhouse go small in the mirror. ${has('gabri-promised') ? 'Gabri would be at the fridge, waiting for the sound of the van. You had told him yes.' : 'Behind you, thirteen people sat down to a table with one empty place.'} Il Primo was on the porch, his hand raised against the headlights, the orange earplugs in.`,
+      copy: withGabri ? 'Pino drove with both hands on the wheel and did not turn back at the combine. Gabri slept against the window. None of you understood what you had left, only that it was behind you. ' + porchMan() : `Pino did not turn back at the combine. You watched the farmhouse go small in the mirror. ${has('gabri-promised') ? 'Gabri would be at the fridge, waiting for the sound of the van. You had told him yes.' : 'Behind you, thirteen people sat down to a table with one empty place.'} ${porchMan()}`,
       voice: withGabri ? 'An escape is not a victory.' : 'You survived. Somebody else paid for the seat.', ledger: [...new Set(R.log.slice(-6).map(l => l.text).concat(S.truths.slice(-2)))] };
     G.end(S.ending, true);
   }
@@ -1383,7 +1415,9 @@ export function createSociety(G) {
   function retract() { set('retracted'); me('It wasn’t Sergio who told me. I lied.'); say('dario', '(He looks at you the way he looks at the altar.) Then who.'); ch([['“Franco.”', () => { me('Franco.'); namedFranco('dario'); affect('dario', { g: .6 }, 'You lied to Dario about Sergio before you told him the truth.'); }], ['“I won’t say.”', () => { me('I won’t say.'); affect('dario', { g: 1.2 }, 'You admitted you had lied to Dario and would not say who had really told you.'); }]]); }
   function sergioCanal() {
     if (!has('dario-sergio-plan') || has('retracted') || has('warned-sergio') || !alive('sergio') || !alive('dario')) return;
+    if (has('sergio-gone-out') && now() - (R.canalAt || 0) < 240) return;   // he has already gone out with him
     if (G.zone() === 'home' && canalComplicity()) return;
+    R.canalAt = now();
     set('sergio-gone-out'); if (G.zone() === 'home') say(null, 'After dinner Dario asks Sergio to come and look at the canal with him. Sergio laughs, and goes.');
     later(30, () => { if (!alive('sergio') || !alive('dario')) return; stageFeud('dario', 'sergio', 'you telling Dario that Sergio had talked about Aurelio. It had been Franco'); });
     later(140, () => { if (alive('sergio')) return;
@@ -1392,7 +1426,8 @@ export function createSociety(G) {
   // ---- the cellar ---------------------------------------------------------------------
   function darioGoesDown() {
     if (!alive('dario') || has('cellar-over') || !R.reqs.dario || R.reqs.dario.outcome !== 'accepted') return;
-    set('dario-down'); if (G.zone() === 'home') say(null, 'Dario gets up from the table and goes to the cellar hatch. Il Primo watches him go.');
+    if (has('dario-down') && npcOf('dario')?.borrowed) return;
+    set('dario-down'); if (G.zone() === 'home') say(null, 'Dario gets up from the table and goes to the cellar hatch.' + M9.them('primo', ' Il Primo watches him go.', ' Nobody watches him go.'));
     leaveHouse('dario', () => { sendTo('dario', 'cellar', 0, -.6, Math.PI); });
     later(240, () => { if (!has('cellar-came') && !has('cellar-over')) { set('cellar-over'); const n = npcOf('dario'); if (n) returnHome(n); affect('dario', { g: 2 }, 'You promised to sit with Dario in the cellar and you did not come.'); if (G.zone() === 'home') say('dario', '(Back at the table, to nobody.) Nobody came.'); if (S.rel.dario.marked || has('lied-aurelio')) motive('dario', 'cord', 'You promised to watch him and left him alone with it. He has decided Il Bianco has started in you instead, and that he will be the one who sees it finish.'); } });
   }
@@ -1414,7 +1449,6 @@ export function createSociety(G) {
       if (!m.alive || R.dead.has(m.k) || R.scene) continue;
       const age = now() - m.born;
       if (m.kind === 'lead' && !m.placed && age > 30) { m.placed = true; if (G.zone() === 'home' && alive('primo')) say('primo', 'Walter has gone to the church with the charges. He asked if you would give him a hand. (He says it to his plate.)'); sendTo('walter', 'road', 33.5, -14.2, Math.PI * .9); }
-      if (false && m.kind === 'cleaver' && !m.placed && age > 25 && G.zone() === 'home' && !S.ui) { m.placed = true; say(null, 'Franco gets up, takes the joint from the cold larder, and goes to the kitchen table to cut it.'); walkTo('franco', [[-8.1, npcOf('franco')?.object.position.z ?? 0], [-8.1, -5.2], [-8.05, -5.75]], () => { const n = npcOf('franco'); if (n) n.object.rotation.y = Math.PI; }); }
       if (m.kind === 'cord' && !m.placed && age > 40 && G.zone() === 'home' && !S.ui && near('dario', 12)) { m.placed = true; say('dario', '(He stops beside your chair.) Come down later. I’ll show you instead.'); later(6, () => leaveHouse('dario', () => sendTo('dario', 'cellar', 0, -.6, Math.PI))); }
       if (!G.canAct() || S.ui || G.linesBusy()) continue;
       if (m.kind === 'fridge' && age > 40 && G.zone() === 'home' && near('gabri', 3.2) && alone(5, ['gabri'])) { fridgeScene(m); return; }
@@ -1790,13 +1824,13 @@ export function createSociety(G) {
   function feudDone(F, A, B) {
     F.phase = 'after'; F.t = 0;
     // dead, and the house carries on: the body stays where it fell while Tobia is out there to see it
-    R.dead.add(F.b); B.fate = 'dead'; B.raiseK = 0; { const L = G.home().interactables, i = L.indexOf(B); if (i >= 0) L.splice(i, 1); }
+    M9.remove(F.b, 'feud', { npc: B, fear: false });
     const yours = /you/i.test(F.why);
     const how = F.witnessed ? 'I saw it from the yard, too far away to do anything, or not far enough.' : F.heard ? 'I heard it from the table. Nobody looked up, so I did not either.' : 'I was not there.';
     const text = F.text || `${nm(F.a)} took ${nm(F.b)} out to the wall in the yard and came back alone. ${how}${yours ? ` It started with ${F.why}.` : ''}`;
     S.truths.push(text); note(F.b, text);
     G.journal({ id: 'dead-' + F.b, title: nm(F.b), description: text, kind: 'the table', zone: 'road' });
-    keys.forEach(x => { if (x !== F.b && !R.dead.has(x)) affect(x, { f: .3 }); });
+    afraid(F.b);
     // those who were close to the dead one will not forget who did it
     keys.filter(x => x !== F.a && x !== F.b && alive(x) && (CIRCLE[x] === CIRCLE[F.b] || SOCIAL[F.b]?.confidant === x)).forEach(x => conflict(x, F.a, `what ${nm(F.a)} did to ${nm(F.b)} by the wall`));
     R.aftermath = { v: F.b, a: F.a, at: now(), spoken: 0, taken: false };
@@ -2952,7 +2986,7 @@ export function createSociety(G) {
     if (fix) opts.push([fix, () => { G.line('TOBIA: ' + fix.replace(/[“”]/g, '')); const ok = m.kind !== 'stalk' || (S.rel[m.k].grievance < 6.5 && SOCIAL[m.k].care >= .3) || ['dario', 'franco', 'walter'].includes(m.k); if (ok) { defuse(m.k, `You said the one thing ${nm(m.k)} needed to hear, face to face, in the dark.`); offH(m); returnHome(npcOf(m.k)); say(null, `${nm(m.k)} stands there a long time, then goes back to the house without a word.`); } else { say(null, `${nm(m.k)} smiles as if you had said something kind, and does not move.`); h.boldUntil = now() + 5; h.state = 'stalk'; } }]);
     if (S.carried.has('knife')) opts.push(['(Let them see the knife.)', () => { affect(m.k, { f: 1.4 }); h.cd = 30; say(null, `${nm(m.k)} sees it, and smiles, and steps back into the dark.`); later(1.5, () => reHideH(m)); }]);
     opts.push(['(Back away.)', () => { h.state = 'stalk'; h.cd = 6; }]);
-    G.queueAction(() => offer(UP(m.k), '', opts, { timeout: 9, onTimeout: () => { h.state = 'stalk'; h.boldUntil = now() + 5; affect(m.k, { g: .35 }, `You stood in front of ${nm(m.k)} and said nothing.`); }, leave: () => { h.state = 'stalk'; h.cd = 4; affect(m.k, { g: .3 }, `You walked away from ${nm(m.k)} in the dark.`); note(m.k, `You walked away from ${nm(m.k)}. ${nm(m.k)} did not stop.`); } }));
+    G.queueAction(() => offer(UP(m.k), '', opts, { timeout: 9, onTimeout: () => { h.state = 'stalk'; h.boldUntil = now() + 5; affect(m.k, { g: .35 }, `You stood in front of ${nm(m.k)} and said nothing.`); }, leave: () => { h.state = 'stalk'; h.cd = 4; affect(m.k, { g: .3 }, `You walked away from ${nm(m.k)} in the dark.`); note(m.k, `You walked away from ${nm(m.k)}. ${nm(m.k)} did not stop.`); }, lost: (why) => { if (why !== 'struck' && why !== 'came-to' && h.state === 'faced') { h.state = 'stalk'; h.cd = 4; } } }));
     later(25, () => { h.faced = 0; });
   }
   // v29: a stalker who reaches Tobia attacks; Tobia can answer it (see violence.js)
@@ -3108,6 +3142,15 @@ export function createSociety(G) {
     if (has('anna-asked') && !has('anna-kept') && !has('anna-broke')) return () => { say('anna', '(She has set the full bowl at the far end of the table, and looks at you, and at it.)'); later(45, () => { if (!has('anna-kept')) { set('anna-broke'); affect('anna', { g: 1.5, t: -1.2 }, 'You promised Anna you would eat from her husband’s bowl, and in front of everyone you did not.'); } }); };
     return null;
   }
+  // egt9: these three used to start only when a gathering ended, and nobody calls the house to the table after Il Primo
+  // has gone. What was promised before that still has to happen: one at a time, on a quiet evening at home, with
+  // none of the night's own business (the table, the ditch, the hospital, the earplugs) open
+  function lateThreads(dt) {
+    if (!has('primo-gone') || G.zone() !== 'home' || S.gather.active || R.scene || R.active || R.beckon || R.feud || R.huddle || S.ui || !G.canAct() || G.linesBusy() || G.ditch?.() || G.rite?.() || G.owed?.()) return;
+    if ((R.lateT = (R.lateT || 0) + dt) < 90) return; R.lateT = 0;
+    const once = (flag, fn) => { if (has(flag)) return false; fn(); return has(flag); };
+    if (!once('pino-leaving', () => has('pino-turned') || pinoGoes()) && !once('dario-down', darioGoesDown) && !has('canal-asked')) once('sergio-gone-out', sergioCanal);
+  }
   function gatherEnded() { pinoGoes(); darioGoesDown(); sergioCanal(); if (R.feudRipe?.signed && !R.feud) { const F = R.feudRipe; R.feudRipe = null; later(25, () => stageFeud(F.a, F.b, F.why)); } }
   // ---- per frame ---------------------------------------------------------------------
   function updateRequests(dt) {
@@ -3128,7 +3171,7 @@ export function createSociety(G) {
     if (R.van && !R.vanGone && !R.van.visible && G.flags.has('visited-home')) yardVanOn();
     dedusOnce(dt);
     graveHeadEntry(); skullSeen();
-    plotTick(dt); noteTick(dt); meetTick(dt); boardTick(); dripTick(dt); privTick(dt); bowlTick(dt); feudTick(dt); aftermathTick(); errandsTick(dt); flushMarks(); coolTick(dt); attention(); huddleTick(dt); chairsTick(); warningTick(); intruderTick(dt); rushTick(dt); looseTick(dt); unsocialTick(dt);
+    plotTick(dt); noteTick(dt); meetTick(dt); boardTick(); dripTick(dt); privTick(dt); bowlTick(dt); feudTick(dt); aftermathTick(); errandsTick(dt); flushMarks(); coolTick(dt); attention(); huddleTick(dt); chairsTick(); lateThreads(dt); warningTick(); intruderTick(dt); rushTick(dt); looseTick(dt); unsocialTick(dt);
     if (vegliaReady()) veglia();
     updateMotives(dt); updatePressure(dt); updateStalkers(dt); updateErrands(dt); vio().update(dt);
     if (has('dario-no') && S.rel.dario?.marked && !R.darioClick) { R.darioClick = true; later(60, () => click('dario', 'You bleed, and you would not watch him. He has decided Il Bianco must finish in you instead.')); }
@@ -3156,7 +3199,7 @@ export function createSociety(G) {
       if (!st) { G.endScene(); G.fov(save.fov); onEnd?.(save); return; }
       if (st.shot) sc.shot = st.shot;
       if (st.say) { G.line(st.say); sc.mode = 'say'; }
-      else if (st.choose) { sc.mode = 'say'; G.queueAction(() => { if (sc.skipped) return; offer('TOBIA', st.line || '', st.choose.map(([label, fn]) => [label, () => fn?.(sc)]), { timeout: 18, onTimeout: () => st.silence?.(sc) }); }); }
+      else if (st.choose) { sc.mode = 'say'; G.queueAction(() => { if (sc.skipped) return; offer('TOBIA', st.line || '', st.choose.map(([label, fn]) => [label, () => fn?.(sc)]), { timeout: 18, onTimeout: () => st.silence?.(sc), lost: () => { if (!sc.skipped) st.silence?.(sc); } }); }); }
       else if (st.wait) { sc.mode = 'wait'; sc.until = performance.now() + st.wait * 1000; }
       else { st.do?.(sc); sc.mode = 'now'; }
     };
@@ -3246,7 +3289,7 @@ export function createSociety(G) {
     const all = [...ps.map(p => p.npc), ...(primo ? [primo] : [])];
     const saved = all.map(n => ({ n, pos: n.object.position.clone(), r: n.object.rotation.y, seated: n.seated, posed: n.posed, raise: n.raiseK || 0 }));
     const hunters = Object.values(R.motives).filter(m => m.alive && m.hidden && alive(m.k)).map(m => nm(m.k));
-    const lines = [pick(WHISPER), pick(WHISPER), hunters.length ? `(${hunters[0]} leans to Il Primo’s ear. He does not answer. He only nods at the bread.)` : pick(WHISPER)];
+    const lines = [pick(WHISPER), pick(WHISPER), hunters.length ? `(${hunters[0]} ${M9.here('primo') ? 'leans to Il Primo’s ear. He does not answer. He only nods at the bread.' : 'leans to the empty chair, as if there were an ear there. Then nods, at the bread.'})` : pick(WHISPER)];
     const arrange = () => {
       const half = Math.ceil(ps.length / 2), left = ps.slice(0, half), right = ps.slice(half);
       const slot = (n, z) => { n.object.position.set(cx - 1.18, 0, z); n.object.rotation.y = Math.PI / 2; n.seated = false; n.posed = false; n.walking = false; };
@@ -3307,18 +3350,22 @@ export function createSociety(G) {
     // v26: what the tragedy director needs to read and to touch
     meta: () => ({ gathers: S.gather.n, plots: S.plotN || 0 }),
     idle: () => !S.ui && !R.scene && !R.active && !R.beckon && !S.gather.active,
-    memberGone: (k) => { if (R.dead.has(k)) return; R.dead.add(k); keys.forEach(x => { if (x !== k && !R.dead.has(x)) affect(x, { f: .3 }); }); },
+    memberGone: (k) => { M9.remove(k, 'gone', { fate: 'gone', count: true }); },
+    // what js/mortality.js asks of the house
+    forget: (k, how) => forget(k, how), countDead: (k) => { if (SOCIAL[k]) R.dead.add(k); }, afraid: (k) => { if (SOCIAL[k]) afraid(k); },
+    closeFor: (k) => { if (S.ui?.k !== k) return; const l = G.line; G.line = () => {}; try { closeUI('gone'); } finally { G.line = l; } },   // the question goes with whoever asked it, and says nothing
     offerExt: (title, line, opts, o) => offer(title, line, opts, o), affectExt: (k, fx, cause) => affect(k, fx, cause), clickExt: (k, why) => { if (alive(k)) click(k, why); },
     get seated() { return S.seated; }, standExt: () => stand(), get busy() { return B.wipe > 0; }, tenseExt: (v) => tense(v), violence: () => vio(), get distort() { return B.distort; },
     // v41: what the rites of emptying (emptying.js) need from the house
     // v70: he has come to on the porch. Everybody who had made up their mind believes that it is done
     ext: { comeTo: () => {
+      closeUI('came-to');
       for (const k of Object.keys(R.motives)) if (R.motives[k]?.alive) defuse(k, `${nm(k)} believes it is done.`);
       if (R.intruder) { const I = R.intruder; if (I.lamp) I.lamp.parent?.remove(I.lamp); R.intruder = null; G.darkness?.(0); } G.audio()?.isolate?.(false);
       const V = vio().V; V.scene = null; if (V.poison) V.poison = null; vio().getOut?.(); R.scene = null; R.armed = null; S.ending = null; if (R.active) endTalk(R.active, 'redirected'); if (S.seated) stand();
       for (const k of keys) { const r = S.rel[k]; r.grievance = Math.min(r.grievance, 1); r.marked = false; } R.cd = Math.max(R.cd || 0, 60); R.quietUntil = now() + 150;
       const n = S.killer && alive(S.killer) && npcOf(S.killer); S.killer = null; if (n) { G.peril?.unwield?.(n); G.peril?.pose?.(n, null); n.armPose = null; n.forceEmo = null; n.hunting = false; n.posed = false; returnHome(n); }
-    }, feud: (a, b, why) => stageFeud(a, b, why), hunt: (k) => { const m = R.motives[k]; if (!m || !m.alive || m.hunt) return false; release(m); return true; }, motive: (k) => R.motives[k] || null, click: (k, why) => { if (alive(k)) click(k, why); }, belong: (id) => S.belong[id], putBelong: (id, v, where) => { const B = S.belong[id]; if (B) putAt(B, v, where); }, npcOf: (k) => npcOf(k), alive: (k) => alive(k), present: () => present(), nm: (k) => nm(k), note: (k, t) => note(k, t), set: (f) => set(f), has: (f) => has(f), affect: (k, fx, cause) => affect(k, fx, cause), sendTo: (k, z, x, zz, yaw) => sendTo(k, z, x, zz, yaw), walkTo: (k, path, then) => walkTo(k, path, then), crowdStep: (n, x, z, sp, dt, crowd, opt) => crowdStep(n, x, z, sp, dt, crowd, opt), crowdReset: (n) => crowdReset(n), returnHome: (n) => returnHome(n), keepHome: (n) => keepHome(n), killed: (F) => feudDone(F, npcOf(F.a), npcOf(F.b)), tense: (v) => tense(v), truths: () => S.truths, circle: (k) => CIRCLE[k], dead: () => R.dead, busy: () => !!(S.ui || R.scene || R.active || R.kissing || S.gather.active || R.feud || R.intruder), grave: () => !!(R.kissing || R.intruder || R.scene === 'veglia' || R.scene === 'dead' || R.scene === 'strike') },
+    }, feud: (a, b, why) => stageFeud(a, b, why), hunt: (k) => { const m = R.motives[k]; if (!m || !m.alive || m.hunt) return false; release(m); return true; }, motive: (k) => R.motives[k] || null, click: (k, why) => { if (alive(k)) click(k, why); }, belong: (id) => S.belong[id], putBelong: (id, v, where) => { const B = S.belong[id]; if (B) putAt(B, v, where); }, npcOf: (k) => npcOf(k), alive: (k) => alive(k), present: () => present(), nm: (k) => nm(k), note: (k, t) => note(k, t), set: (f) => set(f), has: (f) => has(f), affect: (k, fx, cause) => affect(k, fx, cause), sendTo: (k, z, x, zz, yaw) => sendTo(k, z, x, zz, yaw), walkTo: (k, path, then) => walkTo(k, path, then), crowdStep: (n, x, z, sp, dt, crowd, opt) => crowdStep(n, x, z, sp, dt, crowd, opt), crowdReset: (n) => crowdReset(n), returnHome: (n) => returnHome(n), keepHome: (n) => keepHome(n), tense: (v) => tense(v), truths: () => S.truths, circle: (k) => CIRCLE[k], dead: () => R.dead, busy: () => !!(S.ui || R.scene || R.active || R.kissing || S.gather.active || R.feud || R.intruder), grave: () => !!(R.kissing || R.intruder || R.scene === 'veglia' || R.scene === 'dead' || R.scene === 'strike') },
     // test hooks
     introScene, _kill: (k, kind) => kill(k, kind, { noMercy: true }), _leave: (k, then) => leaveHouse(k, then), _plot: () => plotScene(), _click: (k, w) => click(k, w || 'test'), _errand: () => { R.errandT = 0; }, _req: R, _gatherEnded: () => gatherEnded(), _beckon: (id) => beckon(id), _motive: (k, kind, why, hidden) => motive(k, kind, why, hidden), _set: set, _canAct: () => G.canAct(), _gesture: gesture, _ask: ask, _startBleed: startBleed, _gather: gatherStart, _affect: affect, _giveSkull: () => giveSkull(), _drip: () => R.drip, _unsoc: () => { R.unsocT = 0; unsocialTick(0); }, _intruderNow: () => R.intruder, _plotQ: () => R.plotQ, _note: () => R.notePending, _meet: () => R.meet, _deliver: (w, k, kind) => deliverNote(w, { k, kind: 'stalk', at: now(), noted: true }, kind), _knife: (k) => fetchKnife(k, S.belong.knife), _dripNow: () => { R.dripAt = 0; S.beatAt = -1e9; }, _feud: (a, b, why) => stageFeud(a, b, why || 'a test'), _feudState: () => R.feud, _aftermath: () => R.aftermath, _priv: () => R.priv, _hunt: (k) => { const m = R.motives[k], n = npcOf(k); if (!m || !n) return false; keepHome(n); m.hunt = { state: 'stalk', where: null, t: 0, seenT: 0, cd: 2 }; placeH(m, G.zone(), n.object.position.x, n.object.position.z, n.object.rotation.y); m.hunt.state = 'stalk'; return true; }, _bold: (k) => bold(R.motives[k]), _wipe: (k) => wipe(k), onInspect, _errand: errand, _snap: snapErrand, _spring: springTrap, _assign: assignErrands, _directAsk: () => { R.askedAt = -1e9; directAsk(); }, attention: () => attention(), _circle: CIRCLE, _veglia: () => veglia(), _vegliaWhy: () => Object.entries({ done: !S.veglia, stage: attention().stage >= 4, home: G.zone() === 'home', act: G.canAct(), welcomed: G.welcomed(), intro: S.introDone, ui: !S.ui, scene: !R.scene, active: !R.active, beckon: !R.beckon, huddle: !R.huddle, gather: !S.gather.active, lines: !G.linesBusy(), kiss: !R.kissing, people: present().filter(p => p.key !== 'primo').length >= 5, primo: !!who('primo') }).filter(([k, v]) => !v).map(([k]) => k), _vegliaVoices: () => vegliaVoices(), _huddle: (r) => huddleFor(r), _intruder: () => R.intruder, _reqGate: (n) => requestGate(n), _startTalk: (id) => startTalk(id)
   };

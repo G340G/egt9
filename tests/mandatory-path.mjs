@@ -128,7 +128,15 @@ await page.evaluate((busy) => {
       const R = E.emptying().RITE;
       return { zone: zoneName(), objective: $('objective-text').textContent, flags: [...E.storyFlags], clues: [...E.collected],
         input: E.tragedyBusy().input, ditch: R.ditch?.phase || null, hospital: R.hospital?.phase || null,
+        held: B.held(),
         ended: $('death-screen').classList.contains('active') ? 'death: ' + $('death-title').textContent : $('ending-screen').classList.contains('active') ? 'ending' : null };
+    },
+    // why he cannot move, when nothing explains it: no scene, page, question, conversation, door or blow, and no scene of the
+    // house that has said it is on (kernel.open) and is getting on with it
+    held() {
+      const q = E.tragedyBusy(), K = E.kernel; if (q.input || q.scene || q.dlg || q.door || q.fate || E.docOpen() || E.society().S.ui || E.WARD.inside || E.peril.reflex && !E.peril.reflex.done || ['strike', 'dead'].includes(E.society()._req.scene)) return '';
+      const own = [...K.owners].find(o => K.scenes.has(o)); if (own) return 'scene ' + own;
+      return [...K.owners].join(', ') || 'something with no name';
     },
     // whatever is open on the screen: papers are closed, questions get the first answer
     popups() {
@@ -176,7 +184,7 @@ const state = () => page.evaluate(() => window.__bot.state());
 class Stuck extends Error {}
 
 // let the game run, answering what opens, until the goal holds or the time (game seconds) runs out
-let beat = Date.now();
+let beat = Date.now(), held = 0;
 async function until(label, goal, { max = 180, chunk = 500, endOk = false, quiet = false } = {}) {
   for (let s = 0, step = chunk; ; s += step / 1000) {
     if (await page.evaluate(goal)) { if (!quiet) console.log(`  ✓ ${label.padEnd(44)} ${stamp()}`); return; }
@@ -184,6 +192,9 @@ async function until(label, goal, { max = 180, chunk = 500, endOk = false, quiet
     if (st.ended && !endOk) throw new Stuck(`${label}: the game ended (${st.ended})`);
     if (s >= max) throw new Stuck(`${label}: not reached in ${max} s of game time`);
     for (const d of await page.evaluate(() => window.__bot.popups())) console.log(`      · ${d.slice(0, 90)}`);
+    // egt9: the controls are held and nothing on the screen says why: twenty seconds of that is a game that has stopped
+    // (ninety, if a scene of the house says it is on)
+    held = (st.held && !endOk) ? held + step / 1000 : 0; if (held > (/^scene /.test(st.held) ? 90 : 20)) throw new Stuck(`${label}: the controls have been held for ${Math.round(held)} s by nobody who shows himself (${st.held})`);
     // while a blow is coming the bot looks four times a second, like a person: an escape step is open for .8 s
     step = (await page.evaluate(() => !!window.__epi.peril.reflex && !window.__epi.peril.reflex.done)) ? Math.min(250, chunk) : chunk;
     await page.clock.runFor(step); gameT += step / 1000;

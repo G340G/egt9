@@ -236,11 +236,11 @@ export function createPadania(G) {
   // a votive picture is seen from the front, dead centre, and slowly
   function look(o) {
     const lines = TEXT[o.id](), relight = !o.want, c = o.at.clone(), f = o.f, tb = 1.8 + Math.max(3.4, G.readMs(lines[0]) / 1000), end = tb + 1.4 + Math.max(3.4, G.readMs(lines[1]) / 1000); let struck = false, a = false, b = false;
-    G.block(true); G.clearLines?.();
-    const done = () => { if (o.done) return; o.done = true; o.want = 1; o.seen++; G.shot(null); G.endStory(); G.block(false); G.calm?.(); G.flags().add('santella-' + o.id); if (S.out) S.relit.add(o.id);
+    G.block('padania', true); G.clearLines?.();
+    const done = () => { if (o.done) return; o.done = true; o.want = 1; o.seen++; G.closeScene('padania'); G.shot(null); G.endStory(); G.block('padania', false); G.calm?.(); G.flags().add('santella-' + o.id); if (S.out) S.relit.add(o.id);
       if (o.seen === 1) G.journal({ id: 'santella-' + o.id, title: { road: 'The santella on the road', ditch: 'The santella at the ditch', graves: 'The santella in the graveyard' }[o.id], description: { road: 'The Madonna on the road has no face. Somebody took it off with a key. Thirteen tin hearts, and a nail for one more.', ditch: 'The Madonna at the ditch has bled from the nose down the whole of her dress. It is the iron in the wall.', graves: 'There is no Madonna in the graveyard. There is a reel of tape where she was, and people have been kneeling to it.' }[o.id], kind: 'witness account', zone: 'road' });
       if (o.id === 'road' && S.told14 && !S.j14) { S.j14 = true; G.journal({ id: 'santella-fourteen', title: 'The fourteenth heart', description: 'There were thirteen hearts on the santella. After he went out for a smoke I counted fourteen. The new one has no name on it.', kind: 'witness account', zone: 'road' }); } };
-    o.done = false;
+    o.done = false; G.openScene('padania', done);
     G.story({ type: 'v8', t: 0, i: 0, lines: [], quiet: true, skip: done, update: (s) => {
       const t = s.t, wide = t < tb, d = wide ? 7.8 - t / tb * .9 : 3.05 - (t - tb) / (end - tb) * .4;
       G.shot(wide ? { pos: V(c.x + f.x * d, 1.42, c.z + f.z * d), look: V(c.x, 1.56, c.z), fov: 34, hide: true } : { pos: V(c.x + f.x * d, 1.78, c.z + f.z * d), look: V(c.x, 1.78, c.z), fov: 34, hide: true });

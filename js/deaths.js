@@ -273,7 +273,7 @@ export function createDeaths(G) {
     livia(n) { G.stand(n); zg('church').add(n.object); n.object.visible = false; const tape = mt('tape', () => new THREE.MeshStandardMaterial({ color: 0x9a8a5e, roughness: .5 })); for (const [dx, y, w, h] of [[-.52, 1.1, .06, 1.9], [.52, 1.1, .06, 1.9], [0, .16, 1.1, .06], [0, 2.02, 1.1, .06]]) { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, .008), tape); o.position.set(6.5 + dx, y, -9.265); zg('church').add(o); } return ['church', V(6.5, 1.2, -8.9)]; },
     sergio(n) { G.chair(zg('road'), -5.4, -4.8, 0, 1); G.stand(n); zg('road').add(n.object); G.seat(n, -5.4, -4.75, 0); n.object.position.y = .075; n.rig && (n.rig.eyesShut = 1); n.object.visible = true; return ['road', V(-5.4, .8, -4.6)]; }
   };
-  function rest(id) { const n = G.cultist(id[0].toUpperCase() + id.slice(1)); if (!n || st.left[id]) return null; const w = REST[id](n); st.left[id] = w; n.posed = true; n.walking = false; n.lookAt = null; n.dead = true; n.fate = 'dead'; n.forceEmo = {}; G.pose(n, null); if (id !== 'walter') n.bodyPose = null; if (n.rig) { n.rig.talk = 0; n.rig.rise = 0; } return w; }
+  function rest(id) { const n = G.cultist(id[0].toUpperCase() + id.slice(1)); if (!n || st.left[id]) return null; const w = REST[id](n); st.left[id] = w; n.posed = true; n.walking = false; n.lookAt = null; n.dead = true; G.mortality.remove(id, id, { npc: n }); n.forceEmo = {}; G.pose(n, null); if (id !== 'walter') n.bodyPose = null; if (n.rig) { n.rig.talk = 0; n.rig.rise = 0; } return w; }
 
   // ---- the projector --------------------------------------------------------------------------
   function play(id, then) {

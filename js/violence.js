@@ -188,7 +188,7 @@ export function createViolence(C) {
     if (V.scene || R.scene === 'dead' || G.rite?.()) return;   // v64: not during the house's own rites (the night he went out, the earplugs)
     const k = m.k, def = STRIKES[kind]; n = n || C.npcOf(k); if (!n) return;
     if (kind !== 'blast' && (!n.object.visible || !C.sameZone(n))) return;      // nobody can strike from where they are not
-    C.closeUI(); R.scene = 'strike'; V.scene = { k, kind };
+    C.closeUI('struck'); R.scene = 'strike'; V.scene = { k, kind };
     m.v = m.v || { stage: 'strike', t: 0 }; m.v.stage = 'strike';
     n.walking = false; n.seated = false; n.lookAt = null;
     const base = { x: n.object.position.x, z: n.object.position.z, r: n.object.rotation.y };
@@ -598,7 +598,7 @@ export function createViolence(C) {
   }
   function purge() {
     const Pn = V.poison; if (!Pn || Pn.purged) return false;
-    C.closeUI(); R.scene = 'purge'; Pn.purged = true; Pn.purgedAt = Pn.t;
+    C.closeUI('struck'); R.scene = 'purge'; Pn.purged = true; Pn.purgedAt = Pn.t;
     G.peril.lurch([0, -.45, -.25], .4, { hold: 2.8, back: .8 }); G.peril.shake(.4);
     G.line('(Two fingers. The basin. It comes up hot and green and it goes on coming.)');
     [0, .9, 1.9].forEach(d => setTimeout(() => { G.audio()?.mechanicalNoise(.6, 380, .5, .3, 0); G.peril.shake(.35); }, d * 1000));
@@ -668,7 +668,7 @@ export function createViolence(C) {
   }
   function fall(Pt) {
     Pt.state = 'used'; Pt.used = true; Pt.tarp.visible = false; const i = Pt.Z.interactables.indexOf(Pt.entry); if (i >= 0) Pt.Z.interactables.splice(i, 1);
-    C.closeUI(); R.scene = 'pit'; const A = G.peril, a = G.anchor, start = { x: a.position.x, z: a.position.z }; Pt.under.visible = true; Pt.hole.visible = false;
+    C.closeUI('struck'); R.scene = 'pit'; const A = G.peril, a = G.anchor, start = { x: a.position.x, z: a.position.z }; Pt.under.visible = true; Pt.hole.visible = false;
     a.position.set(PIT[0], 0, PIT[1]);
     G.audio()?.mechanicalNoise(.4, 900, .6, .2, 0);
     const sc = { t: 0, phase: 'fall', rungs: 0, lid: 0, k: Pt.by, Pt };
@@ -696,7 +696,7 @@ export function createViolence(C) {
       sc.lid = Math.min(1, sc.lid + dt / ([16, 11, 9, 7.5][G.difficulty()] ?? 11));
       Pt.lid.rotation.set(0, 0, 0); Pt.lid.position.set(-(1 - sc.lid) * (PIT_R * 2 + .1), .04, 0);
       if (Math.random() < dt * 3) G.audio()?.mechanicalNoise(.3, 160, .7, .1, 0);
-      if (sc.lid >= 1) { sc.phase = 'shut'; Pt.under.visible = false; C.closeUI(); G.fade?.(true, 1.2); setTimeout(() => { V.scene = null; R.scene = null; G.endScene(); a.position.y = 0; G.fade?.(false, .1); C.kill(k, 'pit'); }, 1600); }
+      if (sc.lid >= 1) { sc.phase = 'shut'; Pt.under.visible = false; C.closeUI('struck'); G.fade?.(true, 1.2); setTimeout(() => { V.scene = null; R.scene = null; G.endScene(); a.position.y = 0; G.fade?.(false, .1); C.kill(k, 'pit'); }, 1600); }
     }
   }
   function climbChoice(sc) {
@@ -713,7 +713,7 @@ export function createViolence(C) {
   }
   function out(sc) {
     if (sc.phase !== 'in') return; sc.phase = 'out'; const a = G.anchor; a.position.set(PIT[0] - PIT_R - .5, 0, PIT[1] + .6); sc.Pt.under.visible = false; sc.Pt.hole.visible = true;
-    G.endScene(); G.resetLook(); V.scene = null; R.scene = null; C.closeUI();
+    G.endScene(); G.resetLook(); V.scene = null; R.scene = null; C.closeUI('struck');
     const k = sc.k, n = k && C.npcOf(k);
     if (sc.came && n) { G.line(`${UP(k)}: (stepping back from the lid, wiping ${his(k)} hands) There you are. I told Pino a hundred times about that lid. Didn’t I? A hundred times.`); n.lookAt = null; later(4, () => { if (n._home) C.returnHome(n); }); }
     else G.line('(You lie on the gravel beside the hole until your breathing comes back. The lid is leaning against the van wheel, where somebody put it.)');
@@ -926,7 +926,7 @@ export function createViolence(C) {
   function graceOver(extra = 0) { return SUS().grace >= graceNeeded() + extra; }
   // the moment it turns: a short scene, close on the face, and the anger is not hidden
   function envyScene(k, n, line, then, flavour) {
-    C.closeUI(); R.scene = 'envy'; V.scene = { k, kind: 'envy' }; n.forceEmo = { anger: 1, contempt: .5 }; n.lookAt = null; C.keepHome?.(n); C.crowdReset?.(n); if (!C.crowdStep) n.seated = false;
+    C.closeUI('struck'); R.scene = 'envy'; V.scene = { k, kind: 'envy' }; n.forceEmo = { anger: 1, contempt: .5 }; n.lookAt = null; C.keepHome?.(n); C.crowdReset?.(n); if (!C.crowdStep) n.seated = false;
     const p0 = C.playerPos(), o = n.object.position, from = { x: o.x, z: o.z }, sc = { t: 0, said: false };
     // v31: where they can go. From a chair at the table they push back and stand out on their own side of
     // it, never across it; standing, they come toward Tobia only as far as the floor is clear.

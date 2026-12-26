@@ -8,6 +8,8 @@
     "prepare": "node scripts/prepare-site.mjs",
     "test:path": "node tests/mandatory-path.mjs",
     "test:killers": "node tests/killers-outside.mjs",
+    "test:coming-to": "node tests/coming-to.mjs",
+    "test:removal": "node tests/removal.mjs",
     "photos": "node tests/photograph.mjs"
   },
   "devDependencies": {
