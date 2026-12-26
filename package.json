@@ -1,0 +1,17 @@
+{
+  "name": "epistassi-egt9",
+  "version": "0.1.0",
+  "private": true,
+  "description": "EPISTASSI: a psychological horror game set in the Po Valley.",
+  "scripts": {
+    "build": "node scripts/prepare-site.mjs",
+    "prepare": "node scripts/prepare-site.mjs",
+    "test:path": "node tests/mandatory-path.mjs",
+    "test:killers": "node tests/killers-outside.mjs",
+    "photos": "node tests/photograph.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.63.0",
+    "three": "0.160.0"
+  }
+}
