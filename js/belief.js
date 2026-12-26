@@ -11,6 +11,7 @@ const ACTS = {
   'santella-ditch':                       [0, .05], 'santella-graves': [0, .05], 'voicemail': [0, .08], 'played-knife': [.03, .07], 'refused-knife': [0, -.03], 'marta-mouth': [.03, .04],
   'ditch-blood':                          [0, .06], 'drove': [-.03, -.06], 'let-them': [.02, .08], 'came-to-1': [0, .10], 'came-to-2': [0, .10], 'came-to-3': [0, .10],
   'watched-1':                            [0, .07], 'watched-2': [0, .07], 'watched-3': [0, .08], 'looked-down': [0, -.04],
+  'gun-killed':                           [.10, .10], 'gun-asked': [.02, .05], 'gun-given': [-.05, -.10], 'gun-refused': [-.04, -.05],
   'heater':                               [0, -.12], 'sergio-truth': [0, -.06], 'pills': [0, .06], 'ledger-read': [.10, .06], 'crossed-out': [.04, .04], 'earplugs-out': [0, .06]
 };
 // what he writes in the margin when something shifts: first line for a sceptic, then drawn, then taken

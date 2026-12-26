@@ -16,6 +16,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
 import { createAttention } from './attention.js';
+import { createGun } from './gun.js';
 import { PEOPLE, LIVED_MOMENTS, HOUSE_WORDS, JOBS, SUBCULTURE, CORRUPTION, SOCIAL, BIANCO, personFor } from './people.js';
 import { makePerson, updatePerson, personalize, leatherJacket, faceShadows, perfectoOpen, poseHand, settleArms } from './rig.js';
 import { seatInFist, reachArm, buildHand as anatomicalHand } from './anatomy.js';
@@ -87,7 +88,7 @@ const CHOICE_EFFECTS = {
 };
 const camDir2 = new THREE.Vector3();
 let society = null, notebook = null, outings = null, zoneEntry = null, nbUI = null, discman = null;
-let white = null, belief = null, emptying = null, vanishing = null, deaths = null, sixth = null, dread70 = null, dialogueNpc = null, padania = null, attention = null;   // v41: the rites of emptying and the third-person view
+let white = null, belief = null, emptying = null, vanishing = null, deaths = null, sixth = null, dread70 = null, dialogueNpc = null, padania = null, attention = null, gun = null;   // v41: the rites of emptying and the third-person view
 let bokeh = null, zoomPulse = 0, presence = 0;
 let stalker = null, stalkerZone = null, digEntry = null, digProgress = 0, digDone = false, candlesLit = 0;
 let narrationTimer = null, rightMouse = false;
@@ -704,7 +705,7 @@ function profileForNPC(name,variant){
  const n=(name||'').toLowerCase();
  if(['ines','anna','marta','vanda','ada','mirella','teresa','livia','woman by the canal','the widow'].some(v=>n.includes(v)))return 'woman';
  if(n.includes('father remo')||n.includes('don remo')||n.includes('the first')||n.includes('the first')||n.includes('dario')||n.includes('sergio')||n.includes('pino')||n.includes('franco')||n.includes('walter')||n.includes('gabri')||n.includes('elio'))return 'man';
- if(n.includes('ottavio'))return 'man';   // v59: forty-one, not old
+ if(n.includes('ottavio'))return 'man';
  if(n.includes('the coat'))return 'oldman';
  return variant===0?'woman':'oldman';
 }
@@ -2850,9 +2851,9 @@ function ledgerHtml() {
   const DID = { ines: 'set his place again', anna: 'filled his bowl', livia: 'hummed, 4 notes', ottavio: 'hand on the table, waiting', dario: 'did not look for him', walter: 'stood, sat, stood', franco: 'went to the board, came back', marta: 'drew the chair', sergio: 'looked at the door', pino: 'went out to the van', gabri: 'by the fridge, did not move' };
   let seed = 7; const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280), row = (a, b, c, st = '') => `<tr class="${st}"><td class="dk-handcell">${a}</td><td class="dk-handcell">${b}</td><td class="dk-handcell">${c}</td></tr>`;
   const rows = Object.keys(DID).map(k => { const gone = dead.has?.(k) || !mortality.here(k), aw = away[k], sec = Math.round(6 + rnd() * 60);
-    if (gone) return row(nm(k), aw === undefined ? 'emptied. I was not in the room' : aw >= 1 ? 'emptied. I looked at the floor' : 'emptied. I did not look away', aw === undefined ? '—' : aw + ' s', 'dk-struck');
+    if (gone) return row(nm(k), F.has('gun-killed-' + k) ? 'by hand' : aw === undefined ? 'emptied. I was not in the room' : aw >= 1 ? 'emptied. I looked at the floor' : 'emptied. I did not look away', aw === undefined ? '—' : aw + ' s', 'dk-struck');
     return row(nm(k), X.has(k) ? 'crossed out' : DID[k], k === 'dario' ? '0 s' : sec + ' s', X.has(k) ? 'dk-struck' : ''); }).join('');
-  const me = [F.has('doubt-left') ? ['said he left. said I heard a gate', '4 s'] : F.has('doubt-named') ? ['gave them a name. the first in my mouth', '2 s'] : ['said I did not know. I do not', '9 s'],
+  const me = [...(gun?.ledger() || []), F.has('doubt-left') ? ['said he left. said I heard a gate', '4 s'] : F.has('doubt-named') ? ['gave them a name. the first in my mouth', '2 s'] : ['said I did not know. I do not', '9 s'],
     F.has('drank-his-tea') && ['drank the tea at his place. too sweet', '20 s'], F.has('sat-his-chair') && ['sat in his chair', '11 s'], F.has('collar-read') && ['turned the collar over', '6 s'], F.has('kept-prints') && ['told them the footprints went to the road', '3 s'],
     emptying?.RITE?.hospital?.driven && ['drove. there is no hospital on this road', '03:17'], COMETO.n > 0 && [`stopped, and went on. ${COMETO.n === 1 ? 'once' : COMETO.n + ' times'}`, '—']].filter(Boolean).slice(0, 5);
   return `<div class="dk-type dk-head">5 · I · 2006 — LA TAVOLA, SENZA DI LUI</div>
@@ -3138,6 +3139,7 @@ function renderJournal() {
 let inspectCount = 0;   // v31: how much Tobia examines things (the house notices)
 function inspectTarget(item) {
   if (white?.intercept(item)) return;   // egt9: the needle is down
+  if (gun?.intercept(item)) return;     // egt9: he is holding it out to somebody
   if (emptying?.intercept?.(item)) return;   // v42: the earplugs — nobody hears him, and only the hatch opens
   if (beginInteraction(item) === 'advance') return;
   LAST_E = performance.now();
@@ -3500,7 +3502,7 @@ document.addEventListener('pointerlockerror', () => {
   if (playerInputEnabled()) showToast('MOUSE LOCK UNAVAILABLE — WASD WORKS, DRAG TO LOOK.');
 });
 
-window.addEventListener('mousedown', (e) => { if (e.button === 2 && playerInputEnabled()) rightMouse = true; });
+window.addEventListener('mousedown', (e) => { if (e.button === 2 && playerInputEnabled()) rightMouse = true; if (e.button === 0 && gun?.raised && controls.isLocked) gun.fire(); });
 window.addEventListener('mouseup', (e) => { if (e.button === 2) rightMouse = false; });
 window.addEventListener('contextmenu', (e) => { if (gameStarted) e.preventDefault(); });
 const movementCodes = new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight']);
@@ -3517,7 +3519,8 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyV' && !e.repeat && gameStarted && !gameEnded && emptying && !WARD.inside) emptying.setThird(!emptying.third);
   if (gameStarted && !gameEnded && society && !e.repeat && !dialogueOpen && !journalOpen && !settingsOpen && !bench && society.onKey(e.code)) { e.preventDefault(); return; }
   if ((e.code === 'Enter' || e.code === 'NumpadEnter') && !e.repeat && !dialogueOpen && !society?.S?.ui && performance.now() < LINES.until) { LINES.until = 0; clearTimeout(LINES.timer); pumpLines(); }
-  if (e.code === 'KeyF' && !e.repeat && playerInputEnabled()) toggleFlashlight();
+  if (gun && e.code === 'KeyR' && !e.repeat && playerInputEnabled() && gun.key(e.code)) { e.preventDefault(); return; }
+  if (e.code === 'KeyF' && !e.repeat && playerInputEnabled()) { if (gun?.out) gun.draw(false); toggleFlashlight(); }
   if (e.code === 'KeyQ' && !e.repeat && gameStarted && !gameEnded) { recallNotebook(); }
   if (e.code === 'KeyM' && !e.repeat) audio.toggle();
   if (e.code === 'KeyP' && !e.repeat) { settingsOpen ? closeSettings() : openSettings(); }
@@ -3919,7 +3922,7 @@ function updateLens(dt) {
 }
 function updateZoom(dt) {
   if (zoomPulse > 0) zoomPulse -= dt;
-  const target = !gameStarted ? 72 : (keys.has('KeyZ') || rightMouse) ? 36 : zoomPulse > 0 ? 50 : 72;
+  const target = !gameStarted ? 72 : (keys.has('KeyZ') || rightMouse) ? (gun?.out ? 58 : 36) : zoomPulse > 0 ? 50 : 72;
   if (Math.abs(camera.fov - target) > .05) { camera.fov += (target - camera.fov) * Math.min(1, dt * 6); camera.updateProjectionMatrix(); }
 }
 
@@ -4317,7 +4320,7 @@ function storyLineNow(text) {
   const m = speakerOf(text);
   if (!dialogueOpen) $('dialogue-options').innerHTML = '';
   $('speaker').textContent = m ? m[1].toUpperCase() : '';
-  $('subtitle').textContent = m ? text.slice(m[0].length) : text;
+  $('subtitle').textContent = m ? (gun ? gun.heard(text.slice(m[0].length)) : text.slice(m[0].length)) : text;   // egt9: after a shot he hears half of it
   $('subtitle-wrap').classList.add('visible');
   speakVoice(text, m ? m[1] : '');
 }
@@ -9052,7 +9055,11 @@ white = kernel.use('white', createWhite(ctx, { belief, chair: addWoodChair,
   facing: (at) => { for (const p of socialPeople()) p.npc.lookAt = new THREE.Vector3(at[0], 1.25, at[1]); }, clearTable: () => { for (const p of socialPeople()) p.npc.object.visible = false; },
   loop: roadAgain, houseEnding: () => society?.computeEnding(), card: endingCard }));
 attention = kernel.use('attention', createAttention(ctx, { bleeding: () => (blood.bleedT || 0) > 0, talkingTo: () => dialogueOpen ? dialogueNpc : null }));
-if (TEST_MODE) window.__epi = { crollo, attention: () => attention, white: () => white, belief: () => belief, sceneNow: () => storyScene, kernel, mortality, ctx, mended: CANVAS_MENDED, triggerDeath: (a, b) => triggerDeath(a, b), deaths: () => deaths, sixth: () => sixth, dread: () => dread70, tragedy, playDeath: (id) => { tragedy.armed = null; resolveTragedy(id, TRAGEDY[id].zone); }, batcher, pacer, engrave, INK, clearLines, vanishing: () => vanishing, padania: () => padania, roadAgain, primoNight: () => emptying?.primo, wieldT: (n, k) => wield(n, k), poseT: (n, a, b, k) => setAttackPose(n, a, b, k), bloodTick: (dt) => updateBlood(dt), discman: () => discman, notebook: () => notebook, nbUI: () => nbUI, outings: () => outings, currentStep: () => currentStep(), WARD, DARK, wardrobeIn: () => wardrobeIn(), wardrobeKey: () => wardrobeKey(), wardHidden: () => wardHidden(), toggleFlashlight: () => toggleFlashlight(), get torch() { return flashlightOn; }, emptying: () => emptying, mosh, MOSH, startGraveScene: () => startGraveScene(), keys: () => keys, deathFall, LOW_STRAIN, passNote, ES, LINES, attend, beginInteraction, ambient: (t) => ambientLine(t), bloodSplat, markConsequence, vanCut, tools, dig: () => ({ entry: digEntry, progress: digProgress, done: digDone, target: activeTarget?.id }), inspectTarget, grave, skullKiss, skullState, liftSkull, reburySkull, completeDig, endGraveScene, coverTexture, openDocument, closeDocument, docOpen: () => docOpen, renderer, scene3: scene, peril: PERIL, vio: () => society.violence(), reflexKey, talk: (n) => openDialogue(n), people: socialPeople, society: () => society, fastLines: (k) => { LINE_SPEED = k; }, tick: (sec, step = .1) => { for (let t = 0; t < sec; t += step) { elapsed += step; society.update(step); tragedyTick(step); if (gameEnded) break; } }, welcome, zones, storyFlags, collected, tragedy, TRAGEDY, tragedyBusy: () => ({ scene: !!storyScene, dlg: dialogueOpen, door: doorTransitioning, fate: !!cultFateActive, idle: society?.idle?.(), lines: linesPending(), input: playerInputEnabled(), q: LINES.queue.length, held: convoHeld() }), storyStage, resolveTragedy, tragedyTick, findTarget, walkNPC, stepWorld: (dt) => { elapsed += dt; society.update(dt); (attachRig.list || []).forEach(n => { if (!n.object.visible || !n.object.parent) return; n.rig._frame = -1; driveRig(n, elapsed * 1000, dt); }); }, journal, cultRoster, storyRef, enterZone, startStation, queueStation, camera, playerAnchor, SETTINGS, startDrive, startDarioEavesdrop, startChoirEgg, beginListening, collectClue, get scene() { return storyScene; }, set scene(v) { storyScene = v; }, skip: () => skipStoryScene(), startGame: () => startGame(), makeSmoker, SMOKE_POSE: () => SMOKE_POSE, setSmokePose: (o) => Object.assign(SMOKE_POSE, o), tension, audio, storyLineTest: (t) => storyLine(t), beginListening, att, blood, attendantHeard, placeStalker, tickPorch: (dt) => updatePorchPrimo(dt), jobState, openBench, startCrollo, startGraveScene, porch, look, house, makeNPC, THREE, openDialogue, setJournalTab, openJournal, people: () => cultRoster.map(n => ({ name: n.name, persona: !!n.persona, pivot: !!n.headPivot })) };
+gun = kernel.use('gun', createGun(ctx, { radioAt: [-9.35, -1.55], vanAt: [-5.4, 6, -Math.PI / 2], white: () => white, reflex: () => !!PERIL.reflex, rightMouse: () => rightMouse, torch: (on) => { flashlightOn = on; torchPower(on); $('torch-state').textContent = on ? 'ON' : 'OFF'; },
+  carrying: () => /carry|left|drive/.test(emptying?.RITE?.hospital?.phase || '') || !!emptying?.RITE?.game && !emptying.RITE.gameDone, silence: (sec) => emptying?.dropOut?.(sec), flash: (sec) => { fillFlash.intensity = 40; setTimeout(() => { fillFlash.intensity = flashlightOn ? .55 : 0; }, sec * 1000); },
+  // across what he is looking at, from one side of it to the other
+  fieldPath: (p) => { controls.getDirection(forward); const a = Math.atan2(forward.x, forward.z), at = (q, r) => [p.x + Math.sin(a + q) * r, p.z + Math.cos(a + q) * r]; return [...at(.62, 13), ...at(-.75, 17)]; } }));
+if (TEST_MODE) window.__epi = { crollo, gun: () => gun, attention: () => attention, white: () => white, belief: () => belief, sceneNow: () => storyScene, kernel, mortality, ctx, mended: CANVAS_MENDED, triggerDeath: (a, b) => triggerDeath(a, b), deaths: () => deaths, sixth: () => sixth, dread: () => dread70, tragedy, playDeath: (id) => { tragedy.armed = null; resolveTragedy(id, TRAGEDY[id].zone); }, batcher, pacer, engrave, INK, clearLines, vanishing: () => vanishing, padania: () => padania, roadAgain, primoNight: () => emptying?.primo, wieldT: (n, k) => wield(n, k), poseT: (n, a, b, k) => setAttackPose(n, a, b, k), bloodTick: (dt) => updateBlood(dt), discman: () => discman, notebook: () => notebook, nbUI: () => nbUI, outings: () => outings, currentStep: () => currentStep(), WARD, DARK, wardrobeIn: () => wardrobeIn(), wardrobeKey: () => wardrobeKey(), wardHidden: () => wardHidden(), toggleFlashlight: () => toggleFlashlight(), get torch() { return flashlightOn; }, emptying: () => emptying, mosh, MOSH, startGraveScene: () => startGraveScene(), keys: () => keys, deathFall, LOW_STRAIN, passNote, ES, LINES, attend, beginInteraction, ambient: (t) => ambientLine(t), bloodSplat, markConsequence, vanCut, tools, dig: () => ({ entry: digEntry, progress: digProgress, done: digDone, target: activeTarget?.id }), inspectTarget, grave, skullKiss, skullState, liftSkull, reburySkull, completeDig, endGraveScene, coverTexture, openDocument, closeDocument, docOpen: () => docOpen, renderer, scene3: scene, peril: PERIL, vio: () => society.violence(), reflexKey, talk: (n) => openDialogue(n), people: socialPeople, society: () => society, fastLines: (k) => { LINE_SPEED = k; }, tick: (sec, step = .1) => { for (let t = 0; t < sec; t += step) { elapsed += step; society.update(step); tragedyTick(step); if (gameEnded) break; } }, welcome, zones, storyFlags, collected, tragedy, TRAGEDY, tragedyBusy: () => ({ scene: !!storyScene, dlg: dialogueOpen, door: doorTransitioning, fate: !!cultFateActive, idle: society?.idle?.(), lines: linesPending(), input: playerInputEnabled(), q: LINES.queue.length, held: convoHeld() }), storyStage, resolveTragedy, tragedyTick, findTarget, walkNPC, stepWorld: (dt) => { elapsed += dt; society.update(dt); (attachRig.list || []).forEach(n => { if (!n.object.visible || !n.object.parent) return; n.rig._frame = -1; driveRig(n, elapsed * 1000, dt); }); }, journal, cultRoster, storyRef, enterZone, startStation, queueStation, camera, playerAnchor, SETTINGS, startDrive, startDarioEavesdrop, startChoirEgg, beginListening, collectClue, get scene() { return storyScene; }, set scene(v) { storyScene = v; }, skip: () => skipStoryScene(), startGame: () => startGame(), makeSmoker, SMOKE_POSE: () => SMOKE_POSE, setSmokePose: (o) => Object.assign(SMOKE_POSE, o), tension, audio, storyLineTest: (t) => storyLine(t), beginListening, att, blood, attendantHeard, placeStalker, tickPorch: (dt) => updatePorchPrimo(dt), jobState, openBench, startCrollo, startGraveScene, porch, look, house, makeNPC, THREE, openDialogue, setJournalTab, openJournal, people: () => cultRoster.map(n => ({ name: n.name, persona: !!n.persona, pivot: !!n.headPivot })) };
 
 updateProgress();
 requestAnimationFrame(loop);

@@ -53,9 +53,9 @@ One integrator writes `js/game.js`, `js/society.js` and `js/emptying.js`. Everyt
 |---|---|---|
 | **0. Foundation** | Owned input blocks, game-time scheduler, offers that always resolve, `mortality.js`, system registry, `coming-to` and `removal` tests | **done** |
 | **1. The change in Tobia** | `belief.js`, a host for the table, `white.js` (the cellar and the six endings), ledger as notebook, the whisper, the collar and the jacket | built and tested; review by engineer and playtester still to do |
-| **1b. Faces** | Who they look at, how they react, expression (the playtester's first complaint) | in a separate worktree |
+| **1b. Faces** | Who they look at, how they react, expression (the playtester's first complaint) | **done**: `attention.js`; expressions still barely read at table distance |
 | **2. The house as people** | Each member's private Bianco, `feuds.js`, his chair, the carton that cannot be put down | |
-| **3. The gun** | `gun.js`, aftermath by witness, the second round | after 0, 1 and 2 |
+| **3. The gun** | `gun.js`, aftermath by witness, the second round | built and tested (`npm run test:gun`): the radio, two rounds, light or gun, the basin, the one who asks, the man in the field, half his hearing. Review still to do. Brought forward before 2 because the author asked for it by name |
 | **4. Images and prose** | The label, the beam, the man on all fours; dates; "nobody" and "somebody" halved; dead code cut | |
 
 After every milestone the engineer and the playtester review it separately, then `test:path`, `test:killers`, `removal` and photographs. Nothing is called done that has not been seen working in the running game.
@@ -66,7 +66,7 @@ Scores for version 71: gameplay 4, design 5, horror 6, characters 5, places 8, u
 
 | Problem | State |
 |---|---|
-| Characters do not look or react | being built (1b) |
+| Characters do not look or react | they turn to whoever speaks, each in their own time (1b) |
 | The climax collapses after the earplugs | Earplugs shortened (13 s of looks, at most 40 s standing), nobody chatters during them; the 130 s of voice-over are gone |
 | No final choice; endings ignore the night; the dead are named as alive | Six endings, each a physical act; nobody dead is named as alive |
 | The dead and vanished keep acting | Fixed where found; `test:removal` guards it |
@@ -74,7 +74,7 @@ Scores for version 71: gameplay 4, design 5, horror 6, characters 5, places 8, u
 | Text cut at a colon | fixed |
 | Red screen over scenes | a scene is no longer seen through the nosebleed |
 | Table picture flat, white patch on Il Primo's face on the porch | open |
-| Violence without consequences | open, before the gun |
+| Violence without consequences | done for the pistol (each person differently, the place laid, the absence later, one who does not forgive); Walter's and the attackers' deaths still open |
 | The interface narrates the horror | the worst lines removed, the rest open |
 | Dates and ages that contradict each other | fixed (5 January 2006 everywhere; Franco, Dario, the Widow, the photograph) |
 

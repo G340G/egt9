@@ -421,3 +421,5 @@ body:has(.subtitle-wrap.visible) #urgent{bottom:auto;top:13%}
 
 /* egt9: the last page */
 .ending-epigraph{display:none}.whole .ending-epigraph{display:block}.ending-epigraph{font-family:var(--font-voice);font-style:italic;color:var(--paper-dim);font-size:15px;line-height:1.5;margin:0 0 20px}.ending-epigraph span{display:block;font-style:normal;font-size:9px;letter-spacing:.22em;margin-top:8px;opacity:.7}
+body.armed #center-mark{opacity:0!important}
+body.aiming #prompt{opacity:0!important}

@@ -23,8 +23,9 @@ The first load needs the internet: Three.js 0.160 comes from jsDelivr.
 - **The jacket** has other people's names in the collar, and he can put it on.
 - **The table** goes on without Il Primo: somebody calls it, and it can be him.
 - **The last line** is the player's. In the next game Il Primo whispers it.
+- **There is a pistol in the house.** Nothing tells you so.
 - Anybody can die at any moment and the night can still be finished.
 
 ## Tests
 
-`npm install`, then `npm run test:path`, `test:killers`, `test:coming-to`, `test:removal`, `test:endings`, `test:belief`.
+`npm install`, then `npm run test:path`, `test:killers`, `test:coming-to`, `test:removal`, `test:endings`, `test:belief`, `test:gun`.
