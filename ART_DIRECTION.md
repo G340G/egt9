@@ -116,3 +116,11 @@ Rule: when he is in the room, his flame is the only light. Everything you see of
 **The farmhouse** is a cascina, not a cabin: brick under failing plaster, brick courses, iron tie-plates, slatted shutters closed upstairs, a round breathing hole under the ridge, a tiled roof, a brick arch. One lamp over the arch does all the work, and the rest of the front is what that lamp leaves.
 
 **The night is blue-black.** Outside there is no brown any more, except under a lamp. The sodium lamps are the only warm thing on the plain, which is why it matters when they go out.
+
+## 10. Bone (egt9)
+The lamps in the Bassa are orange, and an orange picture is a comfortable one. As the night goes on the colour goes out of it (`bone` in the last pass; how much is decided in `js/nephew.js`): a little after the porch, half when Il Primo has gone, nearly all by the hospital, all of it whenever the nephew is there.
+- **Three things are left**: black as a shape and not as a shadow, the white of an old shirt, and one red, joined up, which is always wet.
+- **The foreground is in the way.** A fence, branches, a shoulder, his own fingers: a quarter of the picture or more, and out of focus.
+- **A long lens and nothing written.** 24 to 36 degrees; the interface goes away (`#hud.pic`); one thing moves, slowly.
+- **The round room** is boards of bone and boards of black all the way up, with holes at the level of the floor that are black and not lit, and light only from the top.
+

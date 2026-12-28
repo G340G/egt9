@@ -78,6 +78,17 @@ Il Primo's absence is the engine of Act II. It is not a cutscene: it changes who
 - **What Tobia finds can be told or kept.** When he has followed the footprints to where they stop, someone in the house asks where they go. The truth reassures the carers and enrages the faithful. A lie is safe until two people compare notes.
 - **Suspicion is a body, not a bar.** No meter is shown. Suspicion shows in who stops talking when Tobia comes in, who stands between him and the door, and who takes the knife off the board.
 
+## The nephew
+Everybody in the house speaks of him as one speaks of a shy relative, and each says he is somebody else's: ask Dario, ask Walter, ask Livia, and it comes back round to Tobia ("Yours, we thought"). He is never the same size twice. From every side what one sees is the back of his head, combed, with the parting going all the way down. When he is about, one keeps a hand on one's face. Nobody says why, and neither does this document: no note, line or ending accounts for him (`js/nephew.js`).
+
+- **Over the fence** (Act I, optional): a board fence in the field on the left, higher than a man, and behind it the back of a head as wide as a cart. It moves when it is not looked at, goes down like a lift, and leaves a comb. Later it is behind the church, and later behind the house, and it has grown.
+- **The watching** (Act II): on the road Tobia is seen from behind some branches, for six seconds, by somebody breathing.
+- **The bath** (Act II, optional): water running behind a door that was a wall. Somebody kneels and washes his hair; his knees are three metres away at the other end. She asks for a towel. Then the milk is red. The second time the tub is dry and dusty.
+- **The photograph**: all thirteen have a hand on one cheek, because he was cold and they took turns.
+- **The legs** (after the hospital): a calf on the road, somebody on his hands and one knee trying its legs, Walter measuring. With a hand on his face (hold E) Tobia is left alone. Without it he comes and compares. In the house, from the door to Tobia's chair: a hoof, a foot, a hoof, a foot.
+- **The hand** (the round room): the fourteenth opening has no glass. The arm goes in, something takes the hand. If he leaves it there he is given the needle. If he takes it back twice, a matchbox is pushed out over the lip.
+- **Good evening** (before the hatch, if he has been in the washroom): all of them hold a cheek, and in Il Primo's chair he turns round. If he ever saw Tobia's face, he has it, a finger too low. If he never did, there is no front.
+
 ## The lit window
 
 Over the works a window is lit all night. It is too high. Three crates lie about the yard; they can be lifted, set down and stacked, and from the second one he can see in and climb in. The room is his own size: a pressed shirt, a portrait of an ape in a collar painted in blue, and a steel door. Somebody behind it asks who is knocking. What to answer is told, in pieces, by the widow and by Don Remo. Behind the door is a round steel chamber with fourteen holes at the height of the floor. There he finds the needle: without it the record in the cellar cannot be played, and the story does not end.
@@ -121,7 +132,9 @@ The land outside is composed like a church. The road is the nave.
 
 - **Frontal and spare.** Every scene is framed like a photograph: symmetrical, one subject, a single light source that is never quite enough. The camera does not wobble. Fear is in what stands at the edge of the frame.
 - **Nothing is explained by a narrator.** The truth comes out in objects, in what people do with their hands, and in what is in the ledger.
-- **No fantasy imagery.** There are no fire rites, no rooms of light and no supernatural vision. Whatever seems impossible has a material explanation in the house (a drug, a tape, a voice on a disc), and the game never says which.
+- **No fantasy imagery.** There are no fire rites, no rooms of light and no supernatural vision. Whatever seems impossible has a material explanation in the house (a drug, a tape, a voice on a disc), and the game never says which. **Except one thing**, the nephew, and the house treats it as ordinary.
+- **The impossible is domestic.** It is washed, dressed and fed. Somebody asks for a towel.
+- **Nobody minds.** The horror is a body that is wrong while the others carry on with what they were doing. One wrong thing to a scene, something of it left behind ten minutes later, and always two ways of understanding it.
 - **The drug is a consequence, not a spectacle.** SATRAGNOSIUM shows only in how the picture drags and in what people agree to.
 - **The body keeps what happens to it.** Blood stays on the cloth and on Tobia's shirt. A cut hand shakes for the rest of the night.
 

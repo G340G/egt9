@@ -15,6 +15,7 @@
     "test:gun": "node tests/gun.mjs",
     "test:confide": "node tests/confide.mjs",
     "test:carton": "node tests/carton.mjs",
+    "test:nephew": "node tests/nephew.mjs",
     "photos": "node tests/photograph.mjs"
   },
   "devDependencies": {

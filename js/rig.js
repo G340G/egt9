@@ -572,6 +572,7 @@ export function updatePerson(P, dt, t, camPos) {
   if (P.att) { if (!P.att.on) P.att.turn *= 1 - Math.min(1, dt * 4); P.att.put = P.att.turn * (ov ? 1 - ov.w : 1); P.spine.rotation.y += P.att.put; }   // egt9: the shoulders go a little way with the head
   P.idleShape = P.idleShape || [null, null]; P.idleShape[0] = P.idleShape[1] = null;
   if (P.idle) P.idle(P, t, dt);
+  if (P.over) P.over(P, dt);   // nephew.js: a hand on a cheek, over whatever the habit was
   P.spine.rotation.x = spineX + (P.stoopIn || 0); P.chest.rotation.x = chestX + br * 0.012; P.chestMesh.scale.y = 1 + br * 0.015;
   // head: look at a point (usually the camera) within limits
   const at = P.att && P.att.on ? P.att : null; if (P.att && !at) P.att.live = false;
@@ -604,6 +605,7 @@ export function updatePerson(P, dt, t, camPos) {
   // one hand shape per hand per frame: the held object, else the speech gesture, else the habit
   if (P.arms[0].H) applyHands(P, [0, 1].map(i => i === P.holdArm ? { shape: P.holdShape || 'ring', w: 1 } : (gt && gt[i]) || P.idleShape[i]), dt);
   enforceROM(P);
+  if (P.lap && P.root.visible) P.lap(dt);
   // v59: the cloth, after the legs have moved (only near the camera, and only if this body is drawn)
   if (P.cloths?.length && P.root.visible && P.root.parent) {
     let near = true; if (camPos) { P.root.getWorldPosition(_cw); near = _cw.distanceToSquared(camPos) < 32 * 32; }
@@ -611,6 +613,25 @@ export function updatePerson(P, dt, t, camPos) {
   }
 }
 const _cw = new THREE.Vector3();
+// egt9: the butcher's half-apron. Not simulated any more: a stiff waxed cloth that is worked out, every frame, from the two
+// thighs it lies on. It starts at the waist, goes down the front, takes the angle of whichever leg is under it, is kept
+// a finger off that leg, and ends above the knee. It cannot be behind a leg, and it cannot fly
+function lapSheet(P, mesh, W, k) {
+  const g = mesh.geometry, p = g.attributes.position, nc = 23, nr = 15, L = .5 * k, top = .085 * k, F = [0, 0]; let at = 0;
+  return (dt) => {
+    const q = Math.min(1, dt * 14); for (let i = 0; i < 2; i++) { const f = Math.max(-.04, -P.legs[i].th.rotation.x); F[i] += (f - F[i]) * q; } at += dt;
+    for (let c = 0; c < nc; c++) {
+      const u = c / (nc - 1) * 2 - 1, a = u * 1.2, x0 = Math.sin(a) * .178 * W, s0 = Math.min(1, Math.max(0, x0 / (.13 * W) + .5)), w = s0 * s0 * (3 - 2 * s0), f = F[0] + (F[1] - F[0]) * w, edge = Math.cos(a), fold = Math.sin(u * 13) * .004;
+      const dy = -Math.cos(f), dz = Math.sin(f), ny = Math.sin(f), nz = Math.cos(f), leg = (w > .5 ? 1 : -1) * .09 * W, off = Math.abs(x0 - leg) / (.115 * W), rad = .108 * W * Math.sqrt(Math.max(.05, 1 - Math.min(.95, off * off))) + .016;
+      let y = top, z = .034 * W + edge * .125 * W; const ds = L / (nr - 1);
+      for (let r = 0; r < nr; r++) {
+        if (r) { const m = Math.min(1, Math.max(0, (r * ds - .03) / .11)), e = Math.max(0, r / (nr - 1) - .45) / .55, h = f * m * m * (3 - 2 * m) * (1 - .7 * e); y -= Math.cos(h) * ds; z += Math.sin(h) * ds; const t = y * dy + z * dz, d = y * ny + z * nz; if (t > -.02 && d < rad) { const n = (rad - d) * Math.min(1, (t + .02) / .05); y += ny * n; z += nz * n; } }
+        p.setXYZ(r * nc + c, x0 * (1 + r / nr * .1), y + fold * ny * r / nr, z + fold * nz * r / nr);
+      }
+    }
+    p.needsUpdate = true; g.computeVertexNormals();
+  };
+}
 
 // v28.1: arms that move like arms. Everything that writes an arm this frame (rig pose, speech
 // gesture, habit, smoking, table clearance) produces a raw pose; settleArms then moves the visible
@@ -721,7 +742,7 @@ export function personalize(P, X, tex = {}) {
   if (e.has('rosary')) { const bead = M(0x1d1714, 0.5); for (let i = 0; i < 9; i++) { const bx0 = Math.sin(i / 8 * Math.PI) * -0.04 + 0.02, by = 0.3 * k - i * 0.02; add(new THREE.Mesh(new THREE.SphereGeometry(0.005, 5, 4), bead), P.chest, bx0, by, frontZ(by, bx0)); } }
   if (e.has('keys') && !s.keys) { const kc = new THREE.Group(); for (let i = 0; i < 3; i++) { const key = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.05, 0.004), M(0x9a8a60, 0.3, { metalness: 0.8 })); key.position.set((i - 1) * 0.014, -0.17, 0); key.rotation.z = (i - 1) * 0.3; kc.add(key); } kc.position.set(0.16 * W, -0.02, 0.06); P.hips.add(kc); }
   if ((e.has('apron-half') || e.has('apron-long')) && P.belt) P.belt.visible = false;
-  if (e.has('apron-half')) { const am = tex.fabric ? new THREE.MeshStandardMaterial({ map: tex.fabric('apron', 0xd6d0c2), roughness: 1, side: THREE.DoubleSide }) : M(0xd6d0c2, 1, { side: THREE.DoubleSide }); const ap = new THREE.Mesh(new THREE.CylinderGeometry(0.179 * W, 0.205 * W, 0.56 * k, 24, 1, true, -1.3, 2.6), am); ap.scale.z = 0.9; ap.position.y = -0.2 * k; ap.castShadow = true; P.hips.add(ap); P.clothify?.(ap, { rows: 10, stiff: .1, thigh: .104, shin: .076, drag: .22, front: true }); P.butcherApron = ap; const ts = trunkSection(s, W, k, 0.08 * k, 1.06), tie = new THREE.Mesh(new THREE.TorusGeometry(1, 0.006, 4, 32), M(0xcfc8b8, 1)); tie.rotation.x = Math.PI / 2; tie.scale.set(0.163 * W, 0.137 * W, 1); tie.position.z = 0.012 * W; tie.position.y = 0.08 * k; P.hips.add(tie); }
+  if (e.has('apron-half')) { const am = tex.fabric ? new THREE.MeshStandardMaterial({ map: tex.fabric('apron', 0xd6d0c2), roughness: 1, side: THREE.DoubleSide }) : M(0xd6d0c2, 1, { side: THREE.DoubleSide }); const ap = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 22, 14), am); ap.castShadow = ap.receiveShadow = true; ap.frustumCulled = false; P.hips.add(ap); P.lap = lapSheet(P, ap, W, k); P.butcherApron = ap; const ts = trunkSection(s, W, k, 0.08 * k, 1.06), tie = new THREE.Mesh(new THREE.TorusGeometry(1, 0.006, 4, 32), M(0xcfc8b8, 1)); tie.rotation.x = Math.PI / 2; tie.scale.set(0.163 * W, 0.137 * W, 1); tie.position.z = 0.012 * W; tie.position.y = 0.08 * k; P.hips.add(tie); }
   if (e.has('apron-long')) { const ap = new THREE.Mesh(new THREE.CylinderGeometry(0.176 * W, 0.225 * W, 0.66 * k, 24, 1, true, -1.25, 2.5), tex.fabric ? new THREE.MeshStandardMaterial({ map: tex.fabric('apron', 0x6a5f52), roughness: 1, side: THREE.DoubleSide }) : M(0x6a5f52, 0.98, { side: THREE.DoubleSide })); ap.scale.z = 0.95; ap.position.y = -0.22 * k; P.hips.add(ap); P.clothify?.(ap, { rows: 9, stiff: .1, thigh: .098, shin: .072, drag: .2, front: true }); }
   if (e.has('reflective')) { const rf = M(0xbdbcb0, 0.35, { metalness: 0.3, emissive: 0x1c1c18 });
     if (P.dress) for (const y of [.1, -.02]) { const g = P.chestMesh.geometry.attributes.position, g2 = P.belly.geometry.attributes.position, pts = [], yc = (y + .27); for (let i = 0; i < 40; i++) { const th = .42 * (yc > .3 ? 1 : .05) + (6.283 - .84 * (yc > .3 ? 1 : .05)) * i / 39; let r = 0; for (const q of [g, g2]) for (let j = 0; j < q.count; j++) if (Math.abs(q.getY(j) - yc) < .022) { const x = q.getX(j), z = q.getZ(j); let d = Math.atan2(x, z) - th; d = Math.abs(Math.atan2(Math.sin(d), Math.cos(d))); if (d < .16) r = Math.max(r, Math.hypot(x, z)); } if (r) pts.push(new THREE.Vector3(Math.sin(th) * (r + .001) * W, y * k, Math.cos(th) * (r + .001) * W)); }

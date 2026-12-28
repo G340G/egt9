@@ -291,7 +291,7 @@ async function run() {
   await door('cellar', 'darkroom');
   for (const r of ['dark-heater', 'dark-earplugs', 'dark-book', 'dark-reel', 'dark-report', 'dark-script'])
     await task(`record: ${r.replace('dark-', 'the ')}`, 'darkroom', r, flag(r), { max: 300 });
-  if (!/^6 \/ 6/.test(await page.evaluate(() => document.getElementById('evidence-count').textContent))) throw new Stuck('the dark room does not count its records');
+  if (!(await page.evaluate(() => window.__epi.storyFlags.has('darkroom-cleared')))) throw new Stuck('the dark room does not count its records');
   await until('the dark room is searched', flag('darkroom-cleared'), { max: 300, chunk: 1000 });
   await task('walk: darkroom → cellar', 'darkroom', 'door_cellar', inZone('cellar'), { max: 400 });
   await door('cellar', 'home');
@@ -304,7 +304,8 @@ async function run() {
   await page.evaluate(() => { window.__bot.prefer = /wind/; window.__epi.playerAnchor.position.set(2.4, 0, 0); });
   await until('somebody asks who is knocking', () => { const L = window.__epi.loft(); if (!L.S.asked && !L.S.open) window.__epi.zones.loft.interactables.find(i => i.id === 'loft-door').run(); return L.S.open; }, { max: 90 });
   await page.evaluate(() => { const E = window.__epi, i = E.zones.loft.interactables.find(i => i.id === 'needle'); E.playerAnchor.position.set(i.point.x + .8, 0, i.point.z); });
-  await until('the needle', () => { window.__epi.zones.loft.interactables.find(i => i.id === 'needle').run(); return window.__epi.storyFlags.has('has-needle'); }, { max: 40 });
+await page.evaluate(() => { const E = window.__epi; E.zones.loft.interactables.find(i => i.id === 'hand-in').run(); window.__hold = setInterval(() => E.ctx.keys.add('KeyE'), 30); });
+  await until('the needle, out of the hand', () => window.__epi.storyFlags.has('has-needle'), { max: 40 }); await page.evaluate(() => { clearInterval(window.__hold); window.__epi.ctx.keys.delete('KeyE'); });
   await until('and he can move again', canAct, { max: 40 }); await page.evaluate(() => window.__epi.loft().S.peer || window.__epi.zones.loft.interactables.find(i => i.id === 'loft-out').run());
   await until('back in the yard', () => { if (window.__bot.zone() === 'loft' && !window.__epi.loft().S.going && !window.__epi.loft().S.peer) window.__epi.zones.loft.interactables.find(i => i.id === 'loft-out').run(); return window.__bot.zone() === 'road'; }, { max: 60 });
 

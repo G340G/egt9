@@ -312,6 +312,9 @@ export function createEmptying(G) {
 
   // render-time only: the eye (the game's camera) stays where it is for every system; only the
   // picture is taken from somewhere else, and everything is put back after the frame
+  // a lamp of his that must not be in the picture is turned down, not taken away: one lamp fewer and everything in the room
+  // has to be built again before the first frame of the shot (lamps.js)
+  const dim = (sv, c) => { (sv.dim ||= []).push([c, c.intensity]); c.intensity = 0; };
   function renderPre() {
     const mode = TP.mode, Pb = body();
     TP.saved = null;
@@ -319,7 +322,7 @@ export function createEmptying(G) {
       const S = TP.dbgShot || TP.shot, sv = TP.saved = { pos: cam.position.clone(), q: cam.quaternion.clone(), fov: cam.fov, kids: [] }, L = G.camKids();
       worldShot(S.pos, S.look, S.fov, S.roll || 0); cam.updateMatrixWorld(true);
       Pb.root.visible = !S.hide; Pb.head.visible = !S.hide; if (TORCH.mesh) TORCH.mesh.visible = !!TP.dbgShot && !S.hide && TORCH.k > .3;   // (a test shot keeps it, to look at the grip)
-      for (const c of cam.children) { sv.kids.push([c, c.position.clone(), c.visible]); if (c === L.torch || c === L.torch?.target || L.hide.includes(c)) c.visible = false; else if (c === L.fill) { sv.fillI = c.intensity; c.intensity *= .3; } }
+      for (const c of cam.children) { sv.kids.push([c, c.position.clone(), c.visible]); if (c === L.torch) dim(sv, c); else if (L.hide.includes(c)) c.visible = false; else if (c === L.fill) { sv.fillI = c.intensity; c.intensity *= .3; } }
       return;
     }
     if (mode === 'fp') {
@@ -329,7 +332,7 @@ export function createEmptying(G) {
       if (Hd?.phase === 'drive') {   // his own body at the wheel: from his eyes, no head; in the held shots, all of him
         Pb.root.visible = true; Pb.head.visible = !!Hd.shot;
         const L = G.camKids(); TP.saved = { fovOnly: cam.fov, kids: cam.children.map(c => [c, c.visible]) };
-        for (const c of cam.children) if (c !== L.fill && (Hd.shot || L.hide.includes(c) || c === L.torch || c === L.torch?.target)) c.visible = false;   // no torch in the car: the dashboard lights his hands
+        for (const c of cam.children) if (c !== L.fill && (Hd.shot || L.hide.includes(c) || c === L.torch)) { if (c.isLight) dim(TP.saved, c); else c.visible = false; }   // no torch in the car: the dashboard lights his hands
         if (Hd.shot) { cam.fov = Hd.shot.kind === 'hands' ? 44 : 30; cam.updateProjectionMatrix(); }
         return;
       }
@@ -358,7 +361,7 @@ export function createEmptying(G) {
     for (const c of cam.children) {
       sv.kids.push([c, c.position.clone(), c.visible]);
       if (L.hide.includes(c)) { c.visible = false; continue; }
-      if (TP.key === 'gamegameplay' && (c === L.torch || c === L.fill || c.isLight)) { c.visible = false; continue; }   // v50: no torch or lens fill a hand's length from the fingers
+      if (TP.key === 'gamegameplay' && (c === L.torch || c === L.fill || c.isLight)) { dim(sv, c); continue; }   // v50: no torch or lens fill a hand's length from the fingers
       if (c === L.torch) { sv.torchI = c.intensity; c.intensity *= TORCH.lit; c.position.copy(cam.worldToLocal(TORCH.mesh?.visible ? TORCH.lens.getWorldPosition(V()) : hand.clone().addScaledVector(fwd, .1))); continue; }   // v52: the beam comes out of the torch in his hand, or not at all
       if (c === L.fill && !TORCH.lit) { sv.fillI = c.intensity; c.intensity *= .45; continue; }
       if (c === L.torch.target) { c.position.copy(cam.worldToLocal(TORCH.mesh?.visible && TORCH.dir ? TORCH.lens.getWorldPosition(V()).addScaledVector(TORCH.dir, 10) : E.clone().addScaledVector(F, 8))); continue; }   // v53: the light goes where the torch points
@@ -400,6 +403,7 @@ export function createEmptying(G) {
   function renderPost() {
     const sv = TP.saved; if (!sv) return; TP.saved = null;
     if (sv.tremor) { cam.rotation.x = sv.rx; cam.rotation.z = sv.rz; return; }
+    if (sv.dim) for (const [c, i] of sv.dim) c.intensity = i;
     if (sv.fovOnly !== undefined) { cam.fov = sv.fovOnly; cam.updateProjectionMatrix(); for (const [c, v] of sv.kids || []) c.visible = v; return; }
     cam.position.copy(sv.pos); cam.quaternion.copy(sv.q);
     if (cam.fov !== sv.fov) { cam.fov = sv.fov; cam.updateProjectionMatrix(); }
@@ -1733,7 +1737,11 @@ export function createEmptying(G) {
         G.attend?.(() => earOf(n), { dur: 2.4, strength: 1, fov: 18, pri: 3, force: true, tag: 'plug' });
         G.audio()?.mechanicalNoise(.08, 3200, 3, .015, 0);
       }
-      if (Pl.shot >= Pl.order.length && Pl.t > Pl.next) standUp(Pl);
+      if (Pl.shot >= Pl.order.length && Pl.t > Pl.next && !soc()?.S?.ui) {
+        // the head of the table is taken (nephew.js). When he has said good evening, they get up
+        if (!Pl.eve) { Pl.eve = true; TP.witness = null; if (G.evening?.(() => { if (RITE.plugs === Pl && Pl.phase === 'evening') standUp(Pl); })) { Pl.phase = 'evening'; return; } }
+        standUp(Pl);
+      }
       return;
     }
     if (Pl.phase === 'stand') {

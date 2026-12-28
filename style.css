@@ -423,3 +423,7 @@ body:has(.subtitle-wrap.visible) #urgent{bottom:auto;top:13%}
 .ending-epigraph{display:none}.whole .ending-epigraph{display:block}.ending-epigraph{font-family:var(--font-voice);font-style:italic;color:var(--paper-dim);font-size:15px;line-height:1.5;margin:0 0 20px}.ending-epigraph span{display:block;font-style:normal;font-size:9px;letter-spacing:.22em;margin-top:8px;opacity:.7}
 body.armed #center-mark{opacity:0!important}
 body.aiming #prompt{opacity:0!important}
+
+/* egt9: when there is something to look at, nothing is written over it (js/nephew.js) */
+#hud.pic .topbar,#hud.pic .objective,#hud.pic .bottom-left,#hud.pic .bottom-right,#hud.pic .center-mark{opacity:0;pointer-events:none;transition:opacity .5s}
+#hud.pic .subtitle-wrap{background:none;border:0;text-align:center;text-shadow:0 0 6px #000,0 1px 2px #000}
