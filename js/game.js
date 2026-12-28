@@ -1720,9 +1720,6 @@ function buildHome() {
   addClueMesh(z.group,new THREE.Vector3(1.2,0,6.1),'The carved beam','A beam Marta took down to finish. A dog, a summer table, a room with no doors. Several hands, but every carving ends with the same shallow final line.','beam','wood');
   const exit = addDoor(z.group,0,8.95,'the road','road',[0,0,-3.4]);exit.prompt='[ E ] RETURN TO THE ROAD';
   const hatch = addDoor(z.group,8.7,-6.2,'the cellar','cellar',[0,0,4.5],true,{rotationY:Math.PI/2,style:'hatch'});hatch.prompt='[ E ] DESCEND — THE CELLAR';
-  const hatchCover = new THREE.Group(); hatchCover.name = 'CELLAR_HATCH_COVER'; z.group.add(hatchCover); z.hatchCover = hatchCover;
-  addBox(hatchCover, 8.6, .46, -5.0, 1.4, .9, 1.1, M.darkWall);
-  addBox(hatchCover, 7.5, .33, -5.7, .8, .65, .7, M.rust);
   z.mist = addFog(z.group, 18, 23, 0xaeb0a9, 27);
   z.solids.push({ minX: -10, maxX: -9.7, minZ: -9, maxZ: 9 }, { minX: 9.7, maxX: 10, minZ: -9, maxZ: 9 }, { minX: -9, maxX: -4, minZ: 8.7, maxZ: 9 }, { minX: 4, maxX: 9, minZ: 8.7, maxZ: 9 }, { minX: -9, maxX: 9, minZ: -9, maxZ: -8.7 });
   z.solids.push({ minX: -3.5, maxX: -3.0, minZ: -5, maxZ: 2 });
@@ -1833,7 +1830,7 @@ function buildChurch() {
   // Candles and red sanctuary light.
   addLight(z.group, 0xffa35b, 2.2, 6, 0, 2.55, -11.3);
   addLight(z.group, 0x9d3026, 1.7, 12, 0, 4.1, -14.2);
-  const remo=makeNPC(z.group,1.5,-8.2,'Don Remo',0xddd7c9,1);
+  const remo=makeNPC(z.group,1.35,-9.95,'Don Remo',0xddd7c9,1);
   storyRef.remo=remo;remo.dialogue={line:'Defrocked, they say. I still celebrate — every word of the liturgy, perfectly. I speak to someone who no longer answers, and I am waiting to be answered by silence.',choices:['If God is dead, why keep the collar?','Did the choir know about the heater?'],replies:['A vocation can outlive the thing it serves. The collar is a habit, the bell is a task, and the altar still needs a hand.','I remember the heater. I remember a window latch. The report says the cause was undetermined. I have never corrected it.']};
   const bellRig=buildChurchBell(z.group,-6.8,2.0,-5.8);storyRef.churchBell=bellRig;
   // v60: the bell rope is no longer a scene.
@@ -2644,7 +2641,6 @@ function updateProgress() {
   }
   // v60: the hatch opens on the seven things found before the ledger
   const shut = n < clueCount - 1;
-  if (zones.home?.hatchCover) zones.home.hatchCover.visible = shut;
   if (cellarDoor) {
     cellarDoor.locked = shut;
     cellarDoor.prompt = shut ? `[ E ] LOCKED — ${clueCount - 1 - n} THINGS STILL TO FIND` : '[ E ] DESCEND — THE CELLAR';
@@ -2894,7 +2890,6 @@ function nbSpringTrap(k, zn, at) {
 // v62: how far his hand has gone. Nerves, blood, the night wearing on, and what he has seen; the drums bring it back.
 function nbHand() {
   let h = fear * .6 + nbBleed() * .35 + Math.min(.18, elapsed / 3600 * .12);
-  if (storyFlags.has('finger-game') || journal.some(j => j.id === 'finger-game')) h += .08;
   if (journal.some(j => j.id === 'ditch-who')) h += .14;
   if (storyFlags.has('ditch-blood')) h += .16;
   if (storyFlags.has('darkroom-cleared')) h += .06;
@@ -3610,8 +3605,7 @@ function buildMissionSteps(){
     // Act I — the fourteenth place: what the house is
     ...clueStep('list','home','talked-ines','SPEAK WITH INES, BY THE DINING TABLE.','TAKE THE SEATING LIST FROM THE TABLE.').map(o=>({...o,phase:1})),
     ...clueStep('fork','home','talked-ottavio','SPEAK WITH OTTAVIO, AT THE HARPSICHORD.','TAKE THE TUNING FORK FROM THE SIDE TABLE.').map(o=>({...o,phase:1})),
-    ...clueStep('beam','home',null,'','LOOK AT THE CARVED BEAM ON THE FLOOR BY THE TABLE.').map(o=>({...o,phase:1})),
-    {phase:2,id:'house-game',zone:'home',done:()=>!!R.gameDone,text:'SIT AT THE TABLE AND WAIT. DARIO HAS BROUGHT A TAPE RECORDER.'},
+    {phase:2,id:'house-game',zone:'home',done:()=>!!R.gameDone,text:'SIT WITH THEM AT THE TABLE. SOMETHING IS GOING ROUND.'},
     {phase:3,id:'empty-chair',zone:'home',done:()=>has('doubt-answered'),text:has('primo-gone')?'GO BACK TO THE TABLE. THEY ARE LOOKING AT HIS CHAIR.':'SIT AT THE TABLE. IL PRIMO IS STANDING UP.'},
     {phase:3,id:'porch',zone:'road',done:()=>has('primo-gone')&&has('porch-watch')&&has('prints-end'),text:'HE WENT OUT FOR A SMOKE. LOOK AT THE PORCH: '+(has('porch-watch')?'':'THE TABLE, ')+'THE STEP, THE WET FOOTPRINTS. FOLLOW THEM TO WHERE THEY STOP.'},
     // Act II — the house without him: where did he go?
@@ -4503,7 +4497,7 @@ function updateAtmosphere() {
 // v5: Il Primo's tiers and monologues, claustrophobic escalation, the cellar hunt
 // (the record is far away, and he laughs as he moves), cinematic bars, hidden details.
 // =============================================================================
-let escTier = 0;
+let escTier = 0, monologueDue = false; const sceneSeen = { on: false, t: 0 };
 const PRIMO_TIER_LINES = {
   // He never commands. He asks questions he already knows the answer to, and misquotes.
   1: ['Il Primo: Have you counted the chairs? What did you get?', 'Il Primo: You listen like a man who gets paid for it.'],
@@ -4529,10 +4523,11 @@ function startMonologue(lines, dur = 16) {
 // Escalation: each completed mission brings a monologue, thicker fog, a tighter vignette and more grain.
 function updateEscalation(dt) {
   const tier = difficultyTier();
-  if (tier !== escTier) {
-    escTier = tier;
-    if (PRIMO_TIER_LINES[tier] && !storyFlags.has('primo-gone')) startMonologue(PRIMO_TIER_LINES[tier], 15);
-  }
+  // egt9: whatever has just taken the picture is followed by quiet (society.calm), whoever staged it
+  if (storyScene) { sceneSeen.on = true; sceneSeen.t += dt; } else if (sceneSeen.on) { society?.sceneOver(sceneSeen.t); sceneSeen.on = false; sceneSeen.t = 0; }
+  if (tier !== escTier) { escTier = tier; monologueDue = !!PRIMO_TIER_LINES[tier] && !storyFlags.has('primo-gone'); }
+  // he says it across a quiet room, or not at all
+  if (monologueDue) { if (storyFlags.has('primo-gone') || carton?.S.on || carton?.S.done) monologueDue = false; else if (currentZone === 'home' && playerInputEnabled() && !dialogueOpen && !linesPending() && !society?.S?.ui && society?.calm(50)) { monologueDue = false; startMonologue(PRIMO_TIER_LINES[tier].slice(0, 1), 7); } }
   const z = zones[currentZone];
   if (scene.fog && z && z.fog && scene.fog === z.fog && !storyScene) scene.fog.density = z.density * (1 + tier * .11);
   const vig = document.getElementById('vignette');
@@ -5417,7 +5412,7 @@ function tickStationQueue(dt = 1 / 60) {
 // only hears it; anywhere else he misses it entirely and finds the aftermath later.
 // =============================================================================
 const tragedy = { witnessed: 0, owed: 0, owedAt: -9, lastStage: 0, lastAt: -999, armed: null, ripeSince: {}, transit: null, pending: [], avoided: 0, spoke: 0, deadSeen: 0, log: [] };
-const STAGE_FLAGS = ['primo-first-contact', 'talked-ines', 'talked-ottavio', 'talked-pino', 'heard-dario-plan', 'talked-remo', 'altar-lit', 'station-dario', 'dario-bell-death', 'church-collapsed', 'darkroom-entered', 'darkroom-cleared', 'escaped-forest', 'first-tea', 'carcasses-decided', 'cemetery-shot'];
+const STAGE_FLAGS = ['primo-first-contact', 'talked-ines', 'talked-ottavio', 'talked-pino', 'heard-dario-plan', 'talked-remo', 'altar-lit', 'dario-bell-death', 'church-collapsed', 'darkroom-entered', 'darkroom-cleared', 'escaped-forest', 'first-tea', 'carcasses-decided', 'cemetery-shot'];
 function storyStage() {
   const m = society?.meta?.() || { gathers: 0, plots: 0 };
   return STAGE_FLAGS.reduce((a, f) => a + (storyFlags.has(f) ? 1 : 0), 0) + Math.min(4, m.gathers) + Math.min(3, m.plots);
@@ -5425,12 +5420,12 @@ function storyStage() {
 function deadCount() { return cultRoster.filter(n => n.fate === 'dead').length; }
 function aliveP(name) { const n = cultist(name); return !!n && n.fate === 'present'; }
 const TRAGEDY = {
-  franco: { cast: [], victim: 'Franco', killer: null, zone: 'church', near: ['road'],
-    ripe: (st, d, m) => m.gathers >= 1 && !!storyRef.remo?.object && !storyFlags.has('station-remo') && (storyFlags.has('talked-remo') ? st >= 4 : st >= 6),
-    sign: ['Ines', 'Franco folds the white tablecloth the way altar linen is folded, in three, and puts it under his arm. Ines watches him do it and does not help.'],
-    heard: ['(Across the fog, from the church: an organ, very slow. One voice in Latin, word perfect.)', 'Tobia: I stay where I am. I tell myself it is a rehearsal.'],
-    after: ['church', -.2, 1.2, -11.1, 'The altar cloth', 'They have covered him with the good cloth. It has been ironed. It is coming through in one place, and somebody has put a folded napkin under it so as not to mark the stone.'],
-    missed: 'Not witnessed. The white cloth went to the church with Franco. Neither came back. His chair is pushed in.' },
+  dario: { cast: [], victim: 'Dario', killer: 'franco', zone: 'church', near: ['road'],
+    ripe: (st, d, m) => storyFlags.has('primo-gone') && !!storyRef.remo?.object && !storyFlags.has('station-remo') && (storyFlags.has('talked-remo') ? st >= 4 : st >= 6),
+    sign: ['Franco', 'Franco cuts Dario’s bread for him, very small. Dario says thank you, each time.'],
+    heard: ['(Across the fog, from the church: an organ, very slow. A voice asks where it should stand.)', 'Tobia: I stay where I am. I tell myself it is a rehearsal.'],
+    after: ['church', -.2, 1.2, -11.1, 'The altar cloth', 'They have covered him with the good cloth. It has been ironed. It is coming through in one place, and somebody has put a folded napkin under it so as not to mark the stone. His rosary is beside him, folded.'],
+    missed: 'Not witnessed. Dario went across to the church with the ironed cloth over his arm. Franco came back with it washed. His bread is still on the plate, cut very small.' },
   anna: { cast: ['Ines'], victim: 'Anna', killer: 'ines', zone: 'cellar', near: ['home'],
     ripe: (st, d, m) => d >= 1 && m.gathers >= 2 && aliveP('Ines') && st >= 5,
     sign: ['Ines', 'Anna asks Ines whether there is enough brick left in the cellar. Ines says there is exactly enough. Anna laughs as if that were kind.'],
@@ -5455,9 +5450,9 @@ const TRAGEDY = {
     heard: [],
     after: ['road', -23.6, .4, 8, 'The roof of a car', 'A palm’s breadth of blue paint above the water. There is a light on under it, and then there is not. Two tracks go down the bank, quite straight, without a skid.'],
     missed: 'Not witnessed. Gabri went down to the canal in the car, with Ines walking beside it. She came back with the thermos, empty, and rinsed it.' },
-  livia: { cast: ['Dario'], victim: 'Livia', killer: 'dario', zone: 'church', near: ['road'],
+  livia: { cast: ['Ottavio'], victim: 'Livia', killer: 'ottavio', zone: 'church', near: ['road'],
     ripe: (st, d, m) => (storyFlags.has('station-marta') || d >= 3) && st >= 8,
-    sign: ['Dario', 'Dario hums Livia’s aria while she eats, a semitone too low, and does not stop when she asks him to.'],
+    sign: ['Ottavio', 'Ottavio lays his palm on Livia’s back while she hums, and takes it away before the end, each time, and shakes his head.'],
     heard: ['(From the church: a woman singing an aria, and many voices answering a semitone too low. Then only the many.)', 'Tobia: I could walk to the door. I walk the other way.'],
     after: ['church', 6.5, 1.2, -8.8, 'The confessional', 'Parcel tape all the way round the door, pressed flat with a thumbnail. Through the lattice it is dark, and still warm. It smells of gas and of hair lacquer. Something is leaning on the inside of the door.'],
     missed: 'Not witnessed. Livia sang in the confessional until she stopped. You heard about it afterwards, from how quiet it was at the table.' },
@@ -5469,7 +5464,7 @@ const TRAGEDY = {
     missed: 'Not witnessed. They put a chair in the farmyard for Sergio. By the time you came back he had been sitting in it for a while.' },
 };
 // v70: who has to be alive for it, asked again at the last moment: nobody dead lifts a brick
-function tragedyCast(id) { const T = TRAGEDY[id]; return aliveP(T.victim) && T.cast.every(aliveP) && (id !== 'franco' || !!storyRef.remo?.object && mortality.here('remo') && !storyFlags.has('station-remo') && (aliveP('Dario') || aliveP('Walter'))); }
+function tragedyCast(id) { const T = TRAGEDY[id]; return aliveP(T.victim) && T.cast.every(aliveP) && (id !== 'dario' || !!storyRef.remo?.object && mortality.here('remo') && !storyFlags.has('station-remo') && (aliveP('Franco') || aliveP('Walter'))); }
 // what the night still owes him: by the dark room he has seen one of them, by the drive two, by the last table three
 function tragedyOwed() {
   if (elapsed - tragedy.owedAt < 1) return tragedy.owed; tragedy.owedAt = elapsed;
@@ -5490,7 +5485,7 @@ function hassocks() {
   addLight(g, 0xff9d4a, 6, 7, -1.7, .7, -5.7); addLight(g, 0xff9d4a, 6, 7, 1.7, .7, -5.7);
 }
 function serviceEnter() {
-  const id = ['livia', 'franco'].find(k => stationAvailable(k) && tragedyCast(k));
+  const id = ['dario', 'livia'].find(k => stationAvailable(k) && tragedyCast(k));
   if (id) { tragedy.armed = { id, at: elapsed, signed: 'service', force: true }; return; }
   setTimeout(() => { if (currentZone !== 'church' || gameEnded) return; storyFlags.add('service-seen'); updateMissions(); fear = Math.min(1, fear + .1);
     hassocks(); storyLine('(Fourteen hassocks have been put out in a row, with a candle in front of each, lit. Thirteen of them have been knelt on.)'); storyLine('TOBIA: The last one is still plump. Somebody has dusted it.'); }, 2600);
@@ -5574,12 +5569,12 @@ function resolveTragedy(id, where) {
   if (mode === 'late') storyLine('TOBIA: I am a minute late. Whatever it was is over. I am glad, and I know what being glad makes me.');
 }
 const SEEN = {
-  franco: 'He lay down on the altar and told Dario where to cut. Don Remo said every word correctly. A telephone rang inside a coat, and rang out. I was standing by the third pew. I had one hand on it the whole time.',
+  dario: 'He asked where he should stand. Franco told him to lie down, and straightened the cloth first. A candle went out. A telephone rang inside a coat, and rang out. I was standing by the third pew. I had one hand on it the whole time.',
   anna: 'Ines laid thirteen courses. Anna sat up straight on the other side of them and thanked her for the soup. I could have taken down the first five with my hands.',
   marta: 'Livia wrote it down as Marta said it, and there was only one place left to write. She lost the name of the dog. Livia waited for it, with the point still in.',
   walter: 'The delay was ten seconds, not eleven. He came out to tell us.',
   gabri: 'Ines let off the handbrake. He knocked seven times. The lights stayed on under the water for longer than I would have thought.',
-  livia: 'Dario taped the door from the outside, and put the stove in with her because her throat was cold. She got as far as the turn, four times. It is what happened in 1977. It takes about twenty minutes. He timed it.',
+  livia: 'Ottavio taped the door from the outside, and put the stove in with her because her throat was cold. She got as far as the turn, four times. He had his palm on the wood. It takes about twenty minutes. He felt it stop before I heard it stop.',
   sergio: 'She folded the napkin in three and then once more. He had his eyes shut because she had told him it was the sun.'
 };
 function offscreenDeath(id, mode, away = 0) {
@@ -5589,7 +5584,7 @@ function offscreenDeath(id, mode, away = 0) {
   { const w = deaths?.rest(id); if (w) BODIES.push({ npc: v, zone: w[0] }); else { const [bz, bx, , bzz] = T.after; leaveBody(v, bz, bx + .7, bzz + .4); } for (const zz of Object.values(zones)) { const i = zz.interactables.indexOf(v); if (i >= 0) zz.interactables.splice(i, 1); } }
   storyFlags.add('station-' + id); storyFlags.add('station-any'); storyFlags.add('station-' + id + '-unseen');
   if (id === 'walter') { storyFlags.add('shed-gone'); const S = zones.road.solids, i = S.findIndex(b => Math.abs((b.minX + b.maxX) / 2 - 24) < .1 && Math.abs((b.minZ + b.maxZ) / 2 - 5) < .1 && b.maxX - b.minX > 10); if (i >= 0) S.splice(i, 1); }   // the walls are gone: so is what stopped you
-  const text = mode === 'seen' ? SEEN[id].replace('told Dario where', aliveP('Dario') ? 'told Dario where' : 'told Walter where') + (away >= 2 ? ` I looked at the floor for ${away} seconds of it. I heard all of it.` : '') : mode === 'heard' ? 'Heard, not seen. ' + T.heard[0].replace(/^\(|\)$/g, '') + ' You did not go to see. Afterwards: ' + T.after[5] : mode === 'late' ? 'A minute too late. You walked in just after it was over. ' + T.after[5] : T.missed;
+  const text = mode === 'seen' ? (aliveP('Franco') ? SEEN[id] : SEEN[id].replace('Franco told him', 'Walter told him')) + (away >= 2 ? ` I looked at the floor for ${away} seconds of it. I heard all of it.` : '') : mode === 'heard' ? 'Heard, not seen. ' + T.heard[0].replace(/^\(|\)$/g, '') + ' You did not go to see. Afterwards: ' + T.after[5] : mode === 'late' ? 'A minute too late. You walked in just after it was over. ' + T.after[5] : T.missed;
   journal.push({ id: 'station-' + id, title: `Station ${def.roman} · ${def.name.charAt(0) + def.name.slice(1).toLowerCase()}`, description: text, kind: 'station', zone: T.after[0] }); updateJournalCount();
   const [zn, x, y, z, title, look] = T.after; const zg = zones[zn]?.group;
   if (zg) addLook(zg, x, y, z, title, look, 2.6);
@@ -5650,9 +5645,6 @@ function setStationCard(mode, small = '', big = '', em = '') {
 function setCinema(on) { $('hud').classList.toggle('intro', on); $('skip-hint').classList.toggle('visible', on); }
 function stationDef(id) {
   const D = {
-    franco: { roman: 'II', name: 'FRANCO', quote: '“You have cut meat for twenty years and never once for a reason.” — Become who you are.', zone: 'church', dur: 16, pastorale: ['cows', 'Cows grazing in fog. Nothing happens.'], victim: 'Franco',
-      journal: 'The first black Mass, on white plastic chairs. Don Remo consecrated, word perfect. Franco lay down on the altar and offered himself as the host. A phone buzzed in someone’s pocket until it stopped. The cult ate.',
-      lines: [[.5, 'Il Primo: You have cut meat for twenty years and never once for a reason, Franco.'], [4.5, 'Don Remo: Hoc est enim corpus meum.'], [7, '(A phone buzzes in someone’s pocket. Don Remo waits for it to stop.)'], [10, 'Franco: (on the altar, calm) Then let the reason be me.'], [13, 'Tobia: They eat. I keep my eyes on Don Remo’s hands.']] },
     anna: { roman: 'IV', name: 'ANNA', quote: '“You have waited four winters. Stop waiting.” — Man would rather will nothingness than not will.', zone: 'home', dur: 21, pastorale: ['ivy', 'Ivy slowly overtaking a ruined wall.'], victim: 'Anna',
       journal: 'Heard, not seen. A wall went up in the cellar while you ate Anna’s soup at the table upstairs. Through the floor: the trowel, the bricks, Anna asking whether it was still warm. Then only the trowel.',
       lines: [[.5, 'Tobia: Ines puts a bowl in front of me. Anna’s soup. Anna is not at the table.'], [4, '(Below the floor: the scrape of a trowel. A brick set down. Another.)'], [8, 'Anna (below the floor, muffled): Is it warm? Tell me it is still warm.'], [11.5, 'Ines: It is warm, Anna.'], [14.5, '(The scraping slows. A last bowl is passed through the gap. Then only the trowel.)'], [18, 'Tobia: I finish the soup. The trowel stops.']] },
@@ -5671,9 +5663,9 @@ function stationDef(id) {
     walter: { roman: 'X', name: 'WALTER', quote: 'Live dangerously! Build your cities on the slope of Vesuvius!', zone: 'road', dur: 16, pastorale: ['smoke', 'Smoke rising straight into still air.'], victim: 'Walter', fogDensity: .009,
       journal: 'Seen from far away. Il Primo sent Walter to test the church’s charge alone, in the shed. It went up. He watched from the rise, radiant. The sound arrived late.',
       lines: [[.6, 'Il Primo: Live dangerously, Walter. Test the charge for me. Alone.'], [4.5, 'Tobia: Walter walks into the shed with his notebook. Il Primo watches from the rise, the way other men watch football.'], [7.2, '(The shed goes up without a sound.)'], [9.6, '(The sound arrives late. It always does.)'], [12.5, 'Tobia: He is radiant. It is the only time I have seen him happy.']] },
-    dario: { roman: 'VIII', name: 'DARIO', quote: '“You believe too much.” — Nothing is true, everything is permitted.', zone: 'church', dur: 19, pastorale: ['church', 'The church seen from a mile away, in fog.'], victim: 'Dario',
-      journal: 'Seen in part, from below: the feet, the celebrants’ hands, the shadow on the rood beam. A full black Mass. Dario hung upside down from the beam and sang through all of it, until the final hymn. You had heard it planned through the wall, and said nothing.',
-      lines: [[.6, 'Don Remo: In nomine Patris… (every word, perfectly)'], [4.5, '(Someone tries to light the thurible. The lighter will not catch. Click. Click. Click.)'], [8, 'Dario (upside down, singing): …et lux perpetua luceat eis…'], [12, 'Il Primo: Nothing is true, Dario. Everything is permitted.'], [15.5, '(At the final hymn Dario stops singing. The shadow on the wall does not move again.)']] },
+    dario: { roman: 'II', name: 'DARIO', quote: '“Tell me where to stand.”', zone: 'church', dur: 16, pastorale: ['church', 'The church seen from a mile away, in fog.'], victim: 'Dario',
+      journal: 'The Mass he had asked for. Dario asked where to stand, and Franco told him to lie down. A phone buzzed in someone’s pocket until it stopped.',
+      lines: [[.6, 'Dario: Tell me where to stand.'], [4.5, 'Franco: You don’t stand. Lie down.'], [8, '(A phone buzzes in someone’s pocket. They let it finish.)'], [12, 'Tobia: He straightened the cloth first.']] },
     remo: { roman: 'XI', name: 'DON REMO', quote: '“God is dead, Remo. You wrote the obituary.” — God is dead… and we have killed him.', zone: 'church', dur: 23, pastorale: ['belfry', 'The bell tower, silent. Birds return.'], victim: null,
       journal: 'Il Primo handed you a rope: “Hold this, your hands are steady.” You understood only when the weight came onto it, and you did not let go. Ines rang the bell. Don Remo was the clapper.',
       lines: [[.6, 'Il Primo: Hold this. Your hands are steady.'], [4, 'Tobia: The rope is rough and dry. For a moment it weighs nothing.'], [8, '(The weight comes onto it.)'], [11, 'Tobia: I understand only now. I do not let go.'], [13.5, 'Ines: (taking the other rope) Now.'], [18.5, 'Il Primo: God is dead, Remo. You wrote the obituary.']] }
@@ -8482,7 +8474,7 @@ function impact(kind) {
   else if (kind === 'stone') { audio.mechanicalNoise(1.6, 220, .6, .2, 0); audio.mechanicalTone(55, 48, 1.6, 'sawtooth', .04, 0); }
   else if (kind === 'kettle') { audio.mechanicalTone(1800, 2300, 2.4, 'sine', .018, 0); }
 }
-society = createSociety({ leaving: () => !!(emptying?.RITE?.gameDone || emptying?.RITE?.game || carton?.S.on || carton?.S.done) && !storyFlags.has('primo-gone'),   /* from the milk until he has gone out nothing else begins at the table */
+society = createSociety({ leaving: () => !!(emptying?.RITE?.gameDone || carton?.S.on || carton?.S.done) && !storyFlags.has('primo-gone'),   /* from the milk until he has gone out nothing else begins at the table */
   mortality, THREE, camera, playerAnchor, look, attend, beginInteraction, fishPulse, body: (n, zn, x, z) => leaveBody(n, zn, x, z), passNote, openDoc: (id) => openDocument(id), paper: (o) => paperSound(o), hold: holdInView, place: placeObject, thermos: () => storyRef.homeThermos, thermosLook: () => storyRef.thermosLook, interaction: () => ES, mark: markConsequence, errands: setErrands, skull: { state: skullState, lift: liftSkull, rebury: reburySkull, kiss: skullKiss, at: skullWorld, place: placeSkull, grave: () => grave }, zone: () => currentZone, home: () => zones.home, elapsed: () => elapsed, people: socialPeople, seats: () => storyRef.tableSeats,
   line: storyLine, lineNow: storyLine, say: storyLine, ambient: ambientLine, queueAction, linesBusy: () => linesPending() || !!gun?.hush, clearLines,
   scene: (def) => { keys.clear(); storyScene = Object.assign({ type: 'v8', t: 0, dur: 99999, i: 0, lines: [], skippable: false }, def); setCinema(true); $('skip-hint').classList.remove('visible'); }, endScene: () => { storyScene = null; setCinema(false); $('subtitle-wrap').classList.remove('visible'); }, aim: aimCamera, fov: setFov, fade: (on, sec = .6) => { const d = $('intro-dark'); d.style.transition = `opacity ${sec}s linear`; d.style.opacity = on ? '1' : '0'; }, firstNpc: () => storyFlags.has('primo-gone') ? null : welcome.first, resetLook, talk: (n) => openDialogue(n), enter: (name, sp) => enterZone(name, sp), voice: speakVoice, audio: () => audio, flags: storyFlags, journal: (e) => { journal.push(e); updateJournalCount(); }, canAct: () => playerInputEnabled(), blood,
@@ -8490,13 +8482,13 @@ society = createSociety({ leaving: () => !!(emptying?.RITE?.gameDone || emptying
   end: (E) => showSocialEnding(E, true),
   ditch: () => { const T = emptying?.RITE; return !!(T && T.ditch && T.ditch.phase !== 'done' && !T.canalDone); },
   rite: () => !!emptying?.RITE?.plugs || !!emptying?.primo?.busy,
-  owed: () => { const T = emptying?.RITE; return !!T && (!!T.game || !!T.hemoPending || !!T.pills?.offer || !!T.hospital && !T.hospitalDone); },   // egt9: the night's own business is open
+  owed: () => { const T = emptying?.RITE; return !!T && (!!T.hemoPending || !!T.pills?.offer || !!T.hospital && !T.hospitalDone); },   // egt9: the night's own business is open
   dresser: () => storyRef.dresser,
   inspects: () => inspectCount,
   clues: () => collected.size,
   progress: () => Math.min(1, collected.size / 8 * .7 + ['altar-lit', 'darkroom-cleared', 'church-collapsed', 'escaped-forest'].filter(f => storyFlags.has(f)).length * .075),
   peril: { PERIL, splat: bloodSplat, vanCut, trapPulse, deathFall, startReflex, lurch, shake, shock, poison: poisonLevel, wield, unwield, pose: setAttackPose, impact, flash: (k, d) => flashFragment(k, d), fragment: (k, d) => flashFragment(k, d), extraFigure: (g, x, z, name, coat, v) => extraFigure(g, x, z, name, coat, v), seat: (n, x, z, r) => seatNPC(n, x, z, r), cup: (g, x, y, z) => buildTeacup(g, x, y, z), bleed: () => { blood.bleedT = Math.max(blood.bleedT || 0, 30); bloodSplat(1); }, input: () => playerInputEnabled(), cam: camera, anchor: playerAnchor, fovSet: setFov } });
-emptying = createEmptying({ lastWhisper, round: () => carton?.round(), sitHis: () => chair?.sit(), hud: (on) => $('hud').classList.toggle('intro', !on), gotLedger: () => collected.has('butcher-ledger') && (storyFlags.has('service-seen') || storyFlags.has('church-collapsed')), gameReady: () => (collected.has('list') && collected.has('fork') && collected.has('beam')) || (society?.S?.introAt != null && elapsed - society.S.introAt > 210),   // egt9: it is their evening, not his: after three and a half minutes the milk goes round whatever he has found
+emptying = createEmptying({ lastWhisper, round: () => carton?.round(), sitHis: () => chair?.sit(), hud: (on) => $('hud').classList.toggle('intro', !on), gotLedger: () => collected.has('butcher-ledger') && (storyFlags.has('service-seen') || storyFlags.has('church-collapsed')), gameReady: () => society?.S?.introAt != null && society.calm(75) && (elapsed - society.S.introAt > 300 || collected.has('list') && collected.has('fork') && elapsed - society.S.introAt > 200),   // egt9: it is their evening, not his: after five minutes the milk goes round whatever he has found, but never on the heels of something else
   THREE, camera, anchor: playerAnchor, scene, society: () => society, ambient: (t) => ambientLine(t), linesBusy: () => linesPending(), mosh: (a, s) => mosh(a, s), moshLevel: () => MOSH.v, elapsed: () => elapsed, speed: () => 1,
   zoneObj: () => zone, zoneName: () => currentZone, zones: () => zones, home: () => zones.home, seats: () => storyRef.tableSeats, people: socialPeople, first: () => welcome.first, primoNpc: () => welcome.first, walk: (n, x, z, sp, dt, last) => walkNPC(n, x, z, sp, dt, last), turnN: turnNPC, choice: leadChoice, canvasTex, softTex, cup: (g, x, y, z) => buildTeacup(g, x, y, z), extraFigure: (g, x, z, nm, coat, v) => extraFigure(g, x, z, nm, coat, v), smoker: (n, g) => makeSmoker(n, g), updSmoker: (S, dt) => updateSmoker(S, dt), fragmentFx: (k, d) => flashFragment(k, d),
   canAct: () => playerInputEnabled(), nbSeed: (st, k, t) => notebook?.seed(st, k, t), docOpen: () => !!docOpen, zoneGroup: (n) => zones[n]?.group, running: () => gameStarted && !gameEnded, introDone: () => !!society?.S?.introDone, block: kernel.block, after: kernel.after, cancel: kernel.cancel, openScene: kernel.open, closeScene: kernel.close, mortality, die: (t, c) => triggerDeath(t, c), difficulty: () => SETTINGS.difficulty,
@@ -8594,13 +8586,13 @@ white = kernel.use('white', createWhite(ctx, { candles: () => candles, belief, c
 attention = kernel.use('attention', createAttention(ctx, { bleeding: () => (blood.bleedT || 0) > 0, talkingTo: () => dialogueOpen ? dialogueNpc : null }));
 gun = kernel.use('gun', createGun(ctx, { radioAt: [-9.35, -1.55], vanAt: [-5.4, 6, -Math.PI / 2], white: () => white, reflex: () => !!PERIL.reflex, rightMouse: () => rightMouse, torch: (on) => { flashlightOn = on; torchPower(on); $('torch-state').textContent = on ? 'ON' : 'OFF'; },
   playing: () => !!deaths?.on || cultFateActive,
-  carrying: () => /carry|left|drive/.test(emptying?.RITE?.hospital?.phase || '') || !!emptying?.RITE?.game && !emptying.RITE.gameDone, silence: (sec) => emptying?.dropOut?.(sec), flash: (sec) => { fillFlash.intensity = 40; setTimeout(() => { fillFlash.intensity = flashlightOn ? .55 : 0; }, sec * 1000); },
+  carrying: () => /carry|left|drive/.test(emptying?.RITE?.hospital?.phase || ''), silence: (sec) => emptying?.dropOut?.(sec), flash: (sec) => { fillFlash.intensity = 40; setTimeout(() => { fillFlash.intensity = flashlightOn ? .55 : 0; }, sec * 1000); },
   // across what he is looking at, from one side of it to the other
   // across what he is looking at, near enough to be seen in the fog, and where nothing stands in between
   fieldPath: (p) => { controls.getDirection(forward); const a = Math.atan2(forward.x, forward.z), at = (q, r) => [p.x + Math.sin(a + q) * r, p.z + Math.cos(a + q) * r], Z = zones.road, shut = (x, z) => x < Z.bounds.minX + 1 || x > Z.bounds.maxX - 1 || z < Z.bounds.minZ + 1 || z > Z.bounds.maxZ - 1 || (Z.solids || []).some(b => x > b.minX - .3 && x < b.maxX + .3 && z > b.minZ - .3 && z < b.maxZ + .3);
     for (const s of [1, -1]) { const P = [...at(.42 * s, 8), ...at(-.62 * s, 11.5)]; let ok = true; for (let i = 0; i <= 8 && ok; i++) { const x = P[0] + (P[2] - P[0]) * i / 8, z = P[1] + (P[3] - P[1]) * i / 8; for (let k = .25; k <= 1 && ok; k += .25) if (shut(p.x + (x - p.x) * k, p.z + (z - p.z) * k)) ok = false; } if (ok) return P; } return null; } }));
 confide = kernel.use('confide', createConfide(ctx));
-carton = kernel.use('carton', createCarton(ctx, { pose: poseHand, reach: reachArm, override: (n, f) => emptying._override(n, f), release: (n) => emptying._release(n), first: (k) => { emptying.RITE.firstHand = k; }, fridge: () => storyRef.fridge, white: () => white }));
+carton = kernel.use('carton', createCarton(ctx, { pose: poseHand, reach: reachArm, override: (n, f) => emptying._override(n, f), release: (n) => emptying._release(n), fridge: () => storyRef.fridge, white: () => white }));
 figure = kernel.use('figure', createFigure(ctx, { nave: () => padania?.nave, labelAt: [0, 1.555, -2.2], white: () => white }));
 chair = kernel.use('chair', createChair(ctx, { calm: (a, b) => { delete confide.S.at[a + '>' + b]; delete confide.S.at[b + '>' + a]; } }));
 if (TEST_MODE) window.__epi = { crollo, confide: () => confide, carton: () => carton, chair: () => chair, figure: () => figure, gun: () => gun, attention: () => attention, white: () => white, belief: () => belief, sceneNow: () => storyScene, kernel, mortality, ctx, mended: CANVAS_MENDED, triggerDeath: (a, b) => triggerDeath(a, b), deaths: () => deaths, sixth: () => sixth, dread: () => dread70, tragedy, playDeath: (id) => { tragedy.armed = null; resolveTragedy(id, TRAGEDY[id].zone); }, batcher, pacer, engrave, INK, clearLines, vanishing: () => vanishing, padania: () => padania, roadAgain, primoNight: () => emptying?.primo, wieldT: (n, k) => wield(n, k), poseT: (n, a, b, k) => setAttackPose(n, a, b, k), bloodTick: (dt) => updateBlood(dt), discman: () => discman, notebook: () => notebook, nbUI: () => nbUI, outings: () => outings, currentStep: () => currentStep(), WARD, DARK, wardrobeIn: () => wardrobeIn(), wardrobeKey: () => wardrobeKey(), wardHidden: () => wardHidden(), toggleFlashlight: () => toggleFlashlight(), get torch() { return flashlightOn; }, emptying: () => emptying, mosh, MOSH, startGraveScene: () => startGraveScene(), keys: () => keys, deathFall, LOW_STRAIN, passNote, ES, LINES, attend, beginInteraction, ambient: (t) => ambientLine(t), bloodSplat, markConsequence, vanCut, tools, dig: () => ({ entry: digEntry, progress: digProgress, done: digDone, target: activeTarget?.id }), inspectTarget, grave, skullKiss, skullState, liftSkull, reburySkull, completeDig, endGraveScene, coverTexture, openDocument, closeDocument, docOpen: () => docOpen, renderer, scene3: scene, peril: PERIL, vio: () => society.violence(), reflexKey, talk: (n) => openDialogue(n), people: socialPeople, society: () => society, fastLines: (k) => { LINE_SPEED = k; }, tick: (sec, step = .1) => { for (let t = 0; t < sec; t += step) { elapsed += step; society.update(step); tragedyTick(step); if (gameEnded) break; } }, welcome, zones, storyFlags, collected, tragedy, TRAGEDY, tragedyBusy: () => ({ scene: !!storyScene, dlg: dialogueOpen, door: doorTransitioning, fate: !!cultFateActive, idle: society?.idle?.(), lines: linesPending(), input: playerInputEnabled(), q: LINES.queue.length, held: convoHeld() }), storyStage, resolveTragedy, tragedyTick, findTarget, walkNPC, stepWorld: (dt) => { elapsed += dt; society.update(dt); (attachRig.list || []).forEach(n => { if (!n.object.visible || !n.object.parent) return; n.rig._frame = -1; driveRig(n, elapsed * 1000, dt); }); }, journal, cultRoster, storyRef, enterZone, startStation, queueStation, camera, playerAnchor, SETTINGS, startDrive, startDarioEavesdrop, startChoirEgg, beginListening, collectClue, get scene() { return storyScene; }, set scene(v) { storyScene = v; }, skip: () => skipStoryScene(), startGame: () => startGame(), makeSmoker, SMOKE_POSE: () => SMOKE_POSE, setSmokePose: (o) => Object.assign(SMOKE_POSE, o), tension, audio, storyLineTest: (t) => storyLine(t), beginListening, att, blood, attendantHeard, placeStalker, tickPorch: (dt) => updatePorchPrimo(dt), jobState, openBench, startCrollo, startGraveScene, porch, look, house, makeNPC, THREE, openDialogue, setJournalTab, openJournal, people: () => cultRoster.map(n => ({ name: n.name, persona: !!n.persona, pivot: !!n.headPivot })) };

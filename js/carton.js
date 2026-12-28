@@ -2,10 +2,10 @@
 // EPISTASSI — THE CARTON (egt9)
 // BIANCO, a brand of milk. A little house upside down, with its roof where the bottom should be, a maze printed on the lid, and a straw standing in
 // the middle of the maze. Because of the roof it cannot be put down: somebody has to hold it until it is empty, or push it
-// into the earth. It goes round the table before the knife does.
+// into the earth. It goes round the table once, and then Il Primo gets up.
 //
 //   round()    the round. The straw sounds a semitone higher for every mouthful; an octave up it is empty, and it sucks air.
-//              Whoever is holding it then puts his hand on the cloth first. Tobia tunes pianos: he is the only one who can
+//              They look at the hands of whoever is holding it. Tobia tunes pianos: he is the only one who can
 //              hear how much is left, and who has only pretended to drink
 //   holding    nobody else will take it, and there is nowhere in the house it will stand
 //   the earth  by the rope in the ditch, where the white tops in the reeds turn out not to be field markers
@@ -20,7 +20,7 @@ export function createCarton(ctx, G) {
   const rite = () => ctx.emptying?.RITE || {}, TP = () => ctx.emptying?._tp?.(), line = (t) => ctx.line(t, 3);
 
   // ---- the thing ----------------------------------------------------------------------------------------------
-  const W = .076, H = .07, PT = .068, LID = 256, GRIP = .058;   // it is held by the point
+  const W = .076, H = .07, PT = .068, LID = 256;
   // the maze is one line that turns inwards; it has no wrong turning. From the front edge to the straw
   const PATH = (() => { const p = [[128, 250], [128, 226], [24, 226], [24, 24], [232, 24], [232, 196], [58, 196], [58, 58], [198, 58], [198, 164], [92, 164], [92, 92], [164, 92], [164, 130], [128, 130]], L = [0]; for (let i = 1; i < p.length; i++) L.push(L[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1])); return { p, L, all: L[L.length - 1] }; })();
   function drawLid(c, k = 0, old = false) {
@@ -68,34 +68,50 @@ export function createCarton(ctx, G) {
   function air() { const A = ctx.audio; if (!A?.ctx) return; for (let i = 0; i < 9; i++) ctx.after(i * .13 + Math.random() * .05, () => A.mechanicalNoise(.09, 1100 + Math.random() * 1500, 5, .13, 0), 'milk'); }
 
   // ---- hands ---------------------------------------------------------------------------------------------------
-  // called by emptying.js after his body has been posed, only while it is he who is holding it
-  function carry(P, dt) {
-    if (S.at !== 'tobia' || !P?.arms) return; const r = rite(); if (r.drown || r.hospital?.phase === 'drive') { if (S.mesh) S.mesh.visible = false; return; } const A = P.arms[1], up = S.up || 0, k = S.ease = Math.min(1, (S.ease || 0) + dt * 2.2), mx = (a, b) => a + (b - a) * k;
-    A.sh.rotation.x = mx(A.sh.rotation.x, -.34 - up * .5); A.sh.rotation.z = mx(A.sh.rotation.z, .02); A.sh.rotation.y = mx(A.sh.rotation.y, .32 + up * .2); A.el.rotation.x = mx(A.el.rotation.x, -1.42 - up * .55);
-    G.pose(A.H, 'grip', 1, dt, A.sd); P.root.updateMatrixWorld(true); const g = V(0, -.082, -.03).applyMatrix4(A.wr.matrixWorld), m = put(ctx.scene, g.add(V(0, GRIP, 0))); m.rotation.set(0, P.root.rotation.y + .25, 0); m.visible = P.root.visible;
+  // One hand round the body of the box, from the outside: the palm against the side, the fingers along the front, the thumb
+  // behind. C: the middle of the box; f: where the body faces; out: from the box towards the hand
+  const HB = new THREE.Matrix4(), HQ = new THREE.Quaternion(), UPV = V(0, 1, 0), RT = V(1, 0, 0);
+  function clasp(P, i, C, f, out, dt, w = 1) {
+    const A = P.arms[i], d = f.clone().multiplyScalar(.86).addScaledVector(out, -.2).add(V(0, .3, 0)).normalize(), z = out.clone().addScaledVector(d, -out.dot(d)).normalize(), y = d.clone().negate(), x = V().crossVectors(y, z);
+    const wrist = C.clone().addScaledVector(out, W / 2 + .017).addScaledVector(d, -.074).add(V(0, -.012, 0));
+    G.reach(P, i, wrist, out.clone().multiplyScalar(.55).add(V(0, -.9, 0)).addScaledVector(f, -.25), w); A.sh.updateWorldMatrix(true, true);
+    HQ.setFromRotationMatrix(HB.makeBasis(x, y, z)); A.wr.quaternion.slerp(A.wr.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(HQ), w); A.wr.updateMatrixWorld(true); G.pose(A.H, 'box', 1, dt, A.sd);
   }
-  const inHand = (n) => { const A = n.rig?.arms?.[S.arm ?? 0]; if (!A?.wr) return null; A.wr.updateWorldMatrix(true, false); return V(0, -.082, -.03).applyMatrix4(A.wr.matrixWorld).add(V(0, GRIP, 0)); };
-  const fwd = (n) => { const q = n.object.getWorldQuaternion(new THREE.Quaternion()); return V(0, 0, 1).applyQuaternion(q).setY(0).normalize(); };
-  // where the box is when the end of the straw is between his lips
-  const atLips = (n) => (n.rig.mouth || n.rig.head).getWorldPosition(V()).add(V(0, -H / 2 - .114, 0)).addScaledVector(V(0, 0, 1).transformDirection(n.rig.head.matrixWorld).setY(0).normalize(), .012);
+  const lateral = (P, i, f) => { const lat = V(f.z, 0, -f.x); return lat.multiplyScalar(Math.sign(P.arms[i].sh.getWorldPosition(V()).sub(P.head.getWorldPosition(V())).dot(lat)) || 1); };
+  const turned = (f, tilt = 0) => new THREE.Quaternion().setFromAxisAngle(UPV, Math.atan2(f.x, f.z)).multiply(new THREE.Quaternion().setFromAxisAngle(RT, -tilt));
+  const soft = (x) => x * x * (3 - 2 * x), fwd = (n) => { const q = n.object.getWorldQuaternion(new THREE.Quaternion()); return V(0, 0, 1).applyQuaternion(q).setY(0).normalize(); };
+  // where the box is when the end of the straw is between the lips
+  const atLips = (P, f) => (P.mouth || P.head).getWorldPosition(V()).add(V(0, -H / 2 - .114, 0)).addScaledVector(f, .014);
+  // Tobia. It is in his hand while it goes round, and while he plants it; for the rest of the night it is inside his coat.
+  // Called by emptying.js after his body has been posed, only while it is he who has it
+  const shown = () => !!S.on || ctx.elapsed < (S.outUntil || 0);
+  function carry(P, dt) {
+    if (S.at !== 'tobia' || !P?.arms) return; if (!shown()) { S.ease = S.lift = 0; if (S.mesh) S.mesh.visible = false; return; }
+    const k = S.ease = Math.min(1, (S.ease || 0) + dt * 2.2); S.lift = (S.lift || 0) + ((S.up || 0) - (S.lift || 0)) * Math.min(1, dt * 4); const up = soft(Math.min(1, S.lift));
+    P.root.updateMatrixWorld(true); const y = P.root.rotation.y, f = V(Math.sin(y), 0, Math.cos(y)), out = lateral(P, 1, f);
+    const C = P.arms[1].sh.getWorldPosition(V()).addScaledVector(f, .34).addScaledVector(out, -.1).add(V(0, -.24, 0)).lerp(atLips(P, f), up);
+    clasp(P, 1, C, f, out, dt, soft(k)); const m = put(ctx.scene, C); m.quaternion.copy(turned(f, .09 * up)); m.visible = P.root.visible;
+  }
+  // one of them: at rest over the edge of the table; up to the lips, slowly, the head coming down to meet it
   function drinkPose(n) {
-    G.override(n, (P, t, dt) => { const d = dt || .016, R = S.on, u = R?.k === S.at && R.t > .5 && R.t < 2.7 ? 1 : 0; P._mk = (P._mk || 0) + (u - (P._mk || 0)) * Math.min(1, d * 5); const k = P._mk, f = fwd(n), lat = V(f.z, 0, -f.x), A = P.arms[0], side = Math.sign(A.sh.getWorldPosition(V()).sub(P.head.getWorldPosition(V())).dot(lat)) || 1;
-      const rest = n.object.getWorldPosition(V()).addScaledVector(f, .34).addScaledVector(lat, side * .1); rest.y = ctx.seats.topY + .16; const C = rest.lerp(atLips(n), k);
-      G.reach(P, 0, C.clone().add(V(0, -GRIP - .02, 0)).addScaledVector(lat, side * .07).addScaledVector(f, -.03), lat.clone().multiplyScalar(side).add(V(0, -.8, 0)), Math.min(1, R?.t * 2 || 1)); G.pose(A.H, 'grip', 1, d, A.sd); P.head.rotation.x += .1 * k; P._milk = C; });
+    G.override(n, (P, t, dt) => { const d = dt || .016, R = S.on, u = R?.k === S.at && R.t > .5 && R.t < 2.7 ? 1 : 0; P._mk = Math.max(0, Math.min(1, (P._mk || 0) + (u ? 1 : -1) * d * 1.7)); const k = soft(P._mk), f = fwd(n), out = lateral(P, 0, f);
+      P.head.rotation.x += .14 * k; P.head.updateWorldMatrix(true, true);
+      const rest = n.object.getWorldPosition(V()).addScaledVector(f, .36).addScaledVector(out, .06); rest.y = ctx.seats.topY + .17; const C = rest.lerp(atLips(P, f), k);
+      clasp(P, 0, C, f, out, d, 1); P._milk = C; P._milkTilt = .09 * k; });
   }
   const undrink = (n) => { if (n?.rig) { delete n.rig._mk; delete n.rig._milk; G.release(n); } };
 
   // ---- the round -----------------------------------------------------------------------------------------------
   const DRINKS = { gabri: 2, franco: 3, walter: 1, marta: 1, sergio: 2, pino: 2, livia: 0, dario: 2, ines: 0, anna: 1, ottavio: 2 };
   const seated = () => (X()?.present?.() || []).filter(p => p.key !== 'primo' && p.npc.seated && p.npc.rig && DRINKS[p.key] !== undefined && here(p.key) && Math.abs(p.npc.object.position.x - ctx.seats.top[0]) < 1.3 && Math.abs(p.npc.object.position.z - ctx.seats.top[1]) < 3.1);
-  // 'busy' while it goes round, 'done' when the knife can come out
+  // 'busy' while it goes round, 'done' when it has stopped on somebody
   function round() {
     if (S.done) return ctx.elapsed > S.endAt ? 'done' : 'busy'; if (S.on) return 'busy';
     const T = ctx.seats, all = T ? seated() : []; if (!T || all.length < 3) { S.done = true; S.endAt = 0; return 'done'; }
     const first = all.find(p => p.key === 'gabri') || all.find(p => p.key === 'pino') || all[0], liar = all.find(p => DRINKS[p.key] === 0 && p !== first), rest = all.filter(p => p !== first && p !== liar), pick = [first];
     while (pick.length < (liar ? 2 : 3) && rest.length) pick.push(rest.splice(Math.floor(Math.random() * rest.length), 1)[0]); if (liar) pick.push(liar);
     const a = (p) => { const o = p.npc.object.position; return Math.atan2(o.x - T.top[0], o.z - T.top[1]); }, a0 = a(first); pick.sort((p, q) => ((a(p) - a0 + 7) % 6.2832) - ((a(q) - a0 + 7) % 6.2832));
-    S.on = { who: [...pick.map(p => p.key), 'tobia'], i: -1, t: 0, next: 5.2, k: null, liars: [], faked: 0, lap: 0, wait: 0 }; S.things = things(); S.arm = 0; ctx.open('milk', abandon); ctx.clearLines();
+    S.on = { who: [...pick.map(p => p.key), 'tobia'], i: -1, t: 0, next: 5.2, k: null, liars: [], faked: 0, lap: 0, wait: 0 }; S.things = things(); ctx.open('milk', abandon); ctx.clearLines();
     const g = first.key, his1 = g !== 'gabri' && here('gabri') && X()?.present?.().some(p => p.key === 'gabri'); line(`(${his1 ? 'Gabri takes a carton of milk out of the fridge and puts it into ' + nm(g) + '’s hand' : nm(g) + ' has a carton of milk from the fridge'}. There is no putting it down: the roof is at the bottom. ${cap(he(g))} drinks.)`);
     if (g === 'gabri' || his1) line('GABRI: Whoever it runs out on. That’s all it is.'); S.at = g; ctx.truth('A carton of milk went round the table. It cannot be put down.'); return 'busy';
   }
@@ -137,12 +153,12 @@ export function createCarton(ctx, G) {
   }
   function after(n) { const R = S.on; if (!R || S.at !== 'tobia') return; S.up = 1; if (drink('tobia', n)) return ctx.after(1.1, () => finish('tobia'), 'milk'); R.t = 0; R.next = 2.2; F.add('drank-the-milk'); if (!S.tasted) { S.tasted = true; line('(It is only milk. It tastes of pennies. That is you.)'); } }
   function finish(k, quiet = false) {
-    const R = S.on; if (!R) return; for (const q of R.who) if (q !== 'tobia') undrink(ctx.person(q)); S.on = null; unlens(); S.done = true; S.loser = k; S.up = 0; S.endAt = ctx.elapsed + 9; S.heldAt = ctx.elapsed; ctx.close('milk');
+    const R = S.on; if (!R) return; for (const q of R.who) if (q !== 'tobia') undrink(ctx.person(q)); S.on = null; unlens(); S.done = true; S.loser = k; S.outUntil = ctx.elapsed + 7; if (k && k !== 'tobia') { const n = ctx.person(k); if (n?.rig && n.seated) drinkPose(n); } S.up = 0; S.endAt = ctx.elapsed + 9; S.heldAt = ctx.elapsed; ctx.close('milk');
     if (!k) { S.at = null; S.endAt = 0; if (S.mesh) S.mesh.visible = false; return; }
-    F.add('milk-round'); S.at = k; if (quiet) { G.first(k); S.arm = 0; S.endAt = ctx.elapsed; return; }
+    F.add('milk-round'); S.at = k; if (quiet) { S.endAt = ctx.elapsed; return; }
     air();
-    if (k === 'tobia') { line('(The straw sucks air. They let it finish. They all look at your hands.)'); line('(You look for somewhere to put it down.)'); ctx.truth('The milk ran out on you.'); for (const p of ctx.present()) ctx.affect(ctx.keyOf(p), { f: .25 }); ctx.toast('IT WILL NOT STAND.'); }
-    else { G.first(k); S.arm = 0; line(`(The straw sucks air. They all look at ${nm(k)}’s hands.)`); ctx.truth(`The milk ran out on ${nm(k)}.`); }
+    if (k === 'tobia') { line('(The straw sucks air. They let it finish. They all look at your hands.)'); line('(You look for somewhere to put it down.)'); ctx.after(6.4, () => line('(You put it inside your coat. It is cold against you.)'), 'milk-after'); ctx.truth('The milk ran out on you.'); for (const p of ctx.present()) ctx.affect(ctx.keyOf(p), { f: .25 }); ctx.toast('IT WILL NOT STAND.'); }
+    else { line(`(The straw sucks air. They all look at ${nm(k)}’s hands.)`); ctx.truth(`The milk ran out on ${nm(k)}.`); }
   }
   const undrop = () => { if (S.drop && !S.drop.over) { S.drop.over = true; ctx.audio?.setMuffle?.(false, .3); } };
   // he has gone out in the middle of it: it goes on without him, and has stopped on somebody by the time he comes back
@@ -195,7 +211,7 @@ export function createCarton(ctx, G) {
     const A = ctx.audio; if (!A?.ctx) return; const f = [116.54, 233.08, 349.23, 466.16, 587.33, 698.46]; f.forEach((q, i) => A.mechanicalTone(q, q, 7.5, 'sine', .016 - i * .0016, (i % 2 ? .4 : -.4))); ctx.after(2.6, () => A.mechanicalTone(480, 480, 5, 'sine', .015, .1), 'milk-after');
   }
   function stake() {
-    if (S.busy || !ctx.canAct()) return; S.busy = true; ctx.block('milk', true); const T = TP(); if (T) T.reachUntil = ctx.emptying._now() + 1.6; mats(false).side.emissiveIntensity = mats(false).top.emissiveIntensity = .34; mats(true).side.emissiveIntensity = mats(true).top.emissiveIntensity = .22;
+    if (S.busy || !ctx.canAct()) return; S.busy = true; S.outUntil = ctx.elapsed + 3; S.up = 0; ctx.block('milk', true); const T = TP(); if (T) T.reachUntil = ctx.emptying._now() + 1.6; mats(false).side.emissiveIntensity = mats(false).top.emissiveIntensity = .34; mats(true).side.emissiveIntensity = mats(true).top.emissiveIntensity = .22;
     if (T) S.shot = T.shot = { pos: S.hole.clone().add(V(.5, .62, .75)), look: S.hole.clone().add(V(-.32, .02, -.3)), fov: 46, hide: false };
     ctx.after(1.3, () => { plant('tobia'); ctx.audio?.mechanicalNoise(.4, 240, 1, .12, 0); line('(It goes in as if there were already a hole for it. It is the first time all night that it has stood up by itself.)'); }, 'milk-after');
     ctx.after(10.5, () => { unlens(); ctx.block('milk', false); S.busy = false; }, 'milk-after');
@@ -213,14 +229,14 @@ export function createCarton(ctx, G) {
       R.t += dt; if (R.k && R.k !== 'tobia' && !R.drank && R.t > 1.5) { R.drank = true; const k = R.k, left = FULL - S.used; let n = S.called === k ? 1 : DRINKS[k]; if (n && left <= 4) n = 1; else if (n && Math.random() < .3) n = Math.max(1, n - 1); if (!n) R.liars.push(k); if (drink(k, n)) return finish(k); }
       if (R.t > R.next) { if (R.i > 60) return finish(R.who.find(k => k !== 'tobia')); if (R.k && R.k !== 'tobia') { undrink(ctx.person(R.k)); } if (R.k === 'tobia') S.up = 0; turn(); } }
     // in one of their hands: it goes where the hand goes
-    if (S.at && S.at !== 'tobia') { const n = ctx.person(S.at); if (!n || !here(S.at) || n.dead) { fall(n); } else { const p = n.object.visible && (n.rig?._milk?.clone() || inHand(n)); if (p) { const o = n.object, w = o.getWorldQuaternion(new THREE.Quaternion()), m = put(ctx.scene, p); m.quaternion.copy(w); m.visible = ctx.zoneObj?.group === rootOf(o); } else if (S.mesh) S.mesh.visible = false; } }
+    if (S.at && S.at !== 'tobia') { const n = ctx.person(S.at); if (!n || !here(S.at) || n.dead) { fall(n); } else { if (!n.seated && n.rig?._milk && !S.on) undrink(n); const p = n.object.visible && n.rig?._milk?.clone(); if (p) { const o = n.object, m = put(ctx.scene, p); m.quaternion.copy(turned(fwd(n), n.rig._milkTilt || 0)); m.visible = ctx.zoneObj?.group === rootOf(o); } else if (S.mesh) S.mesh.visible = false; } }
     if (S.at === 'tobia' && !r.carry && S.mesh) S.mesh.visible = false;
     if (S.shelf) { const v = !S.on && !S.done; if (S.shelf.visible !== v) { S.shelf.visible = v; S.glass.visible = v; } }
     slow += dt; if (slow < .5) return; slow = 0; if (!ctx.running) return; spots(); field();
     if (S.at === 'tobia' && G.white?.()?.on) { S.at = null; if (S.mesh) S.mesh.visible = false; return; }
     // it stopped on one of them: later he would like somebody else to take it out
-    if (S.done && !S.on && S.at && S.at !== 'tobia' && !S.offered && r.gameDone && !r.game && ctx.elapsed - S.heldAt > 60 && ctx.zone === 'home' && ctx.canAct() && ctx.quiet()) { const k = S.at, n = ctx.person(k), p = n.object.getWorldPosition(V()); if (Math.hypot(p.x - ctx.anchor.position.x, p.z - ctx.anchor.position.z) > 2.6) return; S.offered = true;
-      ctx.offer(UP(k), k === 'livia' ? '(She holds the carton out to you, by the top. She has been holding it all this time. She points through the wall, towards the ditch.)' : `${UP(k)}: I’ve still got this. It can’t stop in the house. There’s a place for them, by the ditch, you’ll see where. (${cap(he(k))} has pins and needles in the hand.)`, [
+    if (S.done && !S.on && S.at && S.at !== 'tobia' && !S.offered && r.gameDone && ctx.elapsed - S.heldAt > 60 && ctx.zone === 'home' && ctx.canAct() && ctx.quiet()) { const k = S.at, n = ctx.person(k), p = n.object.getWorldPosition(V()); if (Math.hypot(p.x - ctx.anchor.position.x, p.z - ctx.anchor.position.z) > 2.6) return; S.offered = true;
+      ctx.offer(UP(k), k === 'livia' ? '(She holds the carton out to you, by the top. She has been holding it all this time. She points through the wall, towards the ditch.)' : `${UP(k)}: I’ve still got this. It can’t stop in the house. There’s a place for them, by the ditch. (${cap(he(k))} has pins and needles in the hand.)`, [
         ['Take it.', () => { take(k); ctx.affect(k, { t: 1.4, g: -.6 }, 'You took the carton out of my hand.'); ctx.truth(`You took the empty carton from ${nm(k)}.`); }], ['“It stopped on you.”', () => { ctx.affect(k, { g: .5 }); line(`(${nm(k)} nods. It did.)`); S.theirs = k; }]], { leave: () => { S.theirs = k; }, who: k }); }
     if (S.theirs && S.field && S.at === S.theirs && ctx.zone !== 'road' && ctx.elapsed - S.heldAt > 150) { plant(S.theirs); S.theirs = null; }   // it is found standing there
   }

@@ -1895,7 +1895,11 @@ export function createSociety(G) {
     { id: 'gabri', zone: 'home', spot: null },
     { id: 'livia', zone: 'home', spot: null }
   ];
-  function beatOK(gap = 45) { return !G.leaving?.() && now() - (S.beatAt || -1e9) > gap; }
+  // egt9: waves. One strange thing, then the ordinary house again: after anything that took the picture nothing else may
+  // begin for a while, and the longer it was the longer the quiet. Nothing waits for ever (the callers have their own caps)
+  function calm(sec = 45) { return now() - (S.sceneEnd ?? -1e9) > Math.max(sec, S.sceneLong > 20 ? 90 : 45); }
+  function sceneOver(len) { if (len > 6) { S.sceneEnd = now(); S.sceneLong = len; } }
+  function beatOK(gap = 45) { return !G.leaving?.() && calm(gap) && now() - (S.beatAt || -1e9) > gap; }
   function beat() { S.beatAt = now(); }
   function openErrands() { return Object.keys(ERRAND).filter(id => { const q = R.reqs[id]; return q?.given && ['given', 'talk', 'beckon'].includes(q.state); }); }
   function dripTick(dt) {
@@ -3194,7 +3198,7 @@ export function createSociety(G) {
     if (has('dario-no') && S.rel.dario?.marked && !R.darioClick) { R.darioClick = true; later(60, () => click('dario', 'You bleed, and you would not watch him. He has decided Il Bianco must finish in you instead.')); }
     if (has('ines-sat') && !has('hand-asked') && G.zone() === 'home' && near('gabri', 4) && !S.ui && G.canAct()) gabriComplicity();
     // a request, when the house is quiet and nobody is already talking to you
-    if (!R.active && !R.beckon && !R.scene && G.zone() === 'home' && G.canAct() && G.welcomed() && S.introDone && !S.gather.active && !S.ui && !G.linesBusy()) {
+    if (!R.active && !R.beckon && !R.scene && G.zone() === 'home' && G.canAct() && G.welcomed() && S.introDone && !S.gather.active && !S.ui && !G.linesBusy() && has('primo-gone') && calm()) {   // nobody asks him for anything while Il Primo is still in the house
       R.cd -= dt; if (R.cd <= 0) { const id = ORDER.find(i => !R.reqs[i] && (!ERRAND[i] || i === 'skull') && REQ[i].ready()); if (id) beckon(id); else R.cd = 30; }
     }
     if (R.beckon) {
@@ -3272,7 +3276,7 @@ export function createSociety(G) {
     const seatEye = V(mine.x, 1.12, mine.z), center = V(T.top[0], 1.0, T.top[1]);
     // egt9: two of them say who they are, and he has his legs back in half the time. The others say it when he comes near:
     // a roll call explains the house before it has been felt. S.met keeps who has said it (helloTick)
-    const order = ['walter', 'sergio'].filter(k => who(k)); S.met = new Set([...order, 'dario', 'primo']);
+    const order = ['walter', 'sergio'].filter(k => who(k)); S.met = new Set([...order, 'primo']);
     const steps = [
       { shot: { pos: V(-3.9, 1.62, 5.7), look: center, fov: 60 }, say: 'IL PRIMO: This is Tobia. He eats with us.' },
       { say: 'IL PRIMO: Sit there. Ines laid it before you knocked.' },
@@ -3280,13 +3284,9 @@ export function createSociety(G) {
       ...order.map(k => ({ shot: faceShot(k), say: (INTRO[k].startsWith('(') ? '' : UP(k) + ': ') + INTRO[k] })),
       { shot: faceShot('primo', 1.9, 46), say: 'IL PRIMO: We are here for one thing. Il Bianco.' },
       { shot: { pos: seatEye, look: headOf('primo'), fov: 60 }, choose: [['“What is Il Bianco?”', () => G.line('TOBIA: What is Il Bianco?')], ['“I came because of the fog.”', () => { G.line('TOBIA: I came because of the fog.'); G.line('IL PRIMO: So did they.'); }], ['(Say nothing.)', () => G.line('(You say nothing. He nods as if you had asked.)')]], silence: () => G.line('(You say nothing. He nods as if you had asked.)') },
-      { shot: faceShot('dario'), say: 'DARIO: The sound under every sound. Turn everything off. Listen.' },
-      { shot: { pos: seatEye, look: headOf('dario'), fov: 56 }, choose: [['“That’s the fridge.”', () => { G.line('TOBIA: That’s the fridge. B flat.'); G.line('(Ottavio laughs. He is deaf.)'); }], ['“That’s an illness, not a god.”', (sc) => { G.line('TOBIA: That’s an illness, not a god.'); sc.steps.splice(sc.i + 1, 0, { shot: faceShot('sergio'), say: 'SERGIO: He’s not wrong, you know.' }, { shot: faceShot('dario'), say: '(Dario looks at Sergio. Then at you.)' }); affect('sergio', { t: .6 }); affect('dario', { g: .5 }, 'At your first dinner you called Il Bianco an illness, in front of Dario.'); }], ['(Say nothing.)', () => {}]] },
-      { shot: { pos: seatEye, look: headOf('dario'), fov: 40 }, say: 'DARIO: When it starts, it comes out of the nose.' },
-      { shot: { pos: seatEye, look: headOf('dario'), fov: 52 }, choose: [['“I get nosebleeds.”', () => { G.line('TOBIA: I get nosebleeds.'); S.rel.dario.marked = true; G.line('(Dario smiles. Ines moves the bread away from you.)'); }], ['“It won’t start in me.”', () => { G.line('TOBIA: It won’t start in me.'); G.line('DARIO: It always says that.'); }], ['(Say nothing.)', () => {}]] },
       { shot: { pos: seatEye, look: V(T.top[0], .85, T.top[1] + 1.4), fov: 62 }, say: 'IL PRIMO: Eat. It is still warm.' },
-      { do: () => { R.dripAt = now() + 70; S.introAt = now(); } },
-      { do: () => { G.flags.add('bianco-told'); G.journal({ id: 'il-bianco', title: 'Il Bianco', description: 'The White. They say it is the sound under every sound. Switch off the fridge, the clock and your own blood, and it is there. I switched off what I could. It was a quarter-tone under the fork. There is a pair of orange earplugs on the cloth at Il Primo’s end of the table. Plates are put down round them. Dario says that when it starts in someone, it comes out through the nose.', kind: 'the house', zone: 'home' }); S.plotAt = now() + 240; } }
+      { do: () => { R.dripAt = now() + 400; S.introAt = now(); } },
+      { do: () => { G.flags.add('bianco-told'); G.journal({ id: 'il-bianco', title: 'Il Bianco', description: 'The White. They say it is the sound under every sound. Switch off the fridge, the clock and your own blood, and it is there. I switched off what I could. It was a quarter-tone under the fork. There is a pair of orange earplugs on the cloth at Il Primo’s end of the table. Plates are put down round them.', kind: 'the house', zone: 'home' }); S.plotAt = now() + 120; } }
     ];
     runScene(steps, { onEnd: () => { G.camera.rotation.z = 0; G.resetLook(); } });
     return true;
@@ -3331,11 +3331,11 @@ export function createSociety(G) {
   }
 
   // what the others say about themselves and about it, the first time he stands beside them
-  const MEET = { ines: 'INES: It comes in through the ears. Eat your bread.', marta: 'MARTA: Aurelio sat there. In yours. He was smiling when we found him.' };
+  const MEET = { dario: 'DARIO: When it starts, it comes out of the nose.', ines: 'INES: It comes in through the ears. Eat your bread.', marta: 'MARTA: Aurelio sat there. In yours. He was smiling when we found him.' };
   function helloTick() {
-    if (!S.met || S.met.size > 11 || G.flags.has('primo-gone') || S.seated || S.ui || !G.canAct() || G.linesBusy() || R.scene || S.gather.active || now() < (S.metAt || 0)) return;
+    if (!S.met || S.met.size > 11 || G.flags.has('primo-gone') || S.seated || S.ui || !G.canAct() || G.linesBusy() || R.scene || S.gather.active || now() < (S.metAt || 0) || !calm(18)) return;
     for (const p of present()) { const k = p.key; if (S.met.has(k) || !INTRO[k] || dist2(p) > 2.0) continue;
-      S.met.add(k); S.metAt = now() + 5; p.npc.lookAt = G.camera.getWorldPosition(new THREE.Vector3()); p.npc.stareUntil = now() + 6; later(6, () => { p.npc.lookAt = null; });
+      S.met.add(k); S.metAt = now() + 28; p.npc.lookAt = G.camera.getWorldPosition(new THREE.Vector3()); p.npc.stareUntil = now() + 6; later(6, () => { p.npc.lookAt = null; });
       G.line((INTRO[k].startsWith('(') ? '' : UP(k) + ': ') + INTRO[k]); if (MEET[k]) G.line(MEET[k]); return; }
   }
   // ---- per frame ---------------------------------------------------------------------
@@ -3356,7 +3356,7 @@ export function createSociety(G) {
       let stare = 0; for (const p of present()) { if (p.key === 'primo') continue; if (standing(p.key) <= -1 && dist2(p) < 6) stare++; }
       S.tension = clamp(S.tension + dt * (stare * .006 + (S.seated?.aurelio ? .004 : 0)) - dt * .007, 0, 1.2);
       if (S.gather.active) { const A = S.gather.active; if (!G.linesBusy() && !S.ui) A.t += dt; if (S.seated) A.sat = true; while (A.beats.length && A.beats[0].at <= A.t) A.beats.shift().fn(); }
-      else if (G.welcomed() && !R.active && !R.beckon && !R.scene) { S.gather.cd -= dt; if (S.gather.cd <= 0 && !S.ui && !G.leaving?.() && !(has('primo-gone') && (G.rite?.() || G.ditch?.() || G.owed?.()))) { S.gather.cd = has('primo-gone') ? 330 : 210; gatherStart(); } }
+      else if (G.welcomed() && has('primo-gone') && calm() && !R.active && !R.beckon && !R.scene) { S.gather.cd -= dt; if (S.gather.cd <= 0 && !S.ui && !G.leaving?.() && !(has('primo-gone') && (G.rite?.() || G.ditch?.() || G.owed?.()))) { S.gather.cd = has('primo-gone') ? 330 : 210; gatherStart(); } }
       if (S.frameAt && !S.framed && now() > S.frameAt && !S.seated && !inKitchen()) frame();
       if (S.plotAt && now() > S.plotAt && beatOK(60) && (S.plotN || 0) < 3 && !S.gather.active && !R.scene && !R.active && !S.ui && !S.seated && !G.linesBusy() && present().length >= 6) plotScene();
     } else S.tension = clamp(S.tension - dt * .004, 0, 1.2);
@@ -3371,7 +3371,7 @@ export function createSociety(G) {
   }
 
   return {
-    S, update, onKey, onEnterZone, onInspect, cancelInteraction, inTalk, dread: () => dread(), doorGate, gazeFor, barkFor, dialogueGate, onDialogueChoice, primoAside, computeEnding, standing, tense,
+    S, calm, sceneOver, update, onKey, onEnterZone, onInspect, cancelInteraction, inTalk, dread: () => dread(), doorGate, gazeFor, barkFor, dialogueGate, onDialogueChoice, primoAside, computeEnding, standing, tense,
     // v26: what the tragedy director needs to read and to touch
     meta: () => ({ gathers: S.gather.n, plots: S.plotN || 0 }),
     host, idle: () => !S.ui && !R.scene && !R.active && !R.beckon && !S.gather.active,

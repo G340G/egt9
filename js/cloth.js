@@ -26,7 +26,7 @@ export function clothGeometry(geo, rows = 7, minRadial = 14) {
 // mesh: a Mesh whose geometry came from clothGeometry (rows+1 rings of radial+1 vertices, top ring first).
 // legs: [{ th, kn, an }] (the rig's leg joints); W: body width factor.
 export class Cloth {
-  constructor(mesh, legs, { W = 1, k = 1, stiff = .1, drag = .05, thigh = .082, shin = .058, closed = null } = {}) {
+  constructor(mesh, legs, { W = 1, k = 1, stiff = .1, drag = .05, thigh = .082, shin = .058, closed = null, front = false } = {}) {
     this.mesh = mesh; this.legs = legs; this.W = W; this.k = k;
     const g = mesh.geometry, P = g.parameters;
     this.cols = P.radialSegments + 1; this.rows = P.heightSegments + 1;
@@ -34,7 +34,7 @@ export class Cloth {
     const pos = g.attributes.position; this.n = pos.count;
     this.rest = new Float32Array(pos.array);           // local rest shape
     this.p = new Float32Array(this.n * 3); this.q = new Float32Array(this.n * 3);
-    this.stiff = stiff; this.drag = drag; this.rT = thigh * W; this.rS = shin * W;
+    this.front = front; this.stiff = stiff; this.drag = drag; this.rT = thigh * W; this.rS = shin * W;
     // rest lengths: down each column, and along each row
     this.dv = new Float32Array(this.n); this.dh = new Float32Array(this.n);
     const R = this.rest, L = (i, j) => Math.hypot(R[i * 3] - R[j * 3], R[i * 3 + 1] - R[j * 3 + 1], R[i * 3 + 2] - R[j * 3 + 2]);
@@ -80,13 +80,13 @@ export class Cloth {
         q[o] = x; q[o + 1] = y; q[o + 2] = z;
       }
     }
-    const caps = this.capsules();
+    const caps = this.capsules(); if (this.front) this.fw = (this.fw || new THREE.Vector3()).set(0, .35, 1).transformDirection(M);
     for (let it = 0; it < 3; it++) {
       // lengths down the columns (the cloth does not stretch) and along the rows
       for (let r = 1; r < rows; r++) for (let c = 0; c < cols; c++) { const i = r * cols + c; this.solve(i - cols, i, this.dv[i], r === 1 ? 0 : .5); }
       for (let r = 1; r < rows; r++) for (let c = 1; c < cols; c++) { const i = r * cols + c; this.solve(i - 1, i, this.dh[i], .5, .7); }
       // the legs push it
-      for (let i = cols; i < this.n; i++) for (const [a, b, rad] of caps) this.collide(i, a, b, rad + .012);
+      for (let i = cols; i < this.n; i++) for (const [a, b, rad] of caps) this.front ? this.before(i, a, b, rad + .012) : this.collide(i, a, b, rad + .012);
     }
     // the seam of a closed tube: its two edge columns are the same points
     if (this.closed) for (let r = 1; r < rows; r++) { const a = r * cols, b = a + cols - 1; for (let d = 0; d < 3; d++) { const m = (p[a * 3 + d] + p[b * 3 + d]) / 2; p[a * 3 + d] = p[b * 3 + d] = m; } }
@@ -105,6 +105,13 @@ export class Cloth {
     const mi = 1 - wj, mj = wj;
     p[b] -= dx * diff * mi; p[b + 1] -= dy * diff * mi; p[b + 2] -= dz * diff * mi;
     if (mj > 0 && j >= this.cols) { p[a] += dx * diff * mj; p[a + 1] += dy * diff * mj; p[a + 2] += dz * diff * mj; }
+  }
+  // an apron is only ever in front: whatever is over a leg is moved forward to its near side, even if it has got behind it
+  before(i, a, b, rad) {
+    const p = this.p, o = i * 3; _ab.subVectors(b, a); const L2 = _ab.lengthSq() || 1e-6; _v.set(p[o], p[o + 1], p[o + 2]).sub(a); const t = _v.dot(_ab) / L2; if (t < -.04 || t > 1.02) return;
+    _b.copy(this.fw).addScaledVector(_ab, -this.fw.dot(_ab) / L2).normalize(); _v.addScaledVector(_ab, -t); const f = _v.dot(_b), side = _v.addScaledVector(_b, -f).length(); if (side >= rad) return;
+    if (t < .5) rad += .026 * (1 - t * 2); const need = Math.sqrt(rad * rad - side * side) - f; if (need <= 0) return; const q = this.q;   // moved, not thrown: the push must not become speed, or the apron flies like a flag
+    p[o] += _b.x * need; p[o + 1] += _b.y * need; p[o + 2] += _b.z * need; q[o] += _b.x * need; q[o + 1] += _b.y * need; q[o + 2] += _b.z * need;
   }
   collide(i, a, b, rad) {
     const p = this.p, o = i * 3;

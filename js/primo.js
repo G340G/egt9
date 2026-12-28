@@ -110,12 +110,12 @@ export function createPrimoNight(G, H) {
   // THE DISAPPEARANCE — the cutscene at the table
   // ---------------------------------------------------------------------------------------------
   function ready() {
-    if (has('primo-gone') || P.scene || !RITE.gameDone || RITE.game) return false;
-    const since = RITE.hemoDone ? now() - (RITE.hemoEndAt ?? now()) : now() - (RITE.gameDoneAt ?? now());
-    if (since < 4 || RITE.hemoPending) return false;
+    if (has('primo-gone') || P.scene || !RITE.gameDone) return false;
+    const since = now() - (RITE.gameDoneAt ?? now());   // egt9: the milk has stopped on somebody, and then nothing at all happens for a while
+    if (since < 50) return false;
     if (G.zoneName() !== 'home' || !G.canAct() || soc()?._req?.scene || soc()?.S?.ui || X()?.busy?.()) return false;
     const p = H.anchor.position, T = G.seats(); if (!T) return false;
-    if (Math.hypot(p.x - T.top[0], p.z - T.top[1]) >= 5.5 && since <= 45) return false;
+    if (Math.hypot(p.x - T.top[0], p.z - T.top[1]) >= 5.5 && since <= 110) return false;
     // the note comes first, under the talk at the table, and he gets up inside it
     if (P.noteAt == null || (!H.rise.playing && now() - P.noteAt > 60)) { H.rise.start(NOTE); P.noteAt = now(); }
     return now() - P.noteAt > 7;
@@ -132,7 +132,7 @@ export function createPrimoNight(G, H) {
       H.override?.(n, (Pr, t2, d2) => { const k = S.lean || 0;
         // the hand on the table side goes along the backs of the chairs
         const on = S.phase === 'walk' && S.leg === 1 ? 1 : 0; S.hand = (S.hand || 0) + (on - (S.hand || 0)) * Math.min(1, (d2 || .016) * 5); S.knock *= .86;
-        if (S.hand > .02 && Pr.arms) { const wx = (A) => A.sh.getWorldPosition(V()).x, A = wx(Pr.arms[0]) > wx(Pr.arms[1]) ? Pr.arms[0] : Pr.arms[1], q = S.hand, mx = (a, b) => a + (b - a) * q; A.sh.rotation.x = mx(A.sh.rotation.x, -.5 - S.knock * .12); A.sh.rotation.z = mx(A.sh.rotation.z, (A.sd || 1) * .42); A.el.rotation.x = mx(A.el.rotation.x, -.42 + S.knock * .2); } Pr.bend = .62 * k * k * (3 - 2 * k); });
+        if (S.hand > .02 && Pr.arms) { const wx = (A) => A.sh.getWorldPosition(V()).x, A = wx(Pr.arms[0]) > wx(Pr.arms[1]) ? Pr.arms[0] : Pr.arms[1], q = S.hand, mx = (a, b) => a + (b - a) * q; A.sh.rotation.x = mx(A.sh.rotation.x, -.5 - S.knock * .12); A.sh.rotation.z = mx(A.sh.rotation.z, (A.sd || 1) * .42); A.el.rotation.x = mx(A.el.rotation.x, -.42 + S.knock * .2); } Pr.stoopIn = .62 * k * k * (3 - 2 * k); });
     }
     G.story({ type: 'v8', t: 0, i: 0, lines: [], quiet: true, skip: (st) => { finish(); }, update: (st, dt) => tick(dt) });
   }
@@ -218,7 +218,7 @@ export function createPrimoNight(G, H) {
     const S = P.scene; if (!S) return; P.scene = null; G.closeScene('primo'); H.rise.stop(); if (S.drop) later(1.5, () => G.audio()?.duckMusic?.(1, 5)); else G.audio()?.duckMusic?.(1, 3);
     const n = S.n, cam = H.cam;
     TP.shot = null; cam.position.copy(S.save.p); cam.quaternion.copy(S.save.q); cam.fov = S.save.fov; cam.updateProjectionMatrix();
-    if (n) { H.release?.(n); if (n.rig) n.rig.bend = 0; n.lookAt = null; G.mortality.remove('primo', 'smoke', { npc: n, fate: 'gone', body: 'hide' }); }
+    if (n) { H.release?.(n); if (n.rig) n.rig.stoopIn = 0; n.lookAt = null; G.mortality.remove('primo', 'smoke', { npc: n, fate: 'gone', body: 'hide' }); }
     if (!S.off) { hangJacket(true); }
     if (!S.put) { const B = X()?.belong?.('earplugs'); if (B) { const T = S.T; X().putBelong('earplugs', V(T.top[0] + .31, T.topY + .012, T.top[1] + 2.06), 'mine'); } }
     if (P.window) P.window.boots.material.opacity = 0;

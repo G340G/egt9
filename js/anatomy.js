@@ -195,6 +195,8 @@ export const HANDSHAPES = {
   point: { f: [[0, .03], [1.4, 1.6], [1.45, 1.6], [1.5, 1.6]], t: .6 },
   fist: { f: [[1.45, 1.65, 1.05], [1.5, 1.7, 1.1], [1.5, 1.7, 1.1], [1.5, 1.7, 1.1]], t: .8, th: [1.2, .2, .3, .65, .45] },
   grip: { f: [[.9, .8], [.95, .85], [1.0, .9], [1.05, .95]], t: .6 },
+  // a box about 8 cm wide, held round its body: the fingers lie along the far side, the thumb along the near one
+  box: { f: [[.34, 1.12, .34], [.36, 1.16, .36], [.4, 1.18, .36], [.46, 1.2, .36]], t: .35, th: [.5, .5, .75, .18, .12] },
   // v63: a power grip round a handle about 3 cm thick (a knife, a torch): fingers wrapped, the thumb over them
   hold: { f: [[.7, 1.225, .8], [.975, 1.4, .91], [1.175, 1.25, .81], [1.35, .825, .54]], t: 1, th: [1.05, .25, .35, .55, .5] },
 };
