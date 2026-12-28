@@ -84,6 +84,12 @@ Over the works a window is lit all night. It is too high. Three crates lie about
 
 ## Violence
 
+The window itself is hard to see through, and is meant to be: iron bars, one pane of cardboard, a net curtain pulled half across, wet on the inside and dust on the outside. Most of what he sees in it is the yard behind him, and his own face over the room.
+
+Walter's shed is made of boards with the light coming out between them. He counts aloud and looks at Tobia through the gap where one is missing. It goes at ten and not at eleven: he had carried a one. The door frame is left standing, and he comes out by the door.
+
+Nobody is attacked in the middle of being talked to. Whoever is speaking stops and looks past him, and he has the time to turn round.
+
 - Killings **happen**, and they leave bodies. A death is either seen, or found afterwards where it happened. Nobody vanishes off the map without trace, and the house goes on eating with them.
 - **Seven of them die in front of him**, if he is near: Dario on the altar, Anna walled into a bay of the cellar, Marta with her own memoirs worked on her in red cross-stitch, Walter in the shed, Gabri in his car in the canal, Livia in the confessional with a gas stove, Sergio in a chair in the light of a lamp. The scene is not cut short and it is not explained. The people who do it are gentle, and tidy up.
 - **At least three are seen in any playthrough.** The house waits for him to be there. He can look at the floor (hold E); the sound does not stop, and the journal writes down that he looked away.

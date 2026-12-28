@@ -2916,7 +2916,7 @@ export function createSociety(G) {
   // and is near takes that moment, from in front as well as from behind. The tissue comes down and they
   // are already there.
   function wipeAmbush(dt) {
-    if (B.wipe <= 0 || R.scene || S.ui) { if (R.ambush && R.ambush.n) R.ambush.n.walking = false; R.ambush = null; return false; }
+    if (B.wipe <= 0 || G.inTalk?.() || R.scene || S.ui) { if (R.ambush && R.ambush.n) R.ambush.n.walking = false; R.ambush = null; return false; }
     const p = playerPos();
     if (!R.ambush) {
       if (R.ambushTried === B.wipeStart) return false;
@@ -2958,6 +2958,8 @@ export function createSociety(G) {
     }
     if (outsideTick(dt)) return;
     const act = G.canAct() || B.wipe > 0;
+    // whoever came up behind him while he was being talked to gives him the time to turn round
+    if (G.inTalk?.()) R.held = true; else if (R.held && act) { R.held = false; for (const m of stalkers()) m.hunt.cd = Math.max(m.hunt.cd, 2.2); }
     for (const m of stalkers()) {
       const h = m.hunt; h.t += dt; h.cd = Math.max(0, h.cd - dt);
       if (h.state === 'follow' && now() >= h.followAt) { if (G.zone() !== h.followZone) h.state = 'away'; else if (act) { const at = comeIn(m); placeH(m, G.zone(), at.x, at.z, 0); h.state = 'stalk'; cameIn(false); } }
@@ -3031,6 +3033,7 @@ export function createSociety(G) {
   function updateVan2(dt) {
     const V = R.van2; if (!V) return;
     if (G.zone() !== 'road') { parkVan(V); R.van2 = null; return; }
+    if (G.inTalk?.()) G.peril.breakTalk();
     V.t += dt; const p = playerPos(), o = V.v.position;
     if (!V.passed) V.aim.lerp(new THREE.Vector3(p.x, 0, p.z), Math.min(1, dt * .9));
     V.sp = Math.min(19, V.sp + dt * 7);

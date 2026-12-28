@@ -2204,9 +2204,12 @@ export function createEmptying(G) {
   }
 
   // v64: the night Il Primo disappears (js/primo.js)
+  const mirrored = { was: null };
   const PN = createPrimoNight(G, { rise: createRise(() => G.audio()), wearJacket, TP, RITE, X, soc, later, veilTo, dropOut, now, tobiaHead, headOf, npcKey, anchor, cam, override, release, SPOT, WY, CZ });
   return {
     update: (dt) => { update(dt); PN.update(dt); pillTick(dt); autoTick(); fewTick(dt); hemoWait(dt); if (RITE.aurelio && !RITE.aurelio.whole && X()?.has('skull-given')) completeAurelio(); },
+    // his body as a mirror sees it, whoever's eyes the picture is taken from
+    mirrored: (on) => { const Pb = body(); if (!Pb?.root) return; if (on) { mirrored.was = [Pb.root.visible, Pb.head.visible]; Pb.root.visible = Pb.head.visible = true; } else if (mirrored.was) { [Pb.root.visible, Pb.head.visible] = mirrored.was; mirrored.was = null; } },
     renderPre, renderPost, onKey, cutaway, setThird, onEnterZone, intercept: (it) => intercept(it) || PN.intercept(it), primo: PN, find, get finding() { return !!FIND.on; },
     get third() { return TP.on; }, busy: false, get mode() { return TP.mode; },
     TP, BODY, BI, RITE, raise, dropOut, pending, hasten,

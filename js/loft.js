@@ -202,7 +202,8 @@ export function createLoft(ctx, G) {
       winObj.position.set(WALL, 2.75, winZ()); const p = ctx.anchor.position;
       if (S.hold) { if (p.x < 10 || p.z < 11.6 || p.z > 32.4 || p.x > 22) { put(true); ctx.line('(You put it back where it was. It is no use anywhere else.)'); }
         else if (ctx.elapsed - (S.hugged || 0) > .2) { const f = G.facing(); S.hold.g.position.set(p.x + f.x * .8, G.ground() + .5, p.z + f.z * .8); S.hold.g.rotation.y = Math.atan2(f.x, f.z); } }
-      if (!pic && G.ground() > .5 && Math.hypot(p.x - WALL, p.z - winZ()) < 2.5) { pic = true; build(); G.picture(Z.group, V(-3.3, 1.75, 0), V(1.2, 1.35, -.35), F.has('visited-home') ? 1 : 0); }   // close to, it is not a glow any more: it is a room
+      // up at it, it is not a glow any more: it is a window, with a room on one side of it and him on the other
+      const at = F.has('visited-home') ? 1 : 0, up = G.ground() > .5 && Math.hypot(p.x - WALL, p.z - winZ()) < 2.5; if (up) { if (!pic) { pic = true; build(); } if (shirt) shirt.rotation.y = Math.sin(S.t * .21) * 1.9; G.through(at, Z.group, dt); }
     } else if (S.hold) put(true);
     if (Z && ctx.zone === 'loft') {
       const sw = Math.sin(S.t * 1.7) * .05; bulb.position.z = sw; lamp.position.z = sw; if (S.dark > 0) S.dark -= dt; const on = S.dark <= 0; bulb.material.color.setHex(on ? 0xffc070 : 0x1a0f06); lamp.intensity = on ? 13 + Math.sin(S.t * 31) * .25 : .25;

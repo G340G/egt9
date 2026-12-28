@@ -188,7 +188,9 @@ export function createViolence(C) {
     if (V.scene || R.scene === 'dead' || G.rite?.()) return;   // v64: not during the house's own rites (the night he went out, the earplugs)
     const k = m.k, def = STRIKES[kind]; n = n || C.npcOf(k); if (!n) return;
     if (kind !== 'blast' && (!n.object.visible || !C.sameZone(n))) return;      // nobody can strike from where they are not
+    const cut = G.peril.breakTalk() || (S.ui ? { open: true, who: null } : G.justTalked?.());
     C.closeUI('struck'); R.scene = 'strike'; V.scene = { k, kind };
+    if (cut?.open) G.line(cut.who?.isWidow || /widow/i.test(cut.who?.name || '') ? 'THE WIDOW: (She has stopped. She is not looking at you any more.) Behind you.' : cut.who ? `(${cut.who.displayName || cut.who.name} stops in the middle of the word, and looks past you.)` : '(Something moves at the edge of what you are looking at.)');
     m.v = m.v || { stage: 'strike', t: 0 }; m.v.stage = 'strike';
     n.walking = false; n.seated = false; n.lookAt = null;
     const base = { x: n.object.position.x, z: n.object.position.z, r: n.object.rotation.y };
@@ -201,7 +203,7 @@ export function createViolence(C) {
     if (kind === 'knife' || kind === 'thrust') { G.peril.impact('breath'); if (behind) G.audio()?.footstep?.('wood', true, 1); }
     if (kind === 'wrench') { G.audio()?.mechanicalNoise(.7, 300, .6, .08, 0); }
     if (kind === 'grip') { G.audio()?.mechanicalNoise(.5, 1800, 1.2, .08, 0); G.peril.impact('breath'); }
-    G.peril.startReflex({ kind, keys: def.keys, lead: def.lead, window: def.window, late: def.late, hint: def.hint, onResult: (res, act) => { sc.res = res; sc.act = act; sc.rt = sc.t; react(sc); }, onFlinch: () => { G.peril.shake(.2); } });
+    G.peril.startReflex({ kind, keys: def.keys, lead: def.lead, window: def.window, late: def.late, hint: def.hint, cut, onResult: (res, act) => { sc.res = res; sc.act = act; sc.rt = sc.t; react(sc); }, onFlinch: () => { G.peril.shake(.2); } });
     sc.R = G.peril.PERIL.reflex;
     G.scene({ dur: 99999, skippable: false, update: (s, dt) => tickStrike(sc, dt, fromPose) });
   }
@@ -737,6 +739,7 @@ export function createViolence(C) {
   function vanTick(dt) {
     const W = V.van; if (!W) return; const v = W.v;
     if (G.zone() !== 'road') { if (W.phase !== 'parked') parkVan(W); return; }
+    if (W.phase !== 'parked' && G.inTalk?.()) G.peril.breakTalk();   // nobody goes on talking with an engine coming at him
     W.t += dt; const p = C.playerPos(), o = v.position;
     const heading = new THREE.Vector3(-Math.sin(v.rotation.y), 0, -Math.cos(v.rotation.y));    // the van's nose
     const to = new THREE.Vector3(p.x - o.x, 0, p.z - o.z), d = to.length(); to.normalize();
@@ -763,7 +766,7 @@ export function createViolence(C) {
       // the last moment: a body can still throw itself sideways
       if (!W.reflexed && along > 0 && along / Math.max(1, W.sp) < .95 && lat < 1.6) {
         W.reflexed = true; const k = W.m.k;
-        G.peril.startReflex({ kind: 'van', keys: { KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right' }, lead: 0, window: .5, late: .18, hint: 'A / D — THROW YOURSELF ASIDE', onResult: (res, act) => { W.dove = res; if (res !== 'none') { const side = act === 'left' ? -1 : 1; G.peril.lurch([side * 1.7, -.55, 0], .28, { commit: true }); G.peril.shake(.6); G.peril.impact('body'); } } });
+        G.peril.startReflex({ kind: 'van', cut: null, keys: { KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right' }, lead: 0, window: .5, late: .18, hint: 'A / D — THROW YOURSELF ASIDE', onResult: (res, act) => { W.dove = res; if (res !== 'none') { const side = act === 'left' ? -1 : 1; G.peril.lurch([side * 1.7, -.55, 0], .28, { commit: true }); G.peril.shake(.6); G.peril.impact('body'); } } });
       }
       if (along < -.5 && along > -3 && !W.passed) {
         W.passed = true; const dove = W.dove, lat2 = W.minLat;

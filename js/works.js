@@ -4,6 +4,7 @@
 //   shirts     thirteen, washed tonight and dripping; the fourteenth is dry, and it is his size
 //   bed        nobody in it. The hollow, and a hot-water bottle that is hot
 import * as THREE from 'three';
+import { createGlass } from './glass.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const seeded = (s) => () => ((s = (s * 9301 + 49297) % 233280) / 233280);
 
@@ -49,14 +50,13 @@ export function createWorks(zones, G) {
   { const im = new THREE.InstancedMesh(leafShape(), new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: .7 }), leaves.length), o = new THREE.Object3D(), c = new THREE.Color(); im.userData.noBatch = true; im.frustumCulled = false; im.castShadow = true; im.receiveShadow = true;
     leaves.forEach((p, i) => { o.position.set(...p); o.rotation.set((rnd() - .5) * 1.1, -Math.PI / 2 + (rnd() - .5) * 1.2, Math.PI + (rnd() - .5) * 1.4); o.scale.setScalar(.075 + rnd() * .07); o.updateMatrix(); im.setMatrixAt(i, o.matrix); im.setColorAt(i, c.setHex([0x4a5230, 0x3e4a2a, 0x5c562e, 0x34402a, 0x444c2c][Math.floor(rnd() * 5)])); }); f.add(im); }
   // ---- the window: under the roof of the works, on the side he can see. First this one, then the other ----------
-  const lit = (z) => { const g = new THREE.Group(); g.position.set(21.74, 3.15, z); g.rotation.y = -Math.PI / 2; R.group.add(g);
-    const tex = canvasTex(96, 128, (c, w, h) => { const q = c.createRadialGradient(w * .6, h * .25, 4, w * .5, h * .4, h * .8); q.addColorStop(0, '#ffe0a0'); q.addColorStop(.4, '#e89a44'); q.addColorStop(1, '#6a3410'); c.fillStyle = q; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(40,18,6,.8)'; c.fillRect(w / 2 - 2, 0, 4, h); c.fillRect(0, h * .45, w, 4); });
-    const p = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 1.25), new THREE.MeshBasicMaterial({ map: tex, fog: false })); g.add(p);
-    const h = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex(), color: 0xff9a40, transparent: true, opacity: .3, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, fog: false })); h.scale.set(3.4, 3.2, 1); h.position.z = .3; g.add(h); g.traverse(o => { o.userData.noBatch = true; }); return g; };
+  const pane = createGlass(THREE, { canvasTex, seeded, wood: null, rust: G.rust });
+  const lit = (z) => { const g = new THREE.Group(); g.position.set(21.62, 3.15, z); g.rotation.y = -Math.PI / 2; R.group.add(g);
+    const h = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex(), color: 0xff9a40, transparent: true, opacity: .2, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, fog: false })); h.scale.set(3.4, 3.2, 1); h.position.z = .3; g.add(h); g.userData.halo = h; h.userData.noBatch = true; return g; };
   const W = S.windows = [lit(22.4), lit(19.2)]; W[1].visible = false;
   // somebody crosses behind the glass, not often
   { const m = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, fog: false, map: canvasTex(96, 128, (c, w, h) => { c.clearRect(0, 0, w, h); c.fillStyle = 'rgba(14,7,3,.94)'; c.beginPath(); c.ellipse(48, 44, 13, 17, 0, 0, 7); c.fill(); c.beginPath(); c.moveTo(18, h); c.quadraticCurveTo(18, 66, 48, 62); c.quadraticCurveTo(78, 66, 78, h); c.fill(); }) });
-    m.map.wrapS = THREE.ClampToEdgeWrapping; for (const g of W) { const o = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 1.25), m); o.position.z = .01; o.userData.noBatch = true; g.add(o); } S.man = m; m.map.offset.x = 1.2; S.pass = 0; S.next = 6; }
+    m.map.wrapS = THREE.ClampToEdgeWrapping; S.panes = W.map((g, i) => pane(g, m.map, 11 + i * 6)); S.man = m; S.pass = 0; S.next = 6; }
 
   // ---- the shirts ----------------------------------------------------------------------------------------------
   { const A = zones.abattoir, g = new THREE.Group(); g.position.set(-7.6, 0, 5.2); A.group.add(g); const r2 = seeded(23), line = new THREE.MeshStandardMaterial({ color: 0x8a7a60, roughness: 1 });
@@ -91,9 +91,9 @@ export function createWorks(zones, G) {
 
   return { S, tick(dt, t, zone) {
     S.t += dt;
-    if (zone === 'road') { const w = G.flag('visited-home') ? 1 : 0; if (w !== S.lit) { S.lit = w; W.forEach((o, i) => { o.visible = i === w; }); }
+    if (zone === 'road') { S.panes.forEach((q, i) => q.tick(dt, W[i].userData.halo)); const w = G.flag('visited-home') ? 1 : 0; if (w !== S.lit) { S.lit = w; W.forEach((o, i) => { o.visible = i === w; }); }
       const p = G.pos(); if (!S.seen && !w && p.z < 23.4 && p.z > 18.5 && p.x > -4) { S.seen = true; S.next = Math.min(S.next, .5); G.attend?.(V(21.7, 3.1, 22.4), { dur: 3, strength: .45, tag: 'works' }); }
-      S.next -= dt; if (S.next < 0) { S.pass = (S.pass || 0) + dt / 2.6; S.man.map.offset.x = 1.1 - S.pass * 2.2; if (S.pass >= 1) { S.pass = 0; S.next = 14 + Math.random() * 20; } } }
+      S.next -= dt; if (S.next < 0) { S.pass = (S.pass || 0) + dt / 2.6; for (const q of S.panes) q.U.manX.value = 1.1 - S.pass * 2.2; if (S.pass >= 1) { S.pass = 0; S.next = 14 + Math.random() * 20; } } }
     else if (zone === 'abattoir') for (const D of S.drops) { if (D.wait > 0) { D.wait -= dt; D.d.visible = false; continue; } D.v += 9.8 * dt; D.y += D.v * dt; D.d.visible = true; D.d.position.y = 1.38 - D.y; if (D.y > 1.37) { D.y = 0; D.v = 0; D.wait = .8 + Math.random() * 3.4; if (Math.random() < .35) G.audio()?.mechanicalTone(900 + Math.random() * 700, 420, .05, 'sine', .012, (Math.random() - .5) * .8); } }
     else if (zone === 'church') S.mist.forEach((m, i) => { m.position.x = (i % 3 - 1) * 3.6 + Math.sin(S.t * .07 + i * 1.9) * 1.2; m.material.opacity = .085 + Math.sin(S.t * .13 + i) * .03; });
     else if (zone === 'ruin') S.steam.forEach((s, i) => { const u = (S.t * .16 + i / 5) % 1; s.position.set(Math.sin(i * 2.1 + S.t * .4) * .04, .06 + u * .42, Math.cos(i * 1.7) * .03); s.scale.setScalar(.07 + u * .22); s.material.opacity = Math.sin(u * Math.PI) * .13; });
