@@ -47,6 +47,7 @@ export async function open() {
       jump(to) {
         const R = E.emptying().RITE, F = (...f) => f.forEach(x => E.storyFlags.add(x)), C = (...c) => c.forEach(x => E.collected.add(x)), S = E.society().S;
         F('santella-road', 'primo-first-contact', 'visited-home', 'talked-ines', 'talked-ottavio'); C('clipping', 'list', 'fork', 'beam'); S.introDone = true;
+        window.__epi.society().S.introAt = window.__epi.ctx.elapsed - 400;
         if (to === 'night') return;
         F('primo-gone', 'first-tea', 'doubt-answered', 'porch-watch', 'prints-end', 'talked-remo', 'talked-widow', 'altar-lit', 'darkroom-cleared'); C('mass', 'photo', 'voicemail');
         Object.assign(R, { gameDone: R.gameDone || 'refused', gameDoneAt: -1000, hemoDone: true, hemoPending: null, hemoEndAt: -1000 }); if (to === 'without' || to === 'ditch') return;
