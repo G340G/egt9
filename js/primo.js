@@ -1,5 +1,5 @@
 // v64 — THE NIGHT IL PRIMO DISAPPEARS.
-// The end of Act I: after the knife and the tape, at the table, he sets his orange earplugs beside
+// The end of Act I: after the milk, at the table, he sets his orange earplugs beside
 // Tobia's plate, whispers something nobody hears (the whole house drops out), says he is going out
 // for a smoke, leaves his black leather jacket on his chair and goes out in his shirt. He does not
 // come back. Act II is the evidence and what each of them says he whispered; Act III is his place.
@@ -224,7 +224,7 @@ export function createPrimoNight(G, H) {
     if (P.window) P.window.boots.material.opacity = 0;
     G.endStory(); G.resetLook?.(); G.block('primo', false); TP.snap = true;
     set('primo-gone'); set('first-tea'); set('first-dead'); set('institution-survives'); P.goneAt = now();
-    X()?.truths?.()?.push('After the knife and the tape Il Primo set his orange earplugs beside Tobia’s plate, whispered something to him, said he was going out for a smoke, and went out in his shirt. He left his jacket on his chair. He did not come back.');
+    X()?.truths?.()?.push('After the milk Il Primo set his orange earplugs beside Tobia’s plate, whispered something to him, said he was going out for a smoke, and went out in his shirt. He left his jacket on his chair. He did not come back.');
     G.journal({ id: 'primo-smoke', title: 'He went out for a smoke', description: 'Il Primo went out for a smoke.', kind: 'witness account', zone: 'home' });
     G.journal({ id: 'primo-whisper', title: 'What he whispered', description: 'He bent down to my ear and said something, and every sound in the house stopped while he said it. I did not hear it. I was the only one close enough to hear it. ' + said(), kind: 'witness account', zone: 'home' });
     question();

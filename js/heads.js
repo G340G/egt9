@@ -46,8 +46,13 @@ function weldedNormals(pos, index, weld) {
   for (let i = 0; i < n; i++) { const w = weld[i] * 3, l = Math.hypot(W[w], W[w + 1], W[w + 2]) || 1; for (let k = 0; k < 3; k++) N[i * 3 + k] = W[w + k] / l; }
   return N;
 }
+// egt9: nobody in the house is old. The older skulls lean towards a younger one of the same house, and keep their own
+// nose and mouth; the skins were mixed the same way by scripts/younger-skins.py. The number is the age they end with
+const YOUNGER = { ines: ['marta', .7, 33], ottavio: ['first', .5, 37], anna: ['livia', .45, 30], sergio: ['dario', .3, 35], pino: ['dario', .3, 32], walter: ['sergio', .62, 35], franco: ['sergio', .42, 44], the_widow: ['marta', .68, 33] };
+const ageOf = (name) => YOUNGER[name]?.[2] ?? META.heads[name].age;
 function headData(name) {
   const C = common(), H = META.heads[name], p16 = new Int16Array(BIN, H.pos, C.n * 3), pos = new Float32Array(C.n * 3); for (let i = 0; i < C.n * 3; i++) pos[i] = p16[i] * Q16;
+  if (YOUNGER[name]) { const [k, q] = YOUNGER[name], b = new Int16Array(BIN, META.heads[k].pos, C.n * 3); for (let i = 0; i < C.n * 3; i++) pos[i] += (b[i] * Q16 - pos[i]) * q; }
   for (let i = 0; i < C.n; i++) pos[i * 3 + 1] -= DY;
   const nor = weldedNormals(pos, C.index, C.weld);
   if (!C.morphN) C.morphN = C.dense.map(d => { const q = pos.slice(); for (let i = 0; i < q.length; i++) q[i] += d[i]; const m = weldedNormals(q, C.index, C.weld); for (let i = 0; i < m.length; i++) m[i] -= nor[i]; return m; });
@@ -235,7 +240,7 @@ export function buildHead(P, head, spec) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.BufferAttribute(C.uv, 2)); g.setIndex(new THREE.BufferAttribute(C.shown, 1));
   g.morphTargetsRelative = true; g.morphAttributes.position = C.dense.map(a => new THREE.BufferAttribute(a, 3)); g.morphAttributes.normal = C.morphN.map(a => new THREE.BufferAttribute(a, 3));
   const map = C.skins[name] || (C.skins[name] = C.tex(name + '.jpg', true));
-  const mat = new THREE.MeshStandardMaterial({ map, normalMap: C.nor, normalScale: new THREE.Vector2(.55 + H.age / 90, .55 + H.age / 90), roughness: .56 });
+  const mat = new THREE.MeshStandardMaterial({ map, normalMap: C.nor, normalScale: new THREE.Vector2(1, 1).multiplyScalar(ageOf(name) < 36 ? .24 : ageOf(name) < 50 ? .42 : 1.1), roughness: .54 });
   const skull = new THREE.Mesh(g, mat); skull.position.y = DY; skull.castShadow = true; skull.receiveShadow = false; head.add(skull); g.computeBoundingSphere(); g.boundingSphere.radius *= 1.1;
   P.skull = skull; P.headMat = mat; P.headGeo = g; P.headData = D; P.faces = [skull]; P.headName = name; P.bigHead = true;
   // the lashes move with the lids
@@ -243,7 +248,7 @@ export function buildHead(P, head, spec) {
   // in the shadow maps a head is an egg: nine thousand triangles with twenty-eight reads each are not worth a shadow
   { const sh = new THREE.Mesh(EGG || (EGG = new THREE.SphereGeometry(1, 12, 9)), EGGM || (EGGM = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }))); sh.scale.set(.078, .118, .098); sh.position.set(0, .12, 0); sh.castShadow = true; head.add(sh); P.headShade = sh; skull.castShadow = false; }
   // the eyes
-  const em = new THREE.MeshStandardMaterial({ map: eyeTexture(spec.eyes ?? face.eyes ?? 0x4a3a2a, .6), roughness: .16, metalness: 0 });
+  const em = new THREE.MeshStandardMaterial({ map: eyeTexture(spec.eyes ?? face.eyes ?? 0x4a3a2a, ageOf(name) < 40 ? .2 : .6), roughness: .16, metalness: 0 });
   P.eyes = H.eyes.map((e) => { const m = new THREE.Mesh(eyeGeometry(), em); m.scale.setScalar(H.er * .86); m.position.set(e[0], e[1], e[2] + H.er * .1); m.castShadow = false; head.add(m); return m; });
   P.gaze = { x: 0, y: 0, tx: 0, ty: 0, t: 0 };
   // what the rest of the game asks of a face: ears for glasses and earrings, a mouth for smoke

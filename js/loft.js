@@ -214,6 +214,6 @@ export function createLoft(ctx, G) {
   }
   function page() { const w = F.has('wind-widow'), m = F.has('wind-remo'); ctx.journal({ id: 'knocking', title: 'Knocking', description: [w && 'The Widow heard knocking over the works, all last winter. She asked. They told her it was the wind.', m && 'Don Remo: whoever knocks, you ask who it is. There is only one answer, and it is not a name.'].filter(Boolean).join(' '), kind: 'observation', zone: w ? 'ruin' : 'church' }); }
   settle();
-  return { S, tick, height, intercept, put, build, onKey(code) { if (code !== 'KeyE' || !S.hold || !ctx.canAct()) return false; put(); return true; }, get holding() { return !!S.hold; }, ANSWER,
+  return { S, settle, tick, height, intercept, put, build, onKey(code) { if (code !== 'KeyE' || !S.hold || !ctx.canAct()) return false; put(); return true; }, get holding() { return !!S.hold; }, ANSWER,
     onEnterZone(n) { if (n !== 'loft') { ctx.cancel('loft'); S.asked = false; if (S.peer) unpeer(); } }, comeTo() { ctx.cancel('loft'); S.asked = false; S.going = false; if (S.peer) unpeer(); if (S.hold) put(true); ctx.block('loft', false); } };
 }

@@ -45,7 +45,7 @@ Three acts in one night and the morning after. Each mission follows from the one
 
 1. **The road and the porch.** In the mailbox, the first thing on the way in, a newspaper from 1977: thirteen dead in a country church, a tape recorder still running. A few steps on, on the same verge, a santella with her face scraped off and thirteen tin hearts, her lamp going out. Tobia has to light it. If he walks past her, Il Primo sends him back: *nobody comes into this house past her in the dark.* Il Primo waits under the yard lamp with a book and a cigarette. He is kind. He knew Tobia's name before Tobia said it. He walks him in.
 2. **The table.** Il Primo introduces the eleven. Ines feeds Tobia before she asks his name. Ottavio taps the table and waits for the answer through the wood. The house's three objects say what this place is: the *seating list* (fourteen places, the fourteenth line scratched out), the *tuning fork* (Ottavio's proof that there was a sound) and the *carved beam* (Marta's memories, cut until they are no longer true).
-3. **The knife and the tape.** Dario sets a cassette recorder on the cloth. The game is old: spread your fingers and stab between them on the beat, and keep still in the silence. Il Primo watches and writes in a ledger. Tobia can take the knife or refuse it. Either choice is remembered.
+3. **The milk.** One carton goes round the table, a mouthful each, and it is found to be empty in somebody's hand. Il Primo watches and writes in a ledger. The house takes its time: two introductions and one question before it, nothing more. The strangeness comes in waves, with quiet between them, and not all at once.
 4. **He went out for a smoke.** Il Primo gets up, hangs his jacket on his chair and walks the length of the table, touching every chair back. He sets his orange earplugs beside Tobia's plate, bends to his ear and says something, and every sound in the house stops while he says it. *Vado a fumare.* He goes out in his shirt. He does not come back. After one cigarette's worth of time Dario says it: *it was you he spoke to. Where is he?*
 
 ### Act II — The house without him
@@ -57,7 +57,7 @@ The answer Tobia gives at the table decides who comes for him (see *Doubt* below
 7. **The empty house.** The Widow has a burned photograph of the thirteen, with a fourteenth face cut out. Aurelio's Discman is there, with a disc in it. It is the nearest anyone comes to hearing the record.
 8. **The dark room.** Under the farmhouse, among chairs and partitions, are six records of 1977: the heater, the wax earplugs, Il Primo's paperback with the timings in its margins, the reel transport with no tape, the coroner's copy, and fourteen signs scratched in the plaster. A member comes down the stairs while Tobia is there. He has to hide.
 9. **The ditch.** Out in the field, under the black poplar, a rope hangs in the water with a paper tied to it in Aurelio's hand. Two from the house come down across the field. They believe Tobia is hiding a body. What he tells them decides whether they go back up, or whether one of them goes for his throat.
-10. **The hospital.** At the table someone goes down: too much SATRAGNOSIUM, or a wound from the knife that went bad. Tobia can carry them to his car and drive through the fog, or let the house put them to bed. On the provinciale, the breathing beside him gets longer, and then stops.
+10. **The hospital.** At the table someone goes down: too much SATRAGNOSIUM. Tobia can carry them to his car and drive through the fog, or let the house put them to bed. On the provinciale, the breathing beside him gets longer, and then stops.
 
 ### Act III — The ledger
 
@@ -78,14 +78,20 @@ Il Primo's absence is the engine of Act II. It is not a cutscene: it changes who
 - **What Tobia finds can be told or kept.** When he has followed the footprints to where they stop, someone in the house asks where they go. The truth reassures the carers and enrages the faithful. A lie is safe until two people compare notes.
 - **Suspicion is a body, not a bar.** No meter is shown. Suspicion shows in who stops talking when Tobia comes in, who stands between him and the door, and who takes the knife off the board.
 
+## The lit window
+
+Over the works a window is lit all night. It is too high. Three crates lie about the yard; they can be lifted, set down and stacked, and from the second one he can see in and climb in. The room is his own size: a pressed shirt, a portrait of an ape in a collar painted in blue, and a steel door. Somebody behind it asks who is knocking. What to answer is told, in pieces, by the widow and by Don Remo. Behind the door is a round steel chamber with fourteen holes at the height of the floor. There he finds the needle: without it the record in the cellar cannot be played, and the story does not end.
+
 ## Violence
 
 - Killings **happen**, and they leave bodies. A death is either seen, or found afterwards where it happened. Nobody vanishes off the map without trace, and the house goes on eating with them.
-- **Seven of them die in front of him**, if he is near: Franco on the altar, Anna walled into a bay of the cellar, Marta with her own memoirs cut into her, Walter in the shed, Gabri in his car in the canal, Livia in the confessional with a gas stove, Sergio in a chair in the light of a lamp. The scene is not cut short and it is not explained. The people who do it are gentle, and tidy up.
+- **Seven of them die in front of him**, if he is near: Dario on the altar, Anna walled into a bay of the cellar, Marta with her own memoirs worked on her in red cross-stitch, Walter in the shed, Gabri in his car in the canal, Livia in the confessional with a gas stove, Sergio in a chair in the light of a lamp. The scene is not cut short and it is not explained. The people who do it are gentle, and tidy up.
 - **At least three are seen in any playthrough.** The house waits for him to be there. He can look at the floor (hold E); the sound does not stop, and the journal writes down that he looked away.
 - **When Tobia is killed he can open his eyes.** He is on the porch, there is no mark on him, his nose has bled down his front. Everything he found is still in his pockets, everybody dead is still dead, and the killer asks whether he slept. Whether he died is not said.
 - At the worst moment the picture becomes an engraving: black, white, and the red of the blood. It is used for nothing else.
 - When someone comes for Tobia, **surviving is hard**: a sequence of fast, different actions (break the grip, twist the wrist, shove, run) with no hints on hard difficulty. A mistake costs the next window, and a second mistake is death.
+
+- **The worst of it is quiet.** A red thread turning in a bowl of milk, a side of beef in an ironed shirt with a stain the size of a coin. Nothing spurts, and nothing lands on the glass.
 
 ## Dread: what happens in between
 

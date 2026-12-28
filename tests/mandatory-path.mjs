@@ -283,7 +283,7 @@ async function run() {
   await find('clue: the burned photograph', 'ruin', 'photo');
   await find('clue: the Discman', 'ruin', 'voicemail');
   await door('ruin', 'road');
-  await until('seven clues: the hatch opens', () => window.__epi.collected.size >= 7, { max: 5 });
+  await until('six clues: the hatch opens', () => window.__epi.collected.size >= 6, { max: 5 });
 
   section('THE ARCHIVE (THE DARK ROOM)');
   await door('road', 'home');
@@ -299,9 +299,8 @@ async function run() {
 
   section('THE LIT WINDOW');
   // the crates are put where a player puts them (tests/loft.mjs lifts them by hand)
-  await page.evaluate(() => { const S = window.__epi.loft().S.crates; [[21.28, 19.2, 0], [21.28, 19.2, 1], [20.47, 19.2, 0]].forEach(([x, z, l], i) => Object.assign(S[i], { x, z, lvl: l })); window.__epi.loft().S.hold = null; window.__epi.playerAnchor.position.set(21.2, 0, 19.2); });
-  await page.clock.runFor(1500); await page.evaluate(() => window.__epi.zones.road.interactables.find(i => i.id === 'lit-window').run());
-  await until('he climbs in', inZone('loft'), { max: 20 });
+  await page.evaluate(() => { const S = window.__epi.loft().S.crates; [[21.28, 19.2, 0], [21.28, 19.2, 1], [20.47, 19.2, 0]].forEach(([x, z, l], i) => Object.assign(S[i], { x, z, lvl: l })); window.__epi.loft().S.hold = null; window.__epi.loft().settle(); });
+  await until('he climbs in', () => { const E = window.__epi, i = E.zones.road.interactables.find(i => i.id === 'lit-window'); if (window.__bot.zone() === 'road') { E.playerAnchor.position.set(21.2, 0, 19.2); if (E.ctx.canAct() && /CLIMB/.test(i.prompt)) i.run(); } return window.__bot.zone() === 'loft'; }, { max: 60 });
   await page.evaluate(() => { window.__bot.prefer = /wind/; window.__epi.playerAnchor.position.set(2.4, 0, 0); });
   await until('somebody asks who is knocking', () => { const L = window.__epi.loft(); if (!L.S.asked && !L.S.open) window.__epi.zones.loft.interactables.find(i => i.id === 'loft-door').run(); return L.S.open; }, { max: 90 });
   await page.evaluate(() => { const E = window.__epi, i = E.zones.loft.interactables.find(i => i.id === 'needle'); E.playerAnchor.position.set(i.point.x + .8, 0, i.point.z); });

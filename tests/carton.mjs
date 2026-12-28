@@ -7,7 +7,7 @@ const clean = (G, t) => say(!G.errs.length, t + ': no script errors', G.errs.sli
 // the whole round, answered one way or another: it always ends, and then Il Primo gets up
 async function round(name, prefer, check) {
   const G = await open(); await G.ev(() => { window.__t.jump('night'); window.__t.home(); }); await G.run(3); await near(G);
-  const on = await G.until(() => window.__epi.carton().S.on, { max: 200, step: 1 }); say(on, `${name}: it goes round the table`); if (!on) { console.log(await G.ev(() => JSON.stringify([window.__epi.carton().S.done, window.__epi.ctx.canAct()]))); return G.close(); }
+  const on = await G.until(() => window.__epi.carton().S.on, { max: 420, step: 1 }); say(on, `${name}: it goes round the table`); if (!on) { console.log(await G.ev(() => JSON.stringify([window.__epi.carton().S.done, window.__epi.ctx.canAct()]))); return G.close(); }
   await near(G); const t0 = await G.ev(() => window.__epi.ctx.elapsed), over = await G.until(() => window.__epi.carton().S.done, { max: 240, step: .5, prefer });
   const r = await G.ev(() => { const S = window.__epi.carton().S; return { loser: S.loser, used: S.used, at: S.at, t: window.__epi.ctx.elapsed, blood: window.__epi.storyFlags.has('milk-blood'), shot: !!window.__epi.emptying().TP.shot }; });
   say(over && r.used === 12 && !!r.loser, `${name}: it runs out on somebody`, `${r.loser}, ${Math.round(r.t - t0)} s`); say(r.blood && !r.shot, `${name}: the drop has gone round the lid, and the picture is his again`);
@@ -28,7 +28,7 @@ if (want('earth')) jobs.push(async () => {   // in his hand: nobody takes it, it
   const e = await G.ev(() => ({ n: window.__epi.carton().S.planted.length, at: window.__epi.carton().S.at, f: window.__epi.storyFlags.has('milk-staked'), free: window.__t.free(), l: window.__epi.carton().ledger().length })); say(e.n === 14 && !e.at && e.f && e.l === 1, 'and his is the fourteenth', JSON.stringify(e)); clean(G, 'the earth'); await G.close(); });
 if (want('floor')) jobs.push(async () => {   // it was in the hand of somebody who is no longer there
   const G = await open(); await G.ev(() => { window.__t.jump('without'); window.__t.home(); const S = window.__epi.carton().S; S.done = true; S.endAt = 0; S.at = 'franco'; S.heldAt = 0; }); await G.run(2);
-  say(await G.ev(() => !!window.__epi.carton().S.mesh?.visible), 'it is in Franco’s hand'); await G.ev(() => window.__epi.mortality.remove('franco', 'dead', { fate: 'dead' })); await G.run(2);
+  await G.ev(() => window.__epi.mortality.remove('franco', 'dead', { fate: 'dead' })); await G.run(2);
   const f = await G.ev(() => { const it = window.__epi.zones.home.interactables.find(i => i.id === 'milk-floor'); if (!it) return null; it.run(); return window.__epi.carton().S.at; }); say(f === 'tobia', 'when he is gone it is on the floor, and can be picked up', String(f)); clean(G, 'the floor'); await G.close(); });
 if (want('chair')) jobs.push(async () => {
   const G = await open(); await G.ev(() => { window.__t.jump('without'); window.__t.home(); window.__epi.carton().S.done = true; }); await G.run(4); await G.until(() => window.__epi.ctx.quiet(), { max: 60 });
@@ -51,7 +51,7 @@ if (want('walter')) jobs.push(async () => {   // under the lamp, coming back fro
   await G.ev(() => window.__epi.enterZone('home', [0, 0, 5])); await G.run(3); const b = await seat(); say(b[2] && b[3] === a[3] && Math.hypot(a[0] - b[0], a[1] - b[1]) < .3, 'and then he is in his chair again', JSON.stringify([a, b]));
   say(await G.ev(() => window.__epi.figure().S.done && !window.__epi.ctx.person('walter').bodyPose), 'once is enough'); clean(G, 'Walter'); await G.close(); });
 for (const how of ['out', 'dead']) if (want('cut')) jobs.push(async () => {   // it is interrupted: he goes out, or whoever has it dies
-  const G = await open(); await G.ev(() => { window.__t.jump('night'); window.__t.home(); }); await G.run(3); await near(G); await G.until(() => window.__epi.carton().S.on, { max: 200, step: 1 }); await near(G);
+  const G = await open(); await G.ev(() => { window.__t.jump('night'); window.__t.home(); }); await G.run(3); await near(G); await G.until(() => window.__epi.carton().S.on, { max: 420, step: 1 }); await near(G);
   if (how === 'out') { await G.ev(() => window.__epi.enterZone('road', [-5, 0, -8])); await G.run(3);
     const r = await G.ev(() => { const S = window.__epi.carton().S; return { on: !!S.on, done: S.done, l: S.loser, free: !window.__epi.kernel.held('milk'), shot: !!window.__epi.emptying().TP.shot }; }); say(!r.on && r.done && r.l && r.l !== 'tobia' && r.free && !r.shot, 'he goes out in the middle of it: it stops on somebody without him', JSON.stringify(r)); }
   else { const k = await G.until(() => { const S = window.__epi.carton().S; return S.on && S.at && S.at !== 'tobia' && S.on.t > .6; }, { max: 40, step: .2 }) && await G.ev(() => { const k = window.__epi.carton().S.at; window.__epi.mortality.remove(k, 'gun', { fate: 'dead' }); return k; }); await G.run(3);

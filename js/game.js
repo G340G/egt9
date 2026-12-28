@@ -45,6 +45,7 @@ import { createDiscman } from './discman.js';
 import { buildProvinciale, headBeams } from './drive.js';
 import * as TREES from './trees.js';
 let PROV = null;
+import { createStill } from './still.js';
 import { beefSide, bloodTexture, spaceFrame, shutterTexture, fleshMats, ghostTexture, boneTexture, paintMat, stainCloth, paintDrop, paintPool } from './flesh.js';
 
 // ---- v3.2 shared state: declared before any zone is built ----
@@ -95,7 +96,7 @@ const CHOICE_EFFECTS = {
 };
 const camDir2 = new THREE.Vector3();
 let society = null, notebook = null, outings = null, zoneEntry = null, nbUI = null, discman = null;
-let white = null, belief = null, emptying = null, vanishing = null, deaths = null, sixth = null, dread70 = null, dialogueNpc = null, padania = null, attention = null, gun = null, confide = null, carton, loft = null, chair = null, figure = null;   // v41: the rites of emptying and the third-person view
+let still = null, white = null, belief = null, emptying = null, vanishing = null, deaths = null, sixth = null, dread70 = null, dialogueNpc = null, padania = null, attention = null, gun = null, confide = null, carton, loft = null, chair = null, figure = null;   // v41: the rites of emptying and the third-person view
 let bokeh = null, zoomPulse = 0, presence = 0;
 let stalker = null, stalkerZone = null, digEntry = null, digProgress = 0, digDone = false, candlesLit = 0;
 let narrationTimer = null, rightMouse = false;
@@ -1714,7 +1715,7 @@ function buildHome() {
   const crack=new THREE.Mesh(new THREE.PlaneGeometry(.5,1.4),new THREE.MeshBasicMaterial({map:crackTexture(),transparent:true,depthWrite:false}));crack.position.set(-9.81,1.55,-5.1);crack.rotation.y=Math.PI/2;z.group.add(crack);
   const glass=new THREE.Mesh(new THREE.CylinderGeometry(.035,.03,.1,14,1,true),new THREE.MeshStandardMaterial({color:0xcfd8d4,roughness:.1,transparent:true,opacity:.45,side:THREE.DoubleSide}));glass.position.set(-8.66,.99,-3.45);z.group.add(glass);
   const wallEar=new THREE.Mesh(new THREE.SphereGeometry(.12,8,6),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));wallEar.position.set(-9.55,1.5,-5.1);z.group.add(wallEar);storyRef.wallEar=wallEar;
-  z.interactables.push({id:'dario-wall-listen',type:'event',object:wallEar,point:wallEar.position,radius:2.6,prompt:'[ E ] PRESS YOUR EAR TO THE WALL — VOICES',requiresFlags:['talked-ines','talked-ottavio'],blockedHint:'Muffled voices behind the plaster. Speak with Ines and Ottavio first.',run:startDarioEavesdrop});
+  z.interactables.push({id:'dario-wall-listen',type:'event',object:wallEar,point:wallEar.position,radius:2.6,prompt:'[ E ] PUT YOUR EYE TO THE CRACK — VOICES',requiresFlags:['talked-ines','talked-ottavio'],blockedHint:'Muffled voices behind the plaster. Speak with Ines and Ottavio first.',run:startDarioEavesdrop});
   // Evidence, each resting on a real surface.
   addClueMesh(z.group,new THREE.Vector3(T.south[0]+.27,T.topY,T.south[1]-.42),'Seating List','Thirteen names, one for each chair. Under them a fourteenth, rubbed out so hard the paper tore. That is where you are sitting.','list','paper',{requiresFlag:'talked-ines',blockedHint:'Speak with Ines before reading her seating list.'});
   addClueMesh(z.group,new THREE.Vector3(8.6,storyRef.sideTableY,-2.12),'Tuning Fork','A tuning fork engraved A=415 — baroque pitch, a semitone under the modern A. The note does not match the one in your head.','fork','fork',{requiresFlag:'talked-ottavio',blockedHint:'Speak with Ottavio before touching his tuning fork.'});
@@ -1853,7 +1854,7 @@ function addHangingCarcass(group,x,z,phase=0) {
   const chainMat=mat(0x272a27,.56,{metalness:.62,map:TEX.rust});
   const chain=new THREE.Mesh(new THREE.CylinderGeometry(.018,.024,.42,7),chainMat);chain.position.y=3.17;rig.add(chain);
   const hook=new THREE.Mesh(new THREE.TorusGeometry(.09,.022,7,14,Math.PI*1.35),M.rust);hook.position.y=2.95;hook.rotation.x=Math.PI/2;rig.add(hook);
-  const side=beefSide({seed:3+Math.round(phase*10),height:2.62});side.position.y=2.86;side.rotation.y=(phase%1-.5)*.35;rig.add(side);
+  const side=beefSide({seed:3+Math.round(phase*10),height:2.62});side.position.y=2.86;side.rotation.y=(phase%1-.5)*.35;rig.add(side);pivot.userData.rig=rig;pivot.userData.side=side;
   const half=side.userData.hooks[1].x;
   const bar=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,half*2+.3,8),M.rust);bar.rotation.z=Math.PI/2;bar.position.y=2.9;rig.add(bar);
   for(const sd of [-1,1]){const h=new THREE.Mesh(new THREE.TorusGeometry(.07,.016,6,12,Math.PI*1.4),M.metal);h.position.set(sd*half,2.84,0);h.rotation.set(Math.PI/2,0,sd*.4);rig.add(h);}
@@ -1908,7 +1909,7 @@ function buildAbattoir() {
   addDoor(z.group,0,9.85,'the road','road',[27,0,29]);
   z.mist=addFog(z.group,32,27,0x8b8177,113);
   z.solids.push({minX:-12,maxX:-11.7,minZ:-10,maxZ:10},{minX:11.7,maxX:12,minZ:-10,maxZ:10},{minX:-12,maxX:12,minZ:-10.2,maxZ:-9.8},{minX:-12,maxX:-4.5,minZ:9.7,maxZ:10},{minX:4.5,maxX:12,minZ:9.7,maxZ:10});
-  z.carcasses=carcasses;return z;
+  z.carcasses=carcasses;storyRef.dressed=carcasses[2];return z;
 }
 
 function buildCellar() {
@@ -1944,7 +1945,7 @@ function buildCellar() {
   const hanging=makeNPC(z.group,-7.0,-4.9,'The Coat',0x141614,1);hanging.object.scale.set(.72,1.12,.72);hanging.prompt='[ E ] EXAMINE — THE COAT';
   hanging.dialogue={line:'The sleeves are still warm.',choices:['Who left it here?','Do not touch it.'],replies:['The person who borrows other people’s clothes when he is cold.','It has already been touched. From the side you cannot see.']};
   addDoor(z.group, 0, 7.95, 'the stairs', 'home', [7.5, 0, -5.2]);
-  const darkDoor=addDoor(z.group,8.25,0,'the dark room','darkroom',[0,0,9.3],true,{rotationY:Math.PI/2,style:'hatch'});darkDoor.requiresFlag='altar-lit';darkDoor.requiredClues=7;darkDoor.blockedHint='The three altar candles must be lit before the side door will open.';darkDoor.prompt='[ E ] ENTER THE DARK ROOM';
+  const darkDoor=addDoor(z.group,8.25,0,'the dark room','darkroom',[0,0,9.3],true,{rotationY:Math.PI/2,style:'hatch'});darkDoor.requiresFlag='altar-lit';darkDoor.requiredClues=6;darkDoor.blockedHint='The three altar candles must be lit before the side door will open.';darkDoor.prompt='[ E ] ENTER THE DARK ROOM';
   const turntableEntry = { id: 'listen', type: 'listen', object: disc, point: disc.position, radius: 3.0, prompt: '[ E ] LISTEN TO THE WHITE', title: 'The White', requiresFlag:'darkroom-cleared', blockedHint:'The room has not been searched. Find what the recording contains before you listen.' };
   z.interactables.push(turntableEntry);
   z.mist = addFog(z.group, 18, 22, 0x8d8c7d, 92);
@@ -2032,7 +2033,7 @@ buildMaterialWorldV7();
 const abattoirEntrance = zones.road.interactables.find(i => i.destination === 'abattoir');
 if (abattoirEntrance) { abattoirEntrance.requiredClues = 0; abattoirEntrance.requiresFlag = 'darkroom-cleared'; abattoirEntrance.blockedHint = 'A new chain on the door. Somebody would like his archive searched first.'; }
 const cellarDoor = zones.home.interactables.find(i => i.destination === 'cellar');
-if (cellarDoor) cellarDoor.requiredClues = clueCount - 1;
+if (cellarDoor) cellarDoor.requiredClues = clueCount - 2;   // egt9: the carved beam is there for whoever looks up; nobody is held back by it
 
 // All collectibles and progress are per-playthrough. Old clue saves are
 // discarded on load; a fresh visit always begins with every clue and relic present.
@@ -2640,11 +2641,11 @@ function updateProgress() {
       : '[ E ] LOCKED — A NEW CHAIN ON THE DOOR';
     if (abattoirEntrance.slab) abattoirEntrance.slab.material = unlocked ? M.wood : M.rust;
   }
-  // v60: the hatch opens on the seven things found before the ledger
-  const shut = n < clueCount - 1;
+  // v60: the hatch opens on what is found before the ledger (the carved beam may be missed)
+  const shut = n < clueCount - 2;
   if (cellarDoor) {
     cellarDoor.locked = shut;
-    cellarDoor.prompt = shut ? `[ E ] LOCKED — ${clueCount - 1 - n} THINGS STILL TO FIND` : '[ E ] DESCEND — THE CELLAR';
+    cellarDoor.prompt = shut ? `[ E ] LOCKED — ${clueCount - 2 - n} THINGS STILL TO FIND` : '[ E ] DESCEND — THE CELLAR';
     if (cellarDoor.slab) cellarDoor.slab.material = shut ? M.rust : M.wood;
   }
   $('journal-total').textContent = `${journal.length} ITEMS CATALOGUED`;
@@ -2819,7 +2820,7 @@ function collectClue(item) {
   const ix = zone.interactables.indexOf(item); if (ix >= 0) zone.interactables.splice(ix, 1);
   dread = Math.min(1, dread + .13); updateProgress();
   if (!openDocument(item.id)) storyLine('(' + item.description + ')');
-  if (collected.size === clueCount - 1 && !collected.has('butcher-ledger')) showToast('THE HATCH IN THE KITCHEN IS OPEN.');
+  if (collected.size === clueCount - 2 && !collected.has('butcher-ledger')) showToast('THE HATCH IN THE KITCHEN IS OPEN.');
   if (collected.size >= 7 && (currentZone === 'road' || currentZone === 'forest') && audio?.activeMusic?.name !== 'krautmeth') audio?.playMusic('krautmeth', { loop: true, fadeIn: 3 });
   // v26: a clue is a discovery, never a death. Deaths are paced by the story (see TRAGEDY).
 }
@@ -3588,7 +3589,7 @@ const has=(f)=>storyFlags.has(f), got=(id)=>collected.has(id);
 function clueStep(id,zoneName,talkFlag,talkText,text){return[
   ...(talkFlag?[{id:'talk-'+id,zone:zoneName,done:()=>mortality.told(talkFlag)||got(id),text:talkText}]:[]),
   {id:'clue-'+id,zone:zoneName,done:()=>got(id),text}];}
-// v60 — the one road, in the order of STORY.md: the porch and the table; the knife and the tape; the empty
+// v60 — the one road, in the order of STORY.md: the porch and the table; the milk; the empty
 // chair; out to look for him (the road, the church, the Widow's); the archive under the house; the ditch; the
 // hospital; the ledger and the hooks; the platter. Things already done in another order still count.
 // egt9: the list was built five or six times a frame. Inside a frame it is built once, and again if a flag or a clue changes
@@ -4977,7 +4978,7 @@ function buildHarpsichord(group, x, zFront) {
   const seat = roundedHousing(.5, .05, .32, .03, mat(0x5a2a22, .9), .01); seat.position.y = .48; stool.add(seat);
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const l = new THREE.Mesh(turned, M.darkWood); l.scale.set(.8, .74, .8); l.position.set(sx * .2, 0, sz * .11); stool.add(l); }
   const st = addWoodTable(group, x + 1.57, zFront + .3, .5, .42, .66, 9);
-  storyRef.sideTableY = .66 + .66 * .045 + .025;
+  storyRef.sideTableY = .66 + .66 * .045 + .025; storyRef.sideTable = [x + 1.57, zFront + .3];
   const hammer = new THREE.Group(); hammer.position.set(x + 1.47, storyRef.sideTableY + .012, zFront + .38); group.add(hammer);
   const hh = new THREE.Mesh(new THREE.CylinderGeometry(.012, .014, .12, 10), M.darkWood); hh.rotation.z = Math.PI / 2; hammer.add(hh);
   const hhead = new THREE.Mesh(new THREE.CylinderGeometry(.009, .009, .07, 10), mat(0x8c8a80, .3, { metalness: .9 })); hhead.position.x = -.08; hammer.add(hhead);
@@ -5438,10 +5439,10 @@ const TRAGEDY = {
     missed: 'Not witnessed. When you came back, Anna’s ladle was washed and hung up, and there was a new wall in the cellar, the mortar still soft.' },
   marta: { cast: ['Livia'], victim: 'Marta', killer: 'livia', zone: 'cellar', near: ['home'],
     ripe: (st, d, m) => d >= 1 && aliveP('Livia') && st >= 6,
-    sign: ['Livia', 'Livia sits beside Marta and asks her to tell the summer kitchen again, slowly, from the beginning. She is holding the burin under the table.'],
+    sign: ['Livia', 'Livia sits beside Marta and asks her to tell the summer kitchen again, slowly, from the beginning. She is threading a needle under the table, without looking.'],
     heard: ['(Under the floor, Marta’s voice, telling a childhood: a summer kitchen, flour, a dog asleep. It stops in the middle of a word.)', 'Tobia: I go on looking at my hands until my nose starts to bleed.'],
-    after: ['cellar', -3.5, 1.0, -.4, 'The sheet on the table', 'You lift one corner. It is written on her in italics, very small, as far as the wrist. The last word is in a different hand from the others. It says: gold.'],
-    missed: 'Not witnessed. Marta told her last memory to Livia under the heat lamp while you were elsewhere. Livia came up with the burin wrapped in a napkin and washed it twice.' },
+    after: ['cellar', -3.5, 1.0, -.4, 'The sheet on the table', 'You lift one corner. It is worked on her in red cross-stitch, very small and very even, as far as the wrist. The last word is in a different hand from the others. It says: gold.'],
+    missed: 'Not witnessed. Marta told her last memory to Livia under the heat lamp while you were elsewhere. Livia came up with a reel of red thread. It was empty. She put it back in the drawer with the others.' },
   walter: { cast: [], victim: 'Walter', killer: null, zone: 'road', near: ['home', 'church'],
     ripe: (st, d, m) => storyFlags.has('altar-lit') && st >= 5,
     sign: [null, 'Walter checks a coil of wire against a page in his notebook and says to his soup that the charge has to be tested by a man who understands it. Anna asks him if he wants more.'],
@@ -5653,8 +5654,8 @@ function stationDef(id) {
       journal: 'Heard, not seen. A wall went up in the cellar while you ate Anna’s soup at the table upstairs. Through the floor: the trowel, the bricks, Anna asking whether it was still warm. Then only the trowel.',
       lines: [[.5, 'Tobia: Ines puts a bowl in front of me. Anna’s soup. Anna is not at the table.'], [4, '(Below the floor: the scrape of a trowel. A brick set down. Another.)'], [8, 'Anna (below the floor, muffled): Is it warm? Tell me it is still warm.'], [11.5, 'Ines: It is warm, Anna.'], [14.5, '(The scraping slows. A last bowl is passed through the gap. Then only the trowel.)'], [18, 'Tobia: I finish the soup. The trowel stops.']] },
     marta: { roman: 'V', name: 'MARTA', quote: '“You have been so careful with your memories. Be careless.” — One must still have chaos in oneself to give birth to a dancing star.', zone: 'cellar', dur: 19, pastorale: ['clay', 'Cracked clay under full sun. One cloud crosses.'], victim: 'Marta',
-      journal: 'Under the heat lamp Livia took dictation, carving Marta’s memories into her skin while Marta narrated a golden childhood, until she could not find the next one. That night the nosebleeds began among the others.',
-      lines: [[.5, 'Il Primo: You have been so careful with your memories, Marta. Be careless.'], [4, 'Marta: A summer kitchen. My mother’s hands white with flour.'], [7.5, '(Livia does not speak. She carves what she hears.)'], [9.5, 'Marta: The sun on the tiles. A dog asleep under the table. Everything gold.'], [13.5, 'Marta: Gold… it was… (she cannot find the next one)'], [16.5, 'Tobia: Upstairs someone’s nose begins to bleed. Then another.']] },
+      journal: 'Under the heat lamp Livia took dictation, working Marta’s memories in red cross-stitch, on Marta, while Marta narrated a golden childhood, until she could not find the next one. That night the nosebleeds began among the others.',
+      lines: [[.5, 'Il Primo: You have been so careful with your memories, Marta. Be careless.'], [4, 'Marta: A summer kitchen. My mother’s hands white with flour.'], [7.5, '(Livia does not speak. She sews what she hears.)'], [9.5, 'Marta: The sun on the tiles. A dog asleep under the table. Everything gold.'], [13.5, 'Marta: Gold… it was… (she cannot find the next one)'], [16.5, 'Tobia: Upstairs someone’s nose begins to bleed. Then another.']] },
     gabri: { roman: 'VI', name: 'GABRI', quote: 'I love those who do not know how to live except by going under.', zone: 'pastorale', set: 'levee', dur: 19, pastorale: ['river', 'The river back in its bed, brown and slow.'], victim: 'Gabri', muffle: true,
       journal: 'Seen quiet. A car on the levee, the river rising, the album played to the only one in the car without earplugs. Ines passed him the thermos through the window. He asked whether everyone was looking at him. Everyone was.',
       lines: [[.6, '(The sound has been removed. A car on the levee. The river is rising.)'], [5, 'Ines: (through the window, the thermos) Drink. It is warm.'], [9, 'Gabri: Is everyone looking at me?'], [12, 'Il Primo: Everyone.'], [15.5, '(Gabri smiles at the windscreen. His head comes to rest against the glass.)']] },
@@ -6079,9 +6080,11 @@ function startDarioEavesdrop() {
     [14, 'Dario (through the wall): He has not gone. He is listening.', 3],
     [17.6, 'Dario (through the wall): Tell me where to stand.', 3]]),
     [21, 'Tobia: I could knock on this wall. I do not.', 0]] };
-  setCinema(true);
+  setCinema(true); storyScene.look = still.open(mortality.here('primo') ? [1, 2, 3] : [1, 3]);
 }
 function updateDarioEavesdrop(s, dt) {
+  // egt9: there is a crack in the plaster. A finger's width of the other room: a chair, a beam, and whose shadows
+  if (s.t > 1.5 && s.t < s.dur - 1) { if (emptying.TP.shot !== s.look) emptying.TP.shot = s.look; still.tick(s.t, THREE.MathUtils.smoothstep(s.t, 18, 20.6)); } else if (emptying.TP.shot === s.look) { emptying.TP.shot = null; emptying.TP.snap = true; }
   const lean = THREE.MathUtils.smoothstep(s.t, 0, 1.4) * (1 - THREE.MathUtils.smoothstep(s.t, s.dur - 1.2, s.dur));
   playerAnchor.position.lerpVectors(s.save.pos, new THREE.Vector3(-9.1, 0, -5.1), lean);
   camera.position.set(0, 1.63 - lean * .12, 0);
@@ -6096,9 +6099,9 @@ function updateDarioEavesdrop(s, dt) {
   if (s.t >= s.dur) endDarioEavesdrop();
 }
 function endDarioEavesdrop() {
-  const s = storyScene;
+  const s = storyScene; if (s?.look && emptying.TP.shot === s.look) { emptying.TP.shot = null; emptying.TP.snap = true; } still.close();
   storyFlags.add('heard-dario-plan'); storyFlags.add('complicit');
-  journal.push({ id: 'dario-plan', title: 'The Words Through the Wall', description: 'Behind the plaster Dario asked Don Remo for a Mass. His own. Under the beam in the church. He asked where to stand. I could have knocked on the wall. I did not.', kind: 'witness account', zone: 'home' });
+  journal.push({ id: 'dario-plan', title: 'The Words Through the Wall', description: 'Through a crack no wider than a finger: a lamp, a chair under a beam, shadows. Behind the plaster Dario asked Don Remo for a Mass. His own. Under the beam in the church. He asked where to stand. I could have knocked on the wall. I did not.', kind: 'witness account', zone: 'home' });
   updateJournalCount(); storyScene = null; setCinema(false); $('subtitle-wrap').classList.remove('visible'); $('speaker').classList.remove('through-wall'); $('subtitle').classList.remove('muffled');
   if (s?.save) { playerAnchor.position.copy(s.save.pos); camera.rotation.set(s.save.rx, s.save.ry, 0); }
   camera.position.set(0, 1.63, 0); resetLook();
@@ -8149,13 +8152,7 @@ const SPLAT = { cv: null, g: null, drops: [], t: 0 };
 function bloodSplat(amount = 1) {
   if (!SPLAT.cv) { const c = document.createElement('canvas'); c.id = 'blood-lens'; document.body.appendChild(c); SPLAT.cv = c; SPLAT.g = c.getContext('2d'); }
   const c = SPLAT.cv; c.width = Math.max(320, Math.round(innerWidth / 2)); c.height = Math.max(180, Math.round(innerHeight / 2));
-  const n = Math.round(5 + amount * 16), side = Math.random() < .5 ? -1 : 1;
-  for (let i = 0; i < n; i++) {
-    // they land where the blow came from: one side of the lens, thrown across it
-    const x = (.5 + side * (.15 + Math.random() * .4) + (Math.random() - .5) * .3) * c.width, y = (Math.random() * .85) * c.height;
-    const r = (2 + Math.random() ** 2 * 16 * amount) * c.width / 640;
-    SPLAT.drops.push({ x, y, r, run: 0, speed: (4 + Math.random() * 14) * (r > 6 ? 1 : .3), seed: Math.random() * 100, life: 9 + Math.random() * 5, age: 0 });
-  }
+  // egt9: nothing lands on the glass any more. The edges of what he sees go dark red, and it passes
   SPLAT.t = Math.min(1.4, SPLAT.t + amount * .5);
   if (SPLAT.drops.length > 220) SPLAT.drops.splice(0, SPLAT.drops.length - 220);
 }
@@ -8604,6 +8601,10 @@ function roomPicture(group, pos, at, i) {
   group.updateMatrixWorld(true); cam.updateMatrixWorld(true); renderer.shadowMap.needsUpdate = true; renderer.setRenderTarget(rt); renderer.clear(); renderer.render(scene, cam); renderer.setRenderTarget(null); if (playerRig) playerRig.visible = keep; shown.forEach(([v, on]) => { v.group.visible = on; }); scene.fog = fog; scene.background = bg;
   pane.material = new THREE.MeshBasicMaterial({ map: rt.texture, fog: false }); pane.material.color.setRGB(1.7, 1.75, 1.8); works.S.windows[i].children[1].visible = false;
 }
+still = createStill({ THREE, zones, look: (g, ...a) => addLook(g, ...a), bloodInMilk: () => { if (!storyFlags.has('milk-thread') && storyFlags.has('primo-gone') && currentZone !== 'home') storyFlags.add('milk-thread'); return storyFlags.has('milk-thread'); } });
+kernel.use('still', { tick: (dt) => still.update(dt), comeTo: () => still.close() });
+still.bowl(zones.home.group, storyRef.sideTable[0] + .1, storyRef.sideTableY - .024, storyRef.sideTable[1] - .07); still.shirt(storyRef.dressed.userData.rig, storyRef.dressed.userData.side);
+addLook(zones.abattoir.group, 2.2, 1.6, -.9, 'The one in the shirt', 'White cotton, starched, ironed in four. All the buttons are done up. Over the heart there is a stain the size of a coin. On the inside of the collar somebody has sewn a name tape, and has not written anything on it.', 2.2);
 loft = kernel.use('loft', createLoft(ctx, { reach: reachArm, pose: poseHand, ground: () => GROUND.ys, facing: () => { controls.getDirection(forward); return new THREE.Vector3(forward.x, 0, forward.z).normalize(); }, look: (yaw, pitch) => { resetLook(); camera.rotation.set(pitch, yaw, 0); }, picture: roomPicture, stylus: () => storyRef.stylus,
   fade: (v, sec = .6) => { const d = $('intro-dark'); d.style.transition = `opacity ${sec}s linear`; d.style.opacity = String(v); } }));
 figure = kernel.use('figure', createFigure(ctx, { nave: () => padania?.nave, labelAt: [0, 1.555, -2.2], white: () => white }));

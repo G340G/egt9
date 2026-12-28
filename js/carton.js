@@ -242,7 +242,7 @@ export function createCarton(ctx, G) {
   }
   const rootOf = (o) => { while (o.parent && o.parent !== ctx.scene) o = o.parent; return o; };
   function fall(n) {   // whoever held it is dead, or gone: it is on the floor where they were
-    const k = S.at; S.at = null; if (!n || !S.mesh || !ctx.zones.home) { if (S.mesh) S.mesh.visible = false; return; } const o = n.object, home = ctx.zones.home.group; if (rootOf(o) !== home) { S.mesh.visible = false; return; }
+    const k = S.at; S.at = null; if (n) mesh(); if (!n || !S.mesh || !ctx.zones.home) { if (S.mesh) S.mesh.visible = false; return; } const o = n.object, home = ctx.zones.home.group; if (rootOf(o) !== home) { S.mesh.visible = false; return; }
     const p = o.getWorldPosition(V()); p.y = .045; put(home, p); S.mesh.rotation.set(1.25, .6, 0); const it = { id: 'milk-floor', type: 'social', object: S.mesh, point: p.clone(), radius: 2, prompt: '[ E ] THE CARTON', run: () => { take(); line(`(It has rolled as far as it could. You pick it up. Now it is you who is holding it.)`); } }; S.floor = { off: ctx.interactable('home', it), k };
   }
   return { S, round, tick, intercept, carry, FULL, STEP, build,

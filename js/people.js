@@ -14,7 +14,7 @@
 
 export const PEOPLE = {
   ines: {
-    age: 57, role: 'Night nurse, geriatric ward, Ferrara', houseWord: 'warm',
+    age: 33, role: 'Night nurse, geriatric ward, Ferrara', houseWord: 'warm',
     surface: 'Feeds people before she asks their names. Never sits until everyone has eaten.',
     wound: 'Twelve years of night shifts on a geriatric ward. She held more hands at the end than anyone in the valley, and none of them were her mother’s: she was on shift when her mother died across town.',
     secret: 'She brews the tea. She has decided that if the deaths are going to happen, they will at least be gentle — and she cannot tell anymore whether that is mercy or the machinery.',
@@ -22,7 +22,7 @@ export const PEOPLE = {
     contradiction: 'Her kindness is the most reliable part of the rite.',
     tell: 'Folds and refolds a white cloth while she listens. Wipes blood without asking where it came from.',
     ties: { gabri: 'Mothers him; he lets her, then pushes her away, then comes back.', anna: 'Argue about salt without ever looking up from the pot.' },
-    look: { build: 'sturdy', height: .95, heft: 1.06, stoop: 0, skin: 0x9a7f69, hair: 'knot', hairColor: 0xa0978c, grey: .6, garment: 'cardigan', coat: 0x6e2e26, under: 0xb8ae9c, legs: 0x2a2724, shoes: 0x1d1b19, extras: ['cloth', 'watch'] },
+    look: { build: 'sturdy', height: .95, heft: 1.06, stoop: 0, skin: 0x9a7f69, hair: 'knot', hairColor: 0x3d2f27, grey: 0, garment: 'cardigan', coat: 0x6e2e26, under: 0xb8ae9c, legs: 0x2a2724, shoes: 0x1d1b19, extras: ['cloth', 'watch'] },
     tic: 'fold', gaze: 'warm', gait: .9,
     barks: ['Eat first. Talking comes after.', 'Your hands are cold. Here.', 'It is still warm. Do not let it go cold.'],
     barksAfter: ['I keep setting the same number of plates.', 'Someone has to stay awake with them.'],
@@ -34,7 +34,7 @@ export const PEOPLE = {
     }
   },
   ottavio: {
-    age: 61, role: 'Continuo harpsichordist, deaf since 2004', houseWord: 'the floor',
+    age: 37, role: 'Continuo harpsichordist, deaf since 2004', houseWord: 'the floor',
     surface: 'Precise, dry, corrects you without humiliating you. Listens with his palm.',
     wound: 'He went deaf over one winter. The last thing he heard clearly was his own harpsichord a quarter-tone flat and nobody in the ensemble noticing.',
     secret: 'He is not sure the acetate ever held sound. He keeps it because a deaf man guarding a record is a joke he understands better than anyone.',
@@ -42,7 +42,7 @@ export const PEOPLE = {
     contradiction: 'Trusted with the only copy because he cannot hear it — and the only person who claims he did.',
     tell: 'Taps the table twice and waits for the reply through the wood. Watches hands, never mouths.',
     ties: { walter: 'One feels vibration, the other understands load. They can work without looking at each other.' },
-    look: { build: 'gaunt', height: 1.06, heft: .86, stoop: .03, skin: 0xa58f7b, hair: 'bald', hairColor: 0xa09a90, grey: .7, garment: 'turtleneck', coat: 0x1f1e1d, under: 0x1f1e1d, legs: 0x3a3631, shoes: 0x2a1f19, extras: ['glasses-round'] },
+    look: { build: 'gaunt', height: 1.06, heft: .86, stoop: .03, skin: 0xa58f7b, hair: 'bald', hairColor: 0x3a332d, grey: .1, garment: 'turtleneck', coat: 0x1f1e1d, under: 0x1f1e1d, legs: 0x3a3631, shoes: 0x2a1f19, extras: ['glasses-round'] },
     tic: 'tap', gaze: 'hands', gait: .92,
     barks: ['(He taps twice. Waits. Taps again.)', 'Again. You felt that before you heard it.', 'The wood carries both of us.'],
     barksAfter: ['(His palm stays on the table long after the motor would have stopped.)'],
@@ -54,7 +54,7 @@ export const PEOPLE = {
     }
   },
   anna: {
-    age: 34, role: 'Widow of a mason, cook', houseWord: 'keep the place',
+    age: 30, role: 'Widow of a mason, cook', houseWord: 'keep the place',
     surface: 'Repeats ordinary facts as if repetition kept them true. The bowl is ready. It is warm.',
     wound: 'Her husband walked out to the canal on an ordinary Tuesday four winters ago. No body, no note, no grave. A bowl is the only funeral she has been allowed.',
     secret: 'The trowel is his. There is mortar on it that is newer than four winters.',
@@ -94,7 +94,7 @@ export const PEOPLE = {
     }
   },
   sergio: {
-    age: 36, role: 'Lorry mechanic; his father was one of the thirteen in 1977', houseWord: 'the weather',
+    age: 35, role: 'Lorry mechanic; his father was one of the thirteen in 1977', houseWord: 'the weather',
     surface: 'Dry, sideways, funny until the last word. Takes up less room than his body should.',
     wound: 'He was six, asleep in his father’s Fiat outside the church on the night of the thirteen. His father was inside. He woke to frost on the windscreen and heard nothing. He has spent thirty years being the boy who slept through it.',
     secret: 'He heard the plan for Dario too. Again, he did not go in.',
@@ -115,7 +115,7 @@ export const PEOPLE = {
     }
   },
   marta: {
-    age: 31, role: 'Sign painter and wood engraver', houseWord: 'the golden ones',
+    age: 29, role: 'Sign painter and wood engraver', houseWord: 'the golden ones',
     surface: 'Associative, sensory, starts a sentence in one place and ends it somewhere else.',
     wound: 'She cannot remember her mother’s face without the carving she made of it. The carving is better than the memory. She hates it for that.',
     secret: 'She has started carving the deaths before they happen. The beam in the farmhouse has fourteen figures.',
@@ -135,7 +135,7 @@ export const PEOPLE = {
     }
   },
   pino: {
-    age: 33, role: 'Long-haul driver, A1 and Brennero', houseWord: 'the road',
+    age: 32, role: 'Long-haul driver, A1 and Brennero', houseWord: 'the road',
     surface: 'Concrete directions, clipped statements. Rarely makes a metaphor.',
     wound: 'Ten years of night roads. He has been away so long that every place feels like a lay-by. He came for dinner and a bed and has stopped noticing that he unpacked.',
     secret: 'He knows exactly which track through the wheat leads to the county road. He has walked it twice at night and turned back both times at the combine.',
@@ -176,7 +176,7 @@ export const PEOPLE = {
     }
   },
   walter: {
-    age: 58, role: 'Surveyor and site blaster', houseWord: 'where the weight goes',
+    age: 35, role: 'Surveyor and site blaster', houseWord: 'where the weight goes',
     surface: 'Measurements, loads, distances. “That won’t hold.” “Give it another hand.”',
     wound: 'A wall he signed off came down on a site in Cremona. Nobody was hurt. He has never been able to believe that.',
     secret: 'He feels like a person only while a task is unfinished. He is afraid of the moment the house runs out of tasks for him.',
@@ -184,7 +184,7 @@ export const PEOPLE = {
     contradiction: 'Not cruel, not stupid — and the most dangerous pair of hands in the house.',
     tell: 'Measures doorframes with his spread hand. Taps beams and listens like Ottavio, badly.',
     ties: { ottavio: 'Practical help, never confession. They used to repair things together.' },
-    look: { build: 'broad', height: 1.04, heft: 1.22, stoop: .02, skin: 0x8a6c58, hair: 'curls-short', hairColor: 0x8c857b, garment: 'workjacket', coat: 0x434634, under: 0x22211f, legs: 0x3c4655, denim: true, shoes: 0x2a251d, extras: ['reflective', 'tape', 'stubble'] },
+    look: { build: 'broad', height: 1.04, heft: 1.22, stoop: .02, skin: 0x8a6c58, hair: 'curls-short', hairColor: 0x4b3d31, garment: 'workjacket', coat: 0x434634, under: 0x22211f, legs: 0x3c4655, denim: true, shoes: 0x2a251d, extras: ['reflective', 'tape', 'stubble'] },
     source: 'Olive M-65-pattern field jacket bought surplus, reflective tape from a quarry vest stitched on and half torn off; jeans.',
     tic: 'measure', gaze: 'structure', gait: .95,
     barks: ['That beam’s doing more than it should. Merda.', 'Two metres forty. Give or take your head.', 'Tell me where. I’ll do the rest.'],
@@ -197,7 +197,7 @@ export const PEOPLE = {
     }
   },
   livia: {
-    age: 29, role: 'Parish soprano who stopped speaking', houseWord: '(four notes)',
+    age: 26, role: 'Parish soprano who stopped speaking', houseWord: '(four notes)',
     surface: 'Few words. Hums fragments, writes the rest on napkins.',
     wound: 'A voice too good for the parish and no belief that it belonged to her. She stopped speaking the week a teacher said she could “go far.”',
     secret: 'She is the voice in the confessional. She chooses what Tobia hears there.',
@@ -205,7 +205,7 @@ export const PEOPLE = {
     contradiction: 'Gave her voice to the room so nobody could ask her for it — and the room uses it.',
     tell: 'Hums four notes a semitone low. Avoids eyes; looks at mouths when others sing.',
     ties: { marta: 'Marta tried to teach her a card game. She kept singing the wrong tune over the rules.' },
-    look: { build: 'slender', height: 1.0, heft: .84, stoop: .08, skin: 0xc0a995, hair: 'long', hairColor: 0x17120f, garment: 'longcoat', coat: 0x3f3a33, under: 0xbdb3a0, legs: 0x2b2722, shoes: 0x241e19, extras: ['scarf-throat'] },
+    look: { build: 'slender', height: 1.0, heft: .84, stoop: .02, skin: 0xc0a995, hair: 'long', hairColor: 0x17120f, garment: 'longcoat', coat: 0x3f3a33, under: 0xbdb3a0, legs: 0x2b2722, shoes: 0x241e19, extras: ['scarf-throat'] },
     tic: 'hum', gaze: 'avoid', gait: .85,
     barks: ['(She hums four notes, a semitone too low.)', '(She writes: NOT NOW.)', '(She writes: Marta cheats at cards.)'],
     barksAfter: ['(Four notes from somewhere you cannot place.)'],
@@ -225,7 +225,7 @@ export const PEOPLE = {
     contradiction: 'A gentle man who has made violence into the only thing he is thanked for.',
     tell: 'Wipes his hands on the half apron even when they are dry. Big laugh, then a quick look at who laughed with him.',
     ties: { sergio: 'The scooter joke. Franco insists it was funny once. Sergio says it is the only thing in the house that has aged badly.', anna: 'Says her coffee is wrong every morning, drinks two cups.' },
-    look: { build: 'broad', height: 1.02, heft: 1.3, stoop: .04, skin: 0x93715c, hair: 'long-curls', hairColor: 0x4a4038, grey: .3, garment: 'tee', coat: 0x121212, print: 'beast', legs: 0x1c1c1c, shoes: 0x161412, extras: ['apron-half', 'beard-full', 'sleeve-tattoo'] },
+    look: { build: 'broad', height: 1.02, heft: 1.3, stoop: .04, skin: 0x93715c, hair: 'long-curls', hairColor: 0x4a4038, grey: .1, garment: 'tee', coat: 0x121212, print: 'beast', legs: 0x1c1c1c, shoes: 0x161412, extras: ['apron-half', 'beard-full', 'sleeve-tattoo'] },
     source: 'Butcher’s half apron (grembiule da macellaio) tied low over a black tee, the way counter staff wear it in the Emilian markets; inked forearms.',
     tic: 'wipe', gaze: 'checking', gait: .95,
     barks: ['Anna, the coffee. Write it down.', 'Clean knife, clean conscience. That’s a joke. Laugh, cazzo.', 'The handle’s worth more than the hand, eh?'],
