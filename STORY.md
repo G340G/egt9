@@ -91,7 +91,7 @@ Over the works a window is lit all night. It is too high. Three crates lie about
 - At the worst moment the picture becomes an engraving: black, white, and the red of the blood. It is used for nothing else.
 - When someone comes for Tobia, **surviving is hard**: a sequence of fast, different actions (break the grip, twist the wrist, shove, run) with no hints on hard difficulty. A mistake costs the next window, and a second mistake is death.
 
-- **The worst of it is quiet.** A red thread turning in a bowl of milk, a side of beef in an ironed shirt with a stain the size of a coin. Nothing spurts, and nothing lands on the glass.
+- **It is quiet for a long time, and then there is a great deal of blood at once.** The change of tone is violent: the axe falls, it is on everything, it spreads round his head like a halo, and somebody's radio plays a waltz while it runs down the aisle. Marta's memoirs are sewn, and then the thread is pulled out in one go. In the slaughterhouse a side of beef in an ironed shirt has a man's hands, and six buttons.
 
 ## Dread: what happens in between
 

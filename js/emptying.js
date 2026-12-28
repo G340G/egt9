@@ -651,7 +651,7 @@ export function createEmptying(G) {
     // the blood: drops thrown in pulses with the heart, a run down the wrist, and a pool on the cloth that grows and stays
     const dropGeo = new THREE.SphereGeometry(.0055, 6, 4), dropMat = new THREE.MeshStandardMaterial({ color: 0x7e0a08, roughness: .18, metalness: .05, emissive: 0x1a0000 });
     const drops = []; let pool = null, plate = null;
-    const spray = (at, dir, n0, sp) => { for (let i = 0; i < n0 * .4; i++) { const m = new THREE.Mesh(dropGeo, dropMat); m.position.copy(at); m.scale.setScalar(.6 + Math.random() * 1.3); Z.add(m);
+    const spray = (at, dir, n0, sp) => { for (let i = 0; i < n0 * 1.5; i++) { const m = new THREE.Mesh(dropGeo, dropMat); m.position.copy(at); m.scale.setScalar(.6 + Math.random() * 1.3); Z.add(m);
       drops.push({ m, v: dir.clone().multiplyScalar(sp * (.55 + Math.random() * .7)).add(V((Math.random() - .5) * .5, Math.random() * .4, (Math.random() - .5) * .5)), life: 0 }); } };
     const stain = (p, r) => { if ((RITE.stains || []).length > 140) return; const s2 = new THREE.Mesh(new THREE.PlaneGeometry(r * 2, r * 2), new THREE.MeshStandardMaterial({ map: paintDrop(Math.floor(Math.random() * 3)), transparent: true, roughness: .25, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 })); s2.rotation.set(-Math.PI / 2, 0, Math.random() * 6); s2.position.copy(p).setY(T.topY + .003); Z.add(s2); (RITE.stains || (RITE.stains = [])).push(s2); };
     const lines = [

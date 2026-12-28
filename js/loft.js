@@ -11,6 +11,7 @@
 // Nobody is ever seen in here, and nobody explains it.
 // =============================================================================
 const CR = { w: .8, h: .62 }, EYE = 1.63, WALL = 21.7, ANSWER = 'The wind.';
+import { createGore } from './gore.js';
 export function createLoft(ctx, G) {
   const { THREE } = ctx, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), F = ctx.flags, A = () => ctx.audio;
   const S = { crates: [], hold: null, near: 0, tries: 0, dark: 0, door: 0, open: false, asked: false, breath: 1, t: 0, seen: false };
@@ -158,6 +159,10 @@ export function createLoft(ctx, G) {
     for (const [i, k] of [[2, 5], [6, 5], [10, 5], [13, 3]]) { const p = at(i), l = new THREE.PointLight(0xff9a3c, k, 6, 1.7); l.position.set(CX + Math.cos(p.a) * (R - .5), .32, Math.sin(p.a) * (R - .5)); l.userData.k = k; g.add(l); glowL.push(l); }
     { const sky = new THREE.SpotLight(0xcfd6d2, 26, 9, .42, .9, 1.2); sky.position.set(CX - .6, HI - .1, .3); sky.target.position.set(CX + .5, 0, -.2); g.add(sky, sky.target); }   // a little grey from above, as at the bottom of a well
     for (let i = 0; i < 30; i++) { const a = i / 30 * Math.PI * 2; if (Math.abs(a - Math.PI) < .22) continue; const x = CX + Math.cos(a) * (R + .2), z = Math.sin(a) * (R + .2); Z.solids.push({ minX: x - .3, maxX: x + .3, minZ: z - .3, maxZ: z + .3 }); }
+    // thirteen of them have run, over the years, and all of it has gone the same way. The fourteenth is clean
+    { const gore = createGore(THREE), fl2 = gore.flood(R * 2, R * 2, (x, z) => { const d = Math.hypot(x, z); if (d > R - .06) return 1.02; if (d < .42) return .1 + d * .3; let best = 1.02; for (let i = 0; i < 13; i++) { const a = at(i).a, u = x * Math.cos(a) + z * Math.sin(a), s = Math.abs(-x * Math.sin(a) + z * Math.cos(a) + Math.sin(u * 5 + i * 1.7) * .05 + Math.sin(u * 13 + i) * .016); if (u < 0) continue; const w = .035 + .05 * Math.pow(u / R, 2) + .02 * Math.sin(u * 9 + i * 3) + .14 * Math.exp(-(((u - R + .1) / .16) ** 2)); if (s < w) best = Math.min(best, .2 + s); } return best; }, { px: 768, rough: .2 }); fl2.position.set(CX, .024, 0); fl2.material.color.setHex(0x3c0504); fl2.userData.reach(1); g.add(fl2);
+      const w = gore.wetMat({ color: 0x480404 }), dr = new THREE.Group(); dr.position.set(CX, .03, 0); g.add(dr); mesh(dr, new THREE.CylinderGeometry(.17, .17, .012, 28), dark); for (let i = 0; i < 6; i++) mesh(dr, new THREE.BoxGeometry(.3, .012, .014), steel, 0, .008, (i - 2.5) * .05); mesh(dr, new THREE.TorusGeometry(.17, .014, 8, 30), steel, 0, .006, 0).rotation.x = Math.PI / 2;
+      for (let i = 0; i < 13; i++) { const h = holes[i].h; for (let q = 0; q < 5; q++) { const L = .05 + rnd() * .1, o = mesh(h, new THREE.CapsuleGeometry(.004 + rnd() * .007, L, 4, 8), w, (q - 2) * .05 + rnd() * .02, -.2 - L / 2 + Math.abs(q - 2) * .022, .026); o.scale.z = .5; } } }
     // by the fourteenth: a matchbox
     const p = at(13), m = needle = new THREE.Group(); m.position.set(CX + Math.cos(p.a) * (R - .5), .04, Math.sin(p.a) * (R - .5) - .16); m.rotation.y = .5; g.add(m); mesh(m, new THREE.BoxGeometry(.075, .02, .05), std(0x9a3a24, .9)); mesh(m, new THREE.BoxGeometry(.02, .017, .046), std(0xe6d9b8, 1), .043, 0, 0); mesh(m, new THREE.BoxGeometry(.05, .001, .034), std(0xe8dcc0, 1), 0, .0106, 0); m.userData.noBatch = true;
     Z.interactables.push({ id: 'needle', type: 'social', object: m, get point() { return m.position; }, radius: 2.3, off: () => F.has('has-needle'), prompt: '[ E ] A MATCHBOX', run: take });
