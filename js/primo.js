@@ -95,7 +95,7 @@ export function createPrimoNight(G, H) {
   // his shirt: the jacket comes off (the leather shell and its steel hide; the sleeves go white)
   function shirtsleeves(n) {
     const R = n?.rig; if (!R) return;
-    if (R.dress) { const M = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: .86 }), legs = R.trousers?.material; R.dress('shirt', { top: M(0xe9e5dc), under: M(0xe9e5dc) }); if (legs && R.trousers) R.trousers.material = legs; return; }   // egt9: the leather was his only sleeves; without them he had no arms
+    if (R.dress) { const M = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 1 }), legs = R.trousers?.material; R.dress('shirt', { top: M(0xb4ab98), under: M(0xb4ab98) }); if (legs && R.trousers) R.trousers.material = legs; return; }   // egt9: the leather was his only sleeves; without them he had no arms
     const lea = R.leather, white = new THREE.MeshStandardMaterial({ color: 0xe9e5dc, roughness: .86 });
     const inArm = (o) => { for (let q = o; q; q = q.parent) if ((R.arms || []).some(a => a.sh === q)) return true; return false; };
     n.object.traverse(o => {
@@ -132,7 +132,7 @@ export function createPrimoNight(G, H) {
       H.override?.(n, (Pr, t2, d2) => { const k = S.lean || 0;
         // the hand on the table side goes along the backs of the chairs
         const on = S.phase === 'walk' && S.leg === 1 ? 1 : 0; S.hand = (S.hand || 0) + (on - (S.hand || 0)) * Math.min(1, (d2 || .016) * 5); S.knock *= .86;
-        if (S.hand > .02 && Pr.arms) { const wx = (A) => A.sh.getWorldPosition(V()).x, A = wx(Pr.arms[0]) > wx(Pr.arms[1]) ? Pr.arms[0] : Pr.arms[1], q = S.hand, mx = (a, b) => a + (b - a) * q; A.sh.rotation.x = mx(A.sh.rotation.x, -.5 - S.knock * .12); A.sh.rotation.z = mx(A.sh.rotation.z, (A.sd || 1) * .42); A.el.rotation.x = mx(A.el.rotation.x, -.42 + S.knock * .2); } if (Pr.spine) Pr.spine.rotation.x += .55 * k; if (Pr.head) Pr.head.rotation.x += .25 * k; });
+        if (S.hand > .02 && Pr.arms) { const wx = (A) => A.sh.getWorldPosition(V()).x, A = wx(Pr.arms[0]) > wx(Pr.arms[1]) ? Pr.arms[0] : Pr.arms[1], q = S.hand, mx = (a, b) => a + (b - a) * q; A.sh.rotation.x = mx(A.sh.rotation.x, -.5 - S.knock * .12); A.sh.rotation.z = mx(A.sh.rotation.z, (A.sd || 1) * .42); A.el.rotation.x = mx(A.el.rotation.x, -.42 + S.knock * .2); } Pr.bend = .62 * k * k * (3 - 2 * k); });
     }
     G.story({ type: 'v8', t: 0, i: 0, lines: [], quiet: true, skip: (st) => { finish(); }, update: (st, dt) => tick(dt) });
   }
@@ -178,11 +178,10 @@ export function createPrimoNight(G, H) {
     if (S.phase === 'whisper') {
       // he bends to your ear. Everything stops: the room, the fridge, the clock, the White. The window behind him
       S.lean = Math.min(1, S.pt / 1.2) * (S.pt < 5.8 ? 1 : Math.max(0, 1 - (S.pt - 5.8) / .9));
-      const th = tobiaHead(), h = head();
-      shot(th.clone().add(V(.22, .02, .25)), h.clone().lerp(V(-9.8, 1.4, 3.85), .22), 46, -.03);
+      if (n) n.lookAt = tobiaHead(); shot(V(tx + .5, 1.42, tz + 1.62), V(tx - 1.7, 1.36, tz + 2.55), 50, -.03);   // he is on the left, bent to your chair; over the table end, the dark window
       if (S.pt > .9 && !S.drop) { S.drop = true; H.rise.stop(); G.audio()?.duckMusic?.(0, 0); dropOut(5); G.clearLines?.(); G.line(G.lastWhisper?.() ? `( ${G.lastWhisper()} )` : '( … )'); }
       const W = P.window; if (W) W.boots.material.opacity = Math.max(0, Math.min(1, (S.pt - 1.9) / .8)) * Math.max(0, Math.min(1, (4.9 - S.pt) / .6)) * .8;
-      if (S.pt > 6.8) { if (W) W.boots.material.opacity = 0; S.lean = 0; next('smoke'); }
+      if (S.pt > 6.8) { if (W) W.boots.material.opacity = 0; S.lean = 0; if (n) n.lookAt = null; next('smoke'); }
       return;
     }
     if (S.phase === 'smoke') {
@@ -219,7 +218,7 @@ export function createPrimoNight(G, H) {
     const S = P.scene; if (!S) return; P.scene = null; G.closeScene('primo'); H.rise.stop(); if (S.drop) later(1.5, () => G.audio()?.duckMusic?.(1, 5)); else G.audio()?.duckMusic?.(1, 3);
     const n = S.n, cam = H.cam;
     TP.shot = null; cam.position.copy(S.save.p); cam.quaternion.copy(S.save.q); cam.fov = S.save.fov; cam.updateProjectionMatrix();
-    if (n) { H.release?.(n); G.mortality.remove('primo', 'smoke', { npc: n, fate: 'gone', body: 'hide' }); }
+    if (n) { H.release?.(n); if (n.rig) n.rig.bend = 0; n.lookAt = null; G.mortality.remove('primo', 'smoke', { npc: n, fate: 'gone', body: 'hide' }); }
     if (!S.off) { hangJacket(true); }
     if (!S.put) { const B = X()?.belong?.('earplugs'); if (B) { const T = S.T; X().putBelong('earplugs', V(T.top[0] + .31, T.topY + .012, T.top[1] + 2.06), 'mine'); } }
     if (P.window) P.window.boots.material.opacity = 0;

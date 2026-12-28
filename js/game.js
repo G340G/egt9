@@ -408,7 +408,7 @@ const FinalShader = {
       // the lower middle opened up: the dark stays dark, but a face at the edge of a lamp can be read
       { float q = max(col.r, max(col.g, col.b)); col *= mix(1.0, pow(max(q, 0.0004), -0.24) * 0.95, lift * (1.0 - smoothstep(0.45, 0.95, q))); }
       // a lamp at night is amber, not red: brown under it keeps its green. What is really red (blood) is left alone
-      { float gr = col.g / max(col.r, 0.0004), k = smoothstep(0.22, 0.36, gr) * step(col.b, col.g) * 0.62; col = mix(col, vec3(col.r * 0.97, max(col.g, col.r * 0.64), max(col.b, col.r * 0.40)), k); }
+      { float gr = col.g / max(col.r, 0.0004), k = smoothstep(0.22, 0.36, gr) * step(col.b, col.g) * 0.62; col = mix(col, vec3(col.r * 0.97, max(col.g, col.r * 0.68), max(col.b, col.r * 0.47)), k); }
       float l = lum(col), warm = smoothstep(0.02, 0.22, col.r - col.b);
       vec3 lead = mix(vec3(l), col, 0.72) * mix(vec3(1.03, 1.0, 0.92), vec3(1.02, 1.0, 0.90), earth);
       col = mix(col, lead, grade * (1.0 - warm * 0.75));
@@ -8482,7 +8482,7 @@ function impact(kind) {
   else if (kind === 'stone') { audio.mechanicalNoise(1.6, 220, .6, .2, 0); audio.mechanicalTone(55, 48, 1.6, 'sawtooth', .04, 0); }
   else if (kind === 'kettle') { audio.mechanicalTone(1800, 2300, 2.4, 'sine', .018, 0); }
 }
-society = createSociety({ leaving: () => !!emptying?.RITE?.gameDone && !storyFlags.has('primo-gone'),   /* the knife is back on the board and he has not stood up yet: nothing else begins */
+society = createSociety({ leaving: () => !!(emptying?.RITE?.gameDone || emptying?.RITE?.game || carton?.S.on || carton?.S.done) && !storyFlags.has('primo-gone'),   /* from the milk until he has gone out nothing else begins at the table */
   mortality, THREE, camera, playerAnchor, look, attend, beginInteraction, fishPulse, body: (n, zn, x, z) => leaveBody(n, zn, x, z), passNote, openDoc: (id) => openDocument(id), paper: (o) => paperSound(o), hold: holdInView, place: placeObject, thermos: () => storyRef.homeThermos, thermosLook: () => storyRef.thermosLook, interaction: () => ES, mark: markConsequence, errands: setErrands, skull: { state: skullState, lift: liftSkull, rebury: reburySkull, kiss: skullKiss, at: skullWorld, place: placeSkull, grave: () => grave }, zone: () => currentZone, home: () => zones.home, elapsed: () => elapsed, people: socialPeople, seats: () => storyRef.tableSeats,
   line: storyLine, lineNow: storyLine, say: storyLine, ambient: ambientLine, queueAction, linesBusy: () => linesPending() || !!gun?.hush, clearLines,
   scene: (def) => { keys.clear(); storyScene = Object.assign({ type: 'v8', t: 0, dur: 99999, i: 0, lines: [], skippable: false }, def); setCinema(true); $('skip-hint').classList.remove('visible'); }, endScene: () => { storyScene = null; setCinema(false); $('subtitle-wrap').classList.remove('visible'); }, aim: aimCamera, fov: setFov, fade: (on, sec = .6) => { const d = $('intro-dark'); d.style.transition = `opacity ${sec}s linear`; d.style.opacity = on ? '1' : '0'; }, firstNpc: () => storyFlags.has('primo-gone') ? null : welcome.first, resetLook, talk: (n) => openDialogue(n), enter: (name, sp) => enterZone(name, sp), voice: speakVoice, audio: () => audio, flags: storyFlags, journal: (e) => { journal.push(e); updateJournalCount(); }, canAct: () => playerInputEnabled(), blood,

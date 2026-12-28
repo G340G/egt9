@@ -719,7 +719,7 @@ export function createEmptying(G) {
     if (g.phase === 'offer') {
       g.knife.visible = true; g.knife.position.copy(g.offerAt); g.knife.rotation.set(-Math.PI / 2, 0, .4);
       const p = anchor.position, c = G.seats().top; const far = Math.hypot(p.x - c[0], p.z - c[1]) > 6.5;
-      if (far || g.t > 40) refuse(far ? 'left' : 'waited');
+      if (far || g.t > 30) refuse(far ? 'left' : 'waited');
       return;
     }
     if (g.phase === 'play') { playTick(g, dt); return; }

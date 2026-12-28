@@ -572,7 +572,7 @@ export function updatePerson(P, dt, t, camPos) {
   if (P.att) { if (!P.att.on) P.att.turn *= 1 - Math.min(1, dt * 4); P.att.put = P.att.turn * (ov ? 1 - ov.w : 1); P.spine.rotation.y += P.att.put; }   // egt9: the shoulders go a little way with the head
   P.idleShape = P.idleShape || [null, null]; P.idleShape[0] = P.idleShape[1] = null;
   if (P.idle) P.idle(P, t, dt);
-  P.spine.rotation.x = spineX; P.chest.rotation.x = chestX + br * 0.012; P.chestMesh.scale.y = 1 + br * 0.015;
+  P.spine.rotation.x = spineX + (P.bend || 0); P.chest.rotation.x = chestX + br * 0.012; P.chestMesh.scale.y = 1 + br * 0.015;
   // head: look at a point (usually the camera) within limits
   const at = P.att && P.att.on ? P.att : null; if (P.att && !at) P.att.live = false;
   let hy = 0, hx = neckX;
