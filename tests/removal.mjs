@@ -21,7 +21,7 @@ if (args.part) { const [i, n] = String(args.part).split('/').map(Number); cases 
 
 // what has to happen next, at each of the three moments
 const NEXT = {
-  night: { go: () => { window.__t.home(); window.__t.table(); }, done: () => !!window.__epi.emptying().RITE.game || !!window.__epi.emptying().RITE.gameDone, what: 'the knife is laid out, or given up' },
+  night: { go: () => { window.__t.home(); window.__t.table(); }, done: () => !!window.__epi.carton().S.on || !!window.__epi.emptying().RITE.gameDone, what: 'the milk goes round, or the evening is over' },
   ditch: { go: () => { const E = window.__epi; E.enterZone('road', [0, 0, -5]); E.playerAnchor.position.set(-44, 0, -53.0); E.emptying().RITE.ropeFound = true; E.emptying()._ditchStart(); }, done: () => { const R = window.__epi.emptying().RITE; return !!R.canalDone; }, what: 'the ditch comes to an end' },
   ledger: { go: () => { window.__t.home(); window.__t.table(); }, done: () => !!window.__epi.emptying().RITE.plugs || !!window.__epi.emptying().RITE.plugsDone, what: 'the earplugs' }
 };

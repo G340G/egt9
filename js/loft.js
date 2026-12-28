@@ -1,0 +1,219 @@
+// =============================================================================
+// EPISTASSI — THE LIT WINDOW (egt9)
+// The window over the works is too high to look through. There are three crates in the yard.
+//
+//   crates     lifted and set down with E, two high at the most. From the ground nothing; from one, the ceiling; from two (and a
+//              third to climb by) the room. They stay in the yard and can always be moved again: he cannot shut himself out
+//   the room   a bulb, a shirt that has just been ironed, fourteen numbered chairs, a picture. A steel door with no handle on it
+//   the voice  asks who is knocking. A name is the wrong kind of answer. The Widow and Don Remo have both heard the right one
+//   the round  a steel room, higher than it is wide, with fourteen openings at the level of the floor. Something is breathing on
+//              the other side of thirteen of them. By the fourteenth: the needle, without which the platter in the cellar says nothing
+// Nobody is ever seen in here, and nobody explains it.
+// =============================================================================
+const CR = { w: .8, h: .62 }, EYE = 1.63, WALL = 21.7, ANSWER = 'The wind.';
+export function createLoft(ctx, G) {
+  const { THREE } = ctx, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), F = ctx.flags, A = () => ctx.audio;
+  const S = { crates: [], hold: null, near: 0, tries: 0, dark: 0, door: 0, open: false, asked: false, breath: 1, t: 0, seen: false };
+  const rnd = ((s) => () => ((s = (s * 9301 + 49297) % 233280) / 233280))(77);
+  const mesh = (g, geo, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
+  const std = (color, roughness = .9, o = {}) => new THREE.MeshStandardMaterial({ color, roughness, ...o });
+
+  // ---- the crates ---------------------------------------------------------------------------------------------------
+  const yard = ctx.zones.road, wood = [0x7d6446, 0x6c5439, 0x8a7152].map(c => std(c, .95)), dark = std(0x0d0a07, 1), paint = std(0x2c2620, 1);
+  function crate(i) {
+    const g = new THREE.Group(), w = CR.w, h = CR.h, t = .022; g.userData.noBatch = true; mesh(g, new THREE.BoxGeometry(w - .07, h - .06, w - .07), dark, 0, h / 2, 0);
+    for (let k = 0; k < 4; k++) { const y = h / 8 + k * h / 4, m = () => wood[Math.floor(rnd() * 3)], hh = h / 4 - .018 - rnd() * .012; for (const s of [-1, 1]) { mesh(g, new THREE.BoxGeometry(w, hh, t), m(), 0, y, s * (w / 2 - t / 2)); mesh(g, new THREE.BoxGeometry(t, hh, w - t * 2), m(), s * (w / 2 - t / 2), y, 0); } }
+    for (let k = 0; k < 5; k++) mesh(g, new THREE.BoxGeometry(w - .01, t, w / 5 - .012), wood[Math.floor(rnd() * 3)], 0, h - t / 2, (k - 2) * w / 5);
+    for (const a of [-1, 1]) for (const b of [-1, 1]) mesh(g, new THREE.BoxGeometry(.05, h, .05), wood[1], a * (w / 2 - .035), h / 2, b * (w / 2 - .035));
+    if (i === 0) for (const s of [-1, 1]) { const o = mesh(g, new THREE.CircleGeometry(.1, 16), new THREE.MeshStandardMaterial({ color: 0x1c140c, roughness: 1, transparent: true, opacity: .6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), s * .11, h + .003, .02); o.rotation.x = -Math.PI / 2; o.scale.set(.52, 1.35, 1); o.castShadow = false; }   // somebody has stood on this one
+    return g;
+  }
+  const solids = [];
+  const column = (x, z, m = .02) => S.crates.filter(c => c !== S.hold && Math.abs(c.x - x) < CR.w / 2 + m && Math.abs(c.z - z) < CR.w / 2 + m);
+  const height = (x, z) => { let h = 0; for (const c of S.crates) if (c !== S.hold && Math.abs(c.x - x) < CR.w / 2 + .1 && Math.abs(c.z - z) < CR.w / 2 + .1) h = Math.max(h, (c.lvl + 1) * CR.h); return h; };
+  function settle() {
+    for (const s of solids.splice(0)) { const i = yard.solids.indexOf(s); if (i >= 0) yard.solids.splice(i, 1); }
+    for (const c of S.crates) { if (c === S.hold) continue; c.g.position.set(c.x, c.lvl * CR.h, c.z); if (c.lvl === 0) { const s = { minX: c.x - CR.w / 2, maxX: c.x + CR.w / 2, minZ: c.z - CR.w / 2, maxZ: c.z + CR.w / 2, top: column(c.x, c.z).length * CR.h }; solids.push(s); yard.solids.push(s); } }
+  }
+  const under = (c) => S.crates.some(o => o !== c && o !== S.hold && o.lvl > c.lvl && Math.abs(o.x - c.x) < .1 && Math.abs(o.z - c.z) < .1);
+  const onIt = (c) => { const p = ctx.anchor.position; return Math.abs(c.x - p.x) < CR.w / 2 + .12 && Math.abs(c.z - p.z) < CR.w / 2 + .12; };
+  [[20.4, 25.9], [14.2, 13.6], [13.0, 30.6]].forEach(([x, z], i) => {
+    const c = { i, x, z, lvl: 0, g: crate(i) }; c.turn = [0, .3, -.2][i]; c.g.rotation.y = c.turn; yard.group.add(c.g); S.crates.push(c);
+    const at = V(); yard.interactables.push({ id: 'crate-' + i, type: 'social', object: c.g, get point() { return S.hold === c ? c.g.getWorldPosition(at).add(V(0, .3, 0)) : at.set(c.x, c.lvl * CR.h + CR.h * .7, c.z); }, radius: 2.5, get prompt() { return S.hold === c ? '[ E ] SET IT DOWN' : '[ E ] LIFT THE CRATE'; }, off: () => S.hold ? S.hold !== c : under(c) || onIt(c), run: () => S.hold ? put() : lift(c) });
+  });
+  function lift(c) {
+    if (S.hold || !ctx.canAct()) return; S.hold = c; S.ease = 0; c.from = { x: c.x, z: c.z, lvl: c.lvl }; settle(); A()?.mechanicalNoise(.22, 320, 1.6, .1, 0);
+    if (!F.has('crate-lifted')) { F.add('crate-lifted'); ctx.line(c.i === 0 ? '(Lighter than it looks. There are two boot prints on the lid, side by side, the toes against the wall.)' : '(Lighter than it looks. It is nailed shut, and there is nothing in it.)'); }
+  }
+  // where it would go: in front of him, squared up to the wall, or on top of another
+  function spot() {
+    const f = G.facing(), p = ctx.anchor.position; let x = p.x + f.x * 1.02, z = p.z + f.z * 1.02;
+    const c = S.crates.filter(o => o !== S.hold && !under(o)).map(o => ({ o, d: Math.hypot(o.x - x, o.z - z) })).sort((a, b) => a.d - b.d)[0];
+    if (c && c.d < .62 && c.o.lvl === 0) return { x: c.o.x, z: c.o.z, lvl: 1 };
+    if (x > WALL - 1.1) x = WALL - CR.w / 2 - .02;
+    const n = S.crates.find(o => o !== S.hold && o.lvl === 0 && Math.abs(o.x - x) < 1.2 && Math.abs(o.z - z) < 1.2);   // beside another one: flush with it, so that it can be climbed
+    if (n) { if (Math.abs(n.x - x) > Math.abs(n.z - z)) { x = n.x + Math.sign(x - n.x) * (CR.w + .01); if (Math.abs(n.z - z) < .4) z = n.z; } else { z = n.z + Math.sign(z - n.z || 1) * (CR.w + .01); if (Math.abs(n.x - x) < .4) x = n.x; } }
+    x = Math.max(10.4, Math.min(WALL - CR.w / 2 - .02, x)); z = Math.max(12.6, Math.min(31.4, z));
+    const h = CR.w / 2 - .02, hit = yard.solids.some(s => x + h > s.minX && x - h < s.maxX && z + h > s.minZ && z - h < s.maxZ && !(s.minX > WALL - .5)), me = Math.abs(x - p.x) < CR.w / 2 + .3 && Math.abs(z - p.z) < CR.w / 2 + .3;
+    return hit || me ? null : { x, z, lvl: 0 };
+  }
+  function put(force = false) {
+    const c = S.hold; if (!c) return false; const q = force ? c.from : spot(); if (!q) { ctx.toast('NOT THERE.'); return false; }
+    Object.assign(c, q); S.hold = null; c.g.rotation.y = c.turn = 0; settle(); A()?.mechanicalNoise(.16, 190, 1.2, .2, 0); A()?.mechanicalTone(92, 54, .16, 'sine', .12, 0); return true;
+  }
+  // Tobia with his arms round it (called by emptying.js once his body has been posed)
+  function hug(P, dt) {
+    if (!S.hold || !P?.arms) return; P.root.updateMatrixWorld(true); const y = P.root.rotation.y, f = V(Math.sin(y), 0, Math.cos(y)), l = V(f.z, 0, -f.x), c = P.root.getWorldPosition(V()).addScaledVector(f, .62).add(V(0, .86, 0));
+    for (const i of [0, 1]) { const s = Math.sign(P.arms[i].sh.getWorldPosition(V()).sub(P.root.getWorldPosition(V())).dot(l)) || 1; G.reach(P, i, c.clone().addScaledVector(l, s * (CR.w / 2 + .01)).addScaledVector(f, -.12), l.clone().multiplyScalar(s).add(V(0, -.7, 0)), 1); G.pose(P.arms[i].H, 'box', 1, dt, P.arms[i].sd); }
+    S.hold.g.position.copy(c).add(V(0, -CR.h / 2, 0)); S.hold.g.rotation.y = y; S.hugged = ctx.elapsed;
+  }
+
+  // ---- the window, from outside ------------------------------------------------------------------------------------------
+  const winObj = new THREE.Object3D(); yard.group.add(winObj); const winZ = () => F.has('visited-home') ? 19.2 : 22.4, canIn = () => F.has('primo-gone');
+  yard.interactables.push({ id: 'lit-window', type: 'social', object: winObj, get point() { return winObj.position; }, radius: 2.4, off: () => S.hold || G.ground() < .5, get prompt() { return G.ground() > 1 && canIn() ? '[ E ] CLIMB IN' : '[ E ] LOOK IN'; }, run: () => {
+    if (G.ground() < 1) return ctx.line('(Your fingers reach the sill. A ceiling, and a bulb on a wire. One more crate would do it.)');
+    F.add('loft-seen'); if (!canIn()) { ctx.line('(A white shirt on a hook, just ironed, turning a little at a time. Chairs with numbers on their backs. Nobody.)'); ctx.line('(The catch is on the inside.)'); return; }
+    climb(true);
+  } });
+  function climb(inside) {
+    if (S.going) return; S.going = true; ctx.block('loft', true); G.fade(1, .35); A()?.mechanicalNoise(.5, 700, 1.4, .06, 0);
+    ctx.after(.5, () => { S.going = false; ctx.block('loft', false); if (inside) { build(); ctx.enter('loft', [-2.55, 0, 0]); G.look(-Math.PI / 2, -.04); if (!F.has('loft-in')) { F.add('loft-in'); ctx.line('(The catch is off. The bulb is swinging, not very much.)'); } } else { const z = winZ(); ctx.enter('road', [WALL - 1.6, 0, z + 1.4]); G.look(Math.PI / 2, 0); } G.fade(0, .5); });
+  }
+
+  // ---- the room ---------------------------------------------------------------------------------------------------------------
+  const R = 3.2, CX = 8.1, HI = 7;   // the round room: its radius, where it stands, how high it goes
+  let Z = null, bulb = null, lamp = null, shirt = null, leaf = null, needle = null, holes = [], chairs = [], doorSolid = null, glowL = [];
+  const tex = (w, h, f, srgb = true) => ctx.canvasTex(w, h, f);
+  function plasterTex() { return tex(512, 256, (c, w, h) => { c.fillStyle = '#8c7a5e'; c.fillRect(0, 0, w, h); for (let i = 0; i < 420; i++) { const x = rnd() * w, y = rnd() * h, r = 4 + rnd() * 46, g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(${rnd() < .5 ? '60,44,26' : '170,150,116'},${.05 + rnd() * .1})`); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); } const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(20,12,6,.45)'); g.addColorStop(.35, 'rgba(0,0,0,0)'); g.addColorStop(.8, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(16,9,4,.6)'); c.fillStyle = g; c.fillRect(0, 0, w, h); }); }
+  // the portrait: somebody sat for it, in a collar
+  function portraitTex() { return tex(420, 520, (c, w, h) => {
+    const g = c.createRadialGradient(w * .5, h * .4, 20, w * .5, h * .5, h * .7); g.addColorStop(0, '#3c6fa8'); g.addColorStop(.55, '#1c3f70'); g.addColorStop(1, '#0a1730'); c.fillStyle = g; c.fillRect(0, 0, w, h);
+    for (let i = 0; i < 900; i++) { c.strokeStyle = `rgba(${90 + rnd() * 80},${140 + rnd() * 70},${190 + rnd() * 50},${rnd() * .1})`; c.lineWidth = 1 + rnd() * 3; const x = rnd() * w, y = rnd() * h; c.beginPath(); c.moveTo(x, y); c.lineTo(x + (rnd() - .5) * 40, y + 10 + rnd() * 30); c.stroke(); }
+    c.fillStyle = '#0a0d14'; c.beginPath(); c.moveTo(10, h); c.quadraticCurveTo(30, 392, 150, 366); c.lineTo(270, 366); c.quadraticCurveTo(392, 392, 412, h); c.fill(); c.fillStyle = '#dcd9cc'; c.beginPath(); c.moveTo(160, 368); c.lineTo(210, 452); c.lineTo(262, 368); c.lineTo(238, 350); c.lineTo(182, 350); c.fill();
+    const fur = (cx, cy, rx, ry, n, col, len) => { for (let i = 0; i < n; i++) { const a = rnd() * 6.283, r = Math.sqrt(rnd()), x = cx + Math.cos(a) * rx * r, y = cy + Math.sin(a) * ry * r, l = len * (.5 + rnd()), d = Math.atan2(y - cy, x - cx); c.strokeStyle = col[Math.floor(rnd() * col.length)]; c.lineWidth = .8 + rnd() * 1.6; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + Math.cos(d) * l * .5, y + Math.sin(d) * l * .5, x + Math.cos(d) * l + (rnd() - .5) * 5, y + Math.sin(d) * l + 3); c.stroke(); } };
+    fur(211, 224, 104, 134, 3800, ['#1a2436', '#25344e', '#101826', '#3a4f72', '#0c121e'], 26);   // the head
+    c.fillStyle = '#5d7ea6'; c.beginPath(); c.ellipse(178, 206, 40, 36, .1, 0, 7); c.ellipse(244, 206, 40, 36, -.1, 0, 7); c.fill(); c.fillStyle = '#6b8bb0'; c.beginPath(); c.ellipse(211, 278, 56, 50, 0, 0, 7); c.fill();
+    fur(178, 206, 40, 36, 420, ['#7a9ac0', '#4a688e', '#8fb0d2'], 9); fur(244, 206, 40, 36, 420, ['#7a9ac0', '#4a688e', '#8fb0d2'], 9); fur(211, 280, 56, 48, 700, ['#88a7c9', '#54739a', '#9dbbd8'], 10);
+    c.strokeStyle = 'rgba(8,12,22,.8)'; c.lineWidth = 9; c.lineCap = 'round'; c.beginPath(); c.moveTo(138, 176); c.quadraticCurveTo(178, 158, 204, 180); c.moveTo(218, 180); c.quadraticCurveTo(244, 158, 284, 176); c.stroke();   // the brow
+    for (const x of [180, 242]) { c.fillStyle = '#0a0c12'; c.beginPath(); c.ellipse(x, 208, 19, 14, 0, 0, 7); c.fill(); c.fillStyle = '#e8e2d2'; c.beginPath(); c.ellipse(x, 208, 15, 9, 0, 0, 7); c.fill(); c.fillStyle = '#6a4a26'; c.beginPath(); c.arc(x + 1, 207, 8, 0, 7); c.fill(); c.fillStyle = '#060504'; c.beginPath(); c.arc(x + 1, 207, 4, 0, 7); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(x + 4, 203, 1.8, 0, 7); c.fill(); }   // the eyes are a man's
+    c.fillStyle = '#141c2a'; c.beginPath(); c.ellipse(200, 262, 7, 5, .5, 0, 7); c.ellipse(222, 262, 7, 5, -.5, 0, 7); c.fill(); c.strokeStyle = '#1a2436'; c.lineWidth = 4; c.beginPath(); c.moveTo(172, 300); c.quadraticCurveTo(211, 308, 250, 298); c.stroke();
+    const v = c.createRadialGradient(w / 2, h / 2, h * .3, w / 2, h / 2, h * .72); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.6)'); c.fillStyle = v; c.fillRect(0, 0, w, h); }); }
+  function shirtTex() { return tex(256, 300, (c, w, h) => { c.clearRect(0, 0, w, h); const body = () => { c.beginPath(); c.moveTo(98, 8); c.quadraticCurveTo(128, 34, 158, 8); c.lineTo(206, 24); c.quadraticCurveTo(226, 40, 232, 90); c.lineTo(240, 262); c.lineTo(212, 266); c.lineTo(200, 100); c.lineTo(204, 288); c.quadraticCurveTo(128, 300, 52, 288); c.lineTo(56, 100); c.lineTo(44, 266); c.lineTo(16, 262); c.lineTo(24, 90); c.quadraticCurveTo(30, 40, 50, 24); c.closePath(); };
+    body(); c.fillStyle = '#f4eddc'; c.fill(); c.save(); body(); c.clip(); for (const x of [76, 180]) { const q = c.createLinearGradient(x - 3, 0, x + 3, 0); q.addColorStop(0, 'rgba(70,52,34,0)'); q.addColorStop(.5, 'rgba(70,52,34,.3)'); q.addColorStop(1, 'rgba(255,255,255,.2)'); c.fillStyle = q; c.fillRect(x - 3, 40, 6, 260); } c.restore();
+    c.strokeStyle = 'rgba(80,60,40,.55)'; c.lineWidth = 2; c.beginPath(); c.moveTo(121, 30); c.lineTo(121, 290); c.moveTo(136, 30); c.lineTo(136, 290); c.moveTo(56, 100); c.lineTo(50, 30); c.moveTo(200, 100); c.lineTo(206, 30); c.stroke(); c.fillStyle = '#6a5a44'; for (let y = 52; y < 280; y += 38) { c.beginPath(); c.arc(128.5, y, 2.6, 0, 7); c.fill(); }
+    c.fillStyle = '#e9dfca'; c.strokeStyle = 'rgba(80,60,40,.7)'; for (const s of [-1, 1]) { c.beginPath(); c.moveTo(128, 34); c.lineTo(128 + s * 32, 6); c.lineTo(128 + s * 40, 22); c.lineTo(128 + s * 17, 50); c.closePath(); c.fill(); c.stroke(); } }); }
+  function chair(n, x, z, yaw) {
+    const g = new THREE.Group(), m = std(0xc9c0aa, .6), b = (w, h, d, px, py, pz) => mesh(g, new THREE.BoxGeometry(w, h, d), m, px, py, pz); g.position.set(x, 0, z); g.rotation.y = yaw; Z.group.add(g); g.userData.noBatch = true;
+    b(.42, .03, .42, 0, .44, 0); for (const a of [-1, 1]) { b(.035, .44, .035, a * .18, .22, .18); b(.035, .9, .035, a * .18, .45, -.18); } b(.4, .3, .025, 0, .74, -.19);
+    const t = tex(128, 96, (c, w, h) => { c.clearRect(0, 0, w, h); c.fillStyle = '#2a1c10'; c.font = '700 74px "IBM Plex Mono", monospace'; c.textAlign = 'center'; c.fillText(String(n), w / 2, 74); });
+    for (const s of [-1, 1]) { const p = mesh(g, new THREE.PlaneGeometry(.24, .18), new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 1, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), 0, .74, -.19 + s * .014); if (s < 0) p.rotation.y = Math.PI; p.castShadow = false; } return g;
+  }
+  function build() {
+    if (Z) return; Z = ctx.newZone('loft', 0x0b0805, .05, { minX: -3.1, maxX: CX + R - .35, minZ: -3, maxZ: 3 }, [-2.5, 0, 0]); Z.ambient.intensity = .1; Z.moon.intensity = 0; const g = Z.group, B = (x, y, z, w, h, d, m) => mesh(g, new THREE.BoxGeometry(w, h, d), m, x, y, z);
+    const pl = std(0xc8b797, .96, { map: plasterTex() }), floor = std(0x4a3320, .85), steel = std(0x8b8a84, .42, { metalness: .75 }), beam = std(0x3a2817, .95);
+    for (let i = 0; i < 17; i++) B(-3.3 + i * .42, -.03, 0, .405, .06, 5.2, i % 3 ? floor : std(0x553c26, .9)); B(0, 2.76, 0, 7, .12, 5.2, std(0x7c6b52, 1)); for (const x of [-2, .2, 2.4]) B(x, 2.62, 0, .16, .18, 5.2, beam);
+    B(0, 1.35, -2.55, 7, 2.7, .1, pl); B(0, 1.35, 2.55, 7, 2.7, .1, pl); B(3.45, 1.35, -1.53, .12, 2.7, 1.96, pl); B(3.45, 1.35, 1.53, .12, 2.7, 1.96, pl); B(3.45, 2.4, 0, .12, .6, 1.1, pl);
+    B(-3.45, .6, 0, .12, 1.2, 5.1, pl); B(-3.45, 2.5, 0, .12, .4, 5.1, pl); B(-3.45, 1.75, -1.6, .12, 1.4, 1.9, pl); B(-3.45, 1.75, 1.6, .12, 1.4, 1.9, pl);   // round the window he came in by
+    { const f = mesh(g, new THREE.PlaneGeometry(1.3, 1.3), new THREE.MeshBasicMaterial({ color: 0x20262c, fog: false }), -3.5, 1.78, 0); f.rotation.y = Math.PI / 2; f.castShadow = false; B(-3.44, 1.78, 0, .05, 1.2, .04, beam); B(-3.44, 1.9, 0, .05, .04, 1.3, beam); B(-3.4, 1.19, 0, .16, .05, 1.44, beam); }
+    // the bulb
+    B(-.2, 2.35, 0, .008, .7, .008, dark); bulb = mesh(g, new THREE.SphereGeometry(.045, 14, 10), new THREE.MeshBasicMaterial({ color: 0xffc070, fog: false }), -.2, 1.98, 0); bulb.castShadow = false;
+    lamp = new THREE.PointLight(0xffc48a, 13, 9, 1.4); lamp.position.set(-.2, 1.95, 0); lamp.castShadow = ctx.shadows !== false; lamp.shadow.mapSize.set(512, 512); lamp.shadow.bias = -.004; g.add(lamp);
+    // the shirt
+    shirt = new THREE.Group(); shirt.position.set(1.0, 2.5, -.95); g.add(shirt); B(1.0, 2.52, -.95, .02, .06, .02, steel); mesh(shirt, new THREE.CylinderGeometry(.004, .004, .3, 5), steel, 0, -.15, 0); { const h = mesh(shirt, new THREE.CylinderGeometry(.007, .007, .42, 6), steel, 0, -.32, 0); h.rotation.z = Math.PI / 2;
+      const q = new THREE.PlaneGeometry(.78, .92, 16, 12), p = q.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i); p.setZ(i, (x * x - .07) * -.55 + Math.sin(x * 16) * .006); p.setY(i, p.getY(i) - .46); } q.computeVertexNormals(); const m = std(0xfff4e0, .95, { map: shirtTex(), alphaTest: .5, side: THREE.DoubleSide }); mesh(shirt, q, m, 0, -.27, .03); const k = mesh(shirt, q.clone(), m, 0, -.27, -.03); k.rotation.y = Math.PI; }
+    // the picture, where nobody will mention it
+    { const p = mesh(g, new THREE.PlaneGeometry(.72, .9), std(0xffffff, .55, { map: portraitTex(), emissive: 0x2a4a78, emissiveIntensity: .25 }), -1.35, 1.55, -2.488); for (const [w, h, x, y] of [[.82, .05, 0, .475], [.82, .05, 0, -.475], [.05, 1.0, .385, 0], [.05, 1.0, -.385, 0]]) B(-1.35 + x, 1.55 + y, -2.48, w, h, .04, beam); p.castShadow = false; }
+    // the chairs: fourteen, against the far wall, facing the door
+    for (let i = 0; i < 14; i++) chairs.push(chair(i + 1, -2.7 + (i % 7) * .78, i < 7 ? 2.1 : 1.45, Math.PI / 2 + (rnd() - .5) * .1)); Z.solids.push({ minX: -3.0, maxX: 2.3, minZ: 1.15, maxZ: 2.6 });
+    B(-2.2, .36, -2.15, 1.1, .72, .5, beam); { const iron = mesh(g, new THREE.BoxGeometry(.24, .05, .12), steel, -2.4, .75, -2.12); iron.rotation.y = .4; mesh(g, new THREE.CapsuleGeometry(.016, .12, 4, 8), dark, -2.4, .84, -2.12).rotation.z = Math.PI / 2; } Z.solids.push({ minX: -2.75, maxX: -1.65, minZ: -2.6, maxZ: -1.9 });
+    // the door: no handle on this side
+    leaf = new THREE.Group(); leaf.position.set(3.45, 0, -.54); g.add(leaf); mesh(leaf, new THREE.BoxGeometry(.06, 2.08, 1.08), steel, 0, 1.05, .54); for (const y of [.25, 1.0, 1.85]) mesh(leaf, new THREE.BoxGeometry(.075, .06, 1.08), steel, 0, y, .54); for (let i = 0; i < 10; i++) mesh(leaf, new THREE.SphereGeometry(.014, 6, 5), steel, -.036, .25 + (i % 5) * .4, .07 + (i > 4 ? .94 : 0)); mesh(leaf, new THREE.BoxGeometry(.07, .05, .26), dark, -.004, 1.55, .54);
+    doorSolid = { minX: 3.3, maxX: 3.6, minZ: -.6, maxZ: .6 }; const knock = new THREE.Object3D(); knock.position.set(3.4, 1.45, 0); g.add(knock);
+    Z.solids.push(doorSolid, { minX: -3.6, maxX: -3.3, minZ: -3, maxZ: 3 }, { minX: -3.5, maxX: 3.5, minZ: -2.8, maxZ: -2.46 }, { minX: -3.5, maxX: 3.5, minZ: 2.46, maxZ: 2.8 }, { minX: 3.35, maxX: 3.6, minZ: -2.6, maxZ: -.6 }, { minX: 3.35, maxX: 3.6, minZ: .6, maxZ: 2.6 }, { minX: 3.5, maxX: CX - R + .3, minZ: -1.2, maxZ: -.62 }, { minX: 3.5, maxX: CX - R + .3, minZ: .62, maxZ: 1.2 });
+    Z.interactables.push({ id: 'loft-door', type: 'social', object: knock, point: knock.position, radius: 2.1, off: () => S.open || S.asked, prompt: '[ E ] KNOCK', run: ask });
+    const out = new THREE.Object3D(); out.position.set(-3.3, 1.7, 0); g.add(out); Z.interactables.push({ id: 'loft-out', type: 'social', object: out, point: out.position, radius: 1.7, prompt: '[ E ] CLIMB BACK OUT', run: () => climb(false) });
+    round(g, steel);
+  }
+  // ---- the round room -----------------------------------------------------------------------------------------------------------
+  const at = (i) => { const a = Math.PI + (i + 1) / 15 * Math.PI * 2; return { a, x: CX + Math.cos(a) * R, z: Math.sin(a) * R }; };   // fourteen of them; the doorway is where the fifteenth would be
+  function round(g, steel) {
+    const B = (x, y, z, w, h, d, m) => mesh(g, new THREE.BoxGeometry(w, h, d), m, x, y, z), tun = std(0x55524a, .7, { metalness: .4 }); const L = CX - R + .12 - 3.5; B(3.5 + L / 2, 1.1, -.62, L, 2.2, .06, tun); B(3.5 + L / 2, 1.1, .62, L, 2.2, .06, tun); B(3.5 + L / 2, 2.2, 0, L, .06, 1.3, tun); B(3.5 + L / 2, -.03, 0, L, .06, 1.3, tun);
+    const cv = tex(2048, 1024, (c, w, h) => { c.fillStyle = '#77736a'; c.fillRect(0, 0, w, h); for (let i = 0; i < 900; i++) { const x = rnd() * w, y = rnd() * h, l = 30 + rnd() * 260; c.fillStyle = `rgba(${rnd() < .55 ? '40,26,14' : '190,176,150'},${rnd() * .09})`; c.fillRect(x, y, 1 + rnd() * 6, l); } for (let i = 0; i < 90; i++) { const x = rnd() * w; const q = c.createLinearGradient(0, h, 0, h - 60 - rnd() * 240); q.addColorStop(0, 'rgba(70,34,12,.5)'); q.addColorStop(1, 'rgba(70,34,12,0)'); c.fillStyle = q; c.fillRect(x, 0, 6 + rnd() * 30, h); }
+      // somebody has been counting. The last group stops at three
+      c.lineCap = 'round'; for (let r = 0; r < 5; r++) for (let k = 0; k < 15; k++) { const last = r === 4 && k === 9; if (r === 4 && k > 9) break; const X = 1090 + k * 30, Y = 770 + r * 26; for (let j = 0; j < (last ? 3 : 4); j++) { c.strokeStyle = 'rgba(226,214,186,.75)'; c.lineWidth = 1.7; c.beginPath(); c.moveTo(X + j * 4.6 + rnd(), Y + rnd() * 2); c.lineTo(X + j * 4.6 + rnd() * 2 - 1, Y + 15 + rnd() * 2); c.stroke(); } if (!last) { c.beginPath(); c.moveTo(X - 3, Y + 12); c.lineTo(X + 18, Y + 3); c.stroke(); } } });
+    const wall = std(0xffffff, .5, { map: cv, metalness: .55, side: THREE.DoubleSide }), gap = .42 / R * 1.05, tube = mesh(g, new THREE.CylinderGeometry(R, R, HI, 72, 1, true, -Math.PI / 2 + gap * .5 + .02, Math.PI * 2 - gap - .04), wall, CX, HI / 2, 0); tube.castShadow = false;
+    mesh(g, new THREE.CylinderGeometry(R, R, HI - 2.2, 12, 1, true, -Math.PI / 2 - gap, gap * 2), wall, CX, 2.2 + (HI - 2.2) / 2, 0).castShadow = false;
+    { const N = 60, im = new THREE.InstancedMesh(new THREE.BoxGeometry(.05, HI, .1), std(0x9a968c, .4, { metalness: .7 }), N), o = new THREE.Object3D(); let n = 0; for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2; if (Math.abs(a - Math.PI) < .24) continue; const tall = i % 2; o.position.set(CX + Math.cos(a) * (R - .03), tall ? HI / 2 : HI / 2 + 1.5, Math.sin(a) * (R - .03)); o.rotation.y = -a; o.scale.set(1, tall ? 1 : .57, .8); o.updateMatrix(); if (tall && Array.from({ length: 14 }, (_, k) => at(k).a % (Math.PI * 2)).some(b => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))) < .08)) { o.position.y = HI / 2 + .45; o.scale.y = (HI - .9) / HI; o.updateMatrix(); } im.setMatrixAt(n++, o.matrix); } im.count = n; im.receiveShadow = true; im.userData.noBatch = true; g.add(im); }
+    const fl = mesh(g, new THREE.CircleGeometry(R, 48), std(0x3c382f, .9), CX, .001, 0); fl.rotation.x = -Math.PI / 2; const top = mesh(g, new THREE.CircleGeometry(R, 40), new THREE.MeshBasicMaterial({ color: 0x000000 }), CX, HI, 0); top.rotation.x = Math.PI / 2;
+    { const N = 700, im = new THREE.InstancedMesh(new THREE.BoxGeometry(.2, .004, .006), std(0xffffff, 1), N), o = new THREE.Object3D(), c = new THREE.Color(); for (let i = 0; i < N; i++) { const a = rnd() * 6.283, r = R * .96 * Math.pow(rnd(), .38); o.position.set(CX + Math.cos(a) * r, .008 + rnd() * .03, Math.sin(a) * r); o.rotation.set((rnd() - .5) * .3, rnd() * 6.283, (rnd() - .5) * .3); o.scale.x = .4 + rnd(); o.updateMatrix(); im.setMatrixAt(i, o.matrix); im.setColorAt(i, c.setHSL(.1, .42, .3 + rnd() * .22)); } im.receiveShadow = true; im.userData.noBatch = true; g.add(im); }
+    // the openings: an oval, a steel lip, thick glass. Straw and a low amber light behind it
+    const lipM = std(0xaaa79c, .35, { metalness: .8 }), back = tex(256, 192, (c, w, h) => { const q = c.createRadialGradient(w * .5, h * .55, 4, w * .5, h * .5, w * .6); q.addColorStop(0, '#ffcf80'); q.addColorStop(.35, '#e08c34'); q.addColorStop(1, '#3a1a06'); c.fillStyle = q; c.fillRect(0, 0, w, h); for (let i = 0; i < 160; i++) { c.strokeStyle = `rgba(${rnd() < .5 ? '70,38,12' : '240,190,110'},.5)`; c.lineWidth = 1 + rnd() * 1.6; const x = rnd() * w, y = h - rnd() * 44; c.beginPath(); c.moveTo(x, y); c.lineTo(x + (rnd() - .5) * 70, y + (rnd() - .5) * 16); c.stroke(); } });
+    // the clear one: straw, light, and a pair of shoes seen from behind, the left heel worn on the outside
+    const shoes = tex(256, 192, (c, w, h) => { const q = c.createRadialGradient(w * .5, h * .4, 4, w * .5, h * .5, w * .62); q.addColorStop(0, '#ffd58c'); q.addColorStop(.45, '#d8842e'); q.addColorStop(1, '#3a1a06'); c.fillStyle = q; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(60,32,10,.7)'; c.fillRect(0, h - 40, w, 40);
+      for (const [x, worn] of [[92, 1], [162, 0]]) { c.fillStyle = '#17130f'; c.fillRect(x - 21, 0, 42, 92); c.fillStyle = '#231a12'; c.fillRect(x - 23, 78, 46, 16); c.fillStyle = '#0e0b09'; c.beginPath(); c.moveTo(x - 22, 92); c.quadraticCurveTo(x - 27, 130, x - 25, 148); c.lineTo(x + 25, 148); c.quadraticCurveTo(x + 27, 130, x + 22, 92); c.fill(); c.strokeStyle = 'rgba(210,150,80,.35)'; c.lineWidth = 2; c.beginPath(); c.moveTo(x, 94); c.lineTo(x, 146); c.stroke(); c.fillStyle = '#050403'; c.beginPath(); c.moveTo(x - 26, 146); c.lineTo(x + 26, 146); c.lineTo(x + 26, 164); c.lineTo(x - 26, worn ? 157 : 164); c.fill(); }
+      for (let i = 0; i < 90; i++) { c.strokeStyle = `rgba(${rnd() < .5 ? '90,52,18' : '240,190,110'},.6)`; c.lineWidth = 1 + rnd() * 1.5; const x = rnd() * w, y = h - rnd() * 34; c.beginPath(); c.moveTo(x, y); c.lineTo(x + (rnd() - .5) * 60, y + (rnd() - .5) * 12); c.stroke(); } });
+    for (let i = 0; i < 14; i++) { const p = at(i), h = new THREE.Group(); h.position.set(CX + Math.cos(p.a) * (R - .035), .3, Math.sin(p.a) * (R - .035)); h.rotation.y = -p.a - Math.PI / 2; g.add(h); const clear = i === 13, oval = new THREE.CircleGeometry(.24, 32), sx = 1, sy = .78;
+      const b = mesh(h, oval, new THREE.MeshBasicMaterial({ map: clear ? shoes : back, fog: false }), 0, 0, 0); b.scale.set(sx, sy, 1); b.castShadow = false; const lip = mesh(h, new THREE.TorusGeometry(.245, .022, 10, 36), lipM, 0, 0, .012); lip.scale.set(sx, sy, 1);
+      const fog = mesh(h, oval, new THREE.MeshBasicMaterial({ map: ctx.softTex(), color: 0xfff0dc, transparent: true, opacity: clear ? 0 : .7, depthWrite: false, fog: false }), 0, -.02, .012); fog.scale.set(sx * 1.15, sy * 1.1, 1); fog.castShadow = false; h.traverse(o => { o.userData.noBatch = true; }); holes.push({ h, b, fog, clear, ph: rnd() * 6, sp: .85 + rnd() * .5, k: 1 }); }
+    for (const [i, k] of [[2, 5], [6, 5], [10, 5], [13, 3]]) { const p = at(i), l = new THREE.PointLight(0xff9a3c, k, 6, 1.7); l.position.set(CX + Math.cos(p.a) * (R - .5), .32, Math.sin(p.a) * (R - .5)); l.userData.k = k; g.add(l); glowL.push(l); }
+    { const sky = new THREE.SpotLight(0xcfd6d2, 26, 9, .42, .9, 1.2); sky.position.set(CX - .6, HI - .1, .3); sky.target.position.set(CX + .5, 0, -.2); g.add(sky, sky.target); }   // a little grey from above, as at the bottom of a well
+    for (let i = 0; i < 30; i++) { const a = i / 30 * Math.PI * 2; if (Math.abs(a - Math.PI) < .22) continue; const x = CX + Math.cos(a) * (R + .2), z = Math.sin(a) * (R + .2); Z.solids.push({ minX: x - .3, maxX: x + .3, minZ: z - .3, maxZ: z + .3 }); }
+    // by the fourteenth: a matchbox
+    const p = at(13), m = needle = new THREE.Group(); m.position.set(CX + Math.cos(p.a) * (R - .5), .04, Math.sin(p.a) * (R - .5) - .16); m.rotation.y = .5; g.add(m); mesh(m, new THREE.BoxGeometry(.075, .02, .05), std(0x9a3a24, .9)); mesh(m, new THREE.BoxGeometry(.02, .017, .046), std(0xe6d9b8, 1), .043, 0, 0); mesh(m, new THREE.BoxGeometry(.05, .001, .034), std(0xe8dcc0, 1), 0, .0106, 0); m.userData.noBatch = true;
+    Z.interactables.push({ id: 'needle', type: 'social', object: m, get point() { return m.position; }, radius: 2.3, off: () => F.has('has-needle'), prompt: '[ E ] A MATCHBOX', run: take });
+    const eye = new THREE.Object3D(); eye.position.set(CX + Math.cos(at(13).a) * (R - .1), .5, Math.sin(at(13).a) * (R - .1)); g.add(eye); Z.interactables.push({ id: 'fourteenth', type: 'social', object: eye, point: eye.position, radius: 1.9, off: () => !F.has('has-needle'), prompt: '[ E ] LOOK THROUGH IT', run: () => peer(true) });
+  }
+
+  // ---- who is knocking ------------------------------------------------------------------------------------------------------------
+  function ask() {
+    if (S.asked || S.open || !ctx.canAct()) return; S.asked = true; const kn = () => { A()?.mechanicalNoise(.07, 420, 2.4, .22, .1); A()?.mechanicalTone(150, 92, .22, 'sine', .14, .1); }; [0, .34, .68].forEach(s => ctx.after(s, kn, 'loft'));
+    ctx.after(2.4, () => { ctx.line(S.tries ? 'A VOICE: Who’s knocking?' : 'A VOICE: (through the steel, quite close) Who’s knocking?'); ctx.queue(() => ctx.offer('THE DOOR', '', [['“Tobia.”', () => wrong('A VOICE: Not yet.')], ['“Dario.”', () => wrong(ctx.mortality.here('dario') ? 'A VOICE: He’s at the table.' : 'A VOICE: He’s in already.')], ['“Il Primo.”', () => wrong('A VOICE: He has a key.')], ['“The wind.”', right]], { timeout: 30, onTimeout: () => { S.asked = false; ctx.line('(Nobody asks again.)'); } })); }, 'loft');
+  }
+  function wrong(t) { S.tries++; ctx.line(t); ctx.after(1.6, () => { S.dark = 14; A()?.mechanicalNoise(.04, 1900, 5, .1, 0); }, 'loft'); ctx.after(16, () => { S.asked = false; if (S.tries === 3) ctx.line('A VOICE: (kindly) You must have heard something. What do they tell you it is, when you hear something?'); }, 'loft'); }
+  function right() { ctx.line('A VOICE: Then it’s nobody. Come in.'); F.add('loft-door'); ctx.after(2.2, () => { S.open = true; const i = Z.solids.indexOf(doorSolid); if (i >= 0) Z.solids.splice(i, 1); A()?.mechanicalNoise(.12, 900, 3, .2, .1); A()?.mechanicalNoise(2.2, 160, 1.4, .07, .1); ctx.after(4.5, () => ctx.line('(There is nobody behind it.)'), 'loft'); }, 'loft'); }
+  function peer(again) {   // down on one knee at the fourteenth
+    const p = at(13), T = ctx.emptying?._tp?.(), eye = V(CX + Math.cos(p.a) * (R - .62), .36, Math.sin(p.a) * (R - .62)), look = V(CX + Math.cos(p.a) * R, .3, Math.sin(p.a) * R); if (!T || S.peer) return; S.peer = { pos: eye, look, fov: 42, hide: true }; T.shot = S.peer; ctx.block('loft', true);
+    ctx.line(again ? '(You move your foot. It moves.)' : '(This one is clean. Straw, a lamp, and a pair of shoes from behind. The left heel is worn on the outside.)'); if (!again) ctx.line('(You move your foot. It moves.)');
+    ctx.after(again ? 4.2 : 9, unpeer, 'loft');
+  }
+  function unpeer() { const T = ctx.emptying?._tp?.(); if (T && T.shot === S.peer) { T.shot = null; T.snap = true; } S.peer = null; ctx.block('loft', false); }
+  function take() {
+    if (F.has('has-needle') || !ctx.canAct()) return; F.add('has-needle'); needle.visible = false; A()?.mechanicalNoise(.1, 2600, 4, .05, 0); S.stop = ctx.elapsed;   // the breathing stops, on all thirteen at once
+    ctx.line('(Cotton wool, and one gramophone needle. It has been used once.)'); ctx.journal({ id: 'needle', title: 'The needle', description: 'In a matchbox, by the fourteenth opening. Steel, the old kind, played once. The arm over the platter in the cellar has nothing on the end of it. I had thought it was a silence they were listening to.', kind: 'evidence', zone: 'loft' }); ctx.truth('You took the needle from the round room over the works.');
+    ctx.after(4.6, () => ctx.canAct() && peer(false), 'loft'); if (shirt) shirt.visible = false; const c = chairs[13]; if (c) { c.position.set(-.2, 0, .2); c.rotation.y = Math.PI / 2; Z.solids.push({ minX: -.4, maxX: 0, minZ: 0, maxZ: .4 }); }   // when he goes back through, the hook is bare and one chair has been set out under the bulb
+  }
+  // the platter has an arm, and nothing on it
+  function intercept(item) {
+    if (S.hold) { put(); return true; }
+    if (item?.id === 'listen' && F.has('darkroom-cleared') && !F.has('has-needle')) { ctx.line('(The arm is down. There is nothing on the end of it. It takes a needle, the old kind.)'); if (!S.toldNeedle) { S.toldNeedle = true; ctx.line('(Somebody keeps a light on, over the works.)'); } return true; }
+    return false;
+  }
+
+  // ---- every frame ------------------------------------------------------------------------------------------------------------------
+  let slow = 0, pic = false;
+  function tick(dt) {
+    S.t += dt; const r = ctx.emptying?.RITE; if (r && S.hold) r.carry = hug;
+    if (ctx.zone === 'road') {
+      winObj.position.set(WALL, 2.75, winZ()); const p = ctx.anchor.position;
+      if (S.hold) { if (p.x < 10 || p.z < 11.6 || p.z > 32.4 || p.x > 22) { put(true); ctx.line('(You put it back where it was. It is no use anywhere else.)'); }
+        else if (ctx.elapsed - (S.hugged || 0) > .2) { const f = G.facing(); S.hold.g.position.set(p.x + f.x * .8, G.ground() + .5, p.z + f.z * .8); S.hold.g.rotation.y = Math.atan2(f.x, f.z); } }
+      if (!pic && G.ground() > .5 && Math.hypot(p.x - WALL, p.z - winZ()) < 2.5) { pic = true; build(); G.picture(Z.group, V(-3.3, 1.75, 0), V(1.2, 1.35, -.35), F.has('visited-home') ? 1 : 0); }   // close to, it is not a glow any more: it is a room
+    } else if (S.hold) put(true);
+    if (Z && ctx.zone === 'loft') {
+      const sw = Math.sin(S.t * 1.7) * .05; bulb.position.z = sw; lamp.position.z = sw; if (S.dark > 0) S.dark -= dt; const on = S.dark <= 0; bulb.material.color.setHex(on ? 0xffc070 : 0x1a0f06); lamp.intensity = on ? 13 + Math.sin(S.t * 31) * .25 : .25;
+      if (shirt) shirt.rotation.y = Math.sin(S.t * .21) * 1.9;
+      S.door += ((S.open ? 1 : 0) - S.door) * Math.min(1, dt * .9); leaf.rotation.y = S.door * 1.45;
+      const held = S.stop && ctx.elapsed - S.stop < 24; for (const h of holes) { if (h.clear) continue; const b = .5 + .5 * Math.sin(S.t * h.sp + h.ph); h.k += ((held ? 0 : .25 + .75 * b) - h.k) * Math.min(1, dt * (held ? .8 : 2)); h.fog.material.opacity = h.k * .85; }
+      if (!held && S.open && ctx.anchor.position.x > 4.4 && (S.nb = (S.nb || 0) - dt) < 0) { S.nb = 2.2 + Math.random() * 1.6; A()?.mechanicalNoise(1.1, 480, .8, .018, (Math.random() - .5) * 1.4); }
+    }
+    slow += dt; if (slow < .5) return; slow = 0; if (!ctx.running) return; if (G.stylus()) G.stylus().visible = F.has('has-needle');
+    // two people have heard it, and neither says so to the other
+    if (F.has('talked-widow') && !F.has('wind-widow') && ctx.zone === 'ruin' && ctx.quiet() && ctx.canAct()) { F.add('wind-widow'); ctx.line('WIDOW: I heard knocking, over there, all last winter. I asked. They told me it was the wind.'); page(); }
+    if (F.has('talked-remo') && !F.has('wind-remo') && ctx.zone === 'church' && ctx.quiet() && ctx.canAct()) { F.add('wind-remo'); ctx.line('DON REMO: Whoever knocks, you ask who it is. There is only one answer, and it is not a name.'); page(); }
+    if (!F.has('window-seen') && ctx.zone === 'road' && F.has('visited-home') && ctx.quiet()) { const p = ctx.anchor.position; if (p.x > 14 && Math.abs(p.z - winZ()) < 6) { F.add('window-seen'); ctx.attend?.(V(WALL, 3.1, winZ()), { dur: 2.4, strength: .4, tag: 'loft' }); ctx.line('(The sill is a metre above your head. There are crates in the yard.)'); } }
+  }
+  function page() { const w = F.has('wind-widow'), m = F.has('wind-remo'); ctx.journal({ id: 'knocking', title: 'Knocking', description: [w && 'The Widow heard knocking over the works, all last winter. She asked. They told her it was the wind.', m && 'Don Remo: whoever knocks, you ask who it is. There is only one answer, and it is not a name.'].filter(Boolean).join(' '), kind: 'observation', zone: w ? 'ruin' : 'church' }); }
+  settle();
+  return { S, tick, height, intercept, put, build, onKey(code) { if (code !== 'KeyE' || !S.hold || !ctx.canAct()) return false; put(); return true; }, get holding() { return !!S.hold; }, ANSWER,
+    onEnterZone(n) { if (n !== 'loft') { ctx.cancel('loft'); S.asked = false; if (S.peer) unpeer(); } }, comeTo() { ctx.cancel('loft'); S.asked = false; S.going = false; if (S.peer) unpeer(); if (S.hold) put(true); ctx.block('loft', false); } };
+}

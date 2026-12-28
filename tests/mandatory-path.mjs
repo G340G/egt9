@@ -250,16 +250,14 @@ async function run() {
   await find('clue: the seating list', 'home', 'list');
   await task('talk to Ottavio', 'home', 'npc_ottavio', flag('talked-ottavio'));
   await find('clue: the tuning fork', 'home', 'fork');
-  await find('clue: the carved beam', 'home', 'beam');
 
   // --idle: twenty-five minutes of doing nothing in the house. The deaths he is owed must still be there afterwards
   if (args.idle) { const t0 = gameT; await until('twenty-five minutes of sitting about', new Function(`return (window.__idle = (window.__idle || 0) + 1) > ${25 * 60}`), { max: 1600, chunk: 1000 }); console.log('      · meanwhile: ' + await page.evaluate(() => window.__epi.tragedy.log.map(a => a.slice(0, 2).join(' ')).join(', '))); }
 
-  section('THE KNIFE AND THE TAPE');
+  section('THE MILK');
   await atTable();
-  await until('Dario sets the recorder on the table', rite('R.game || R.gameDone'), { max: 300, chunk: 1000 });
-  await until('the knife is laid in front of Tobia', rite('R.game?.phase === "offer" || R.gameDone'), { max: 300, chunk: 1000 });
-  await until('he does not take it; the knife goes back', rite('R.gameDone'), { max: 120, chunk: 1000 });
+  await until('it goes round the table', () => !!window.__epi.carton().S.on || window.__epi.carton().S.done, { max: 420, chunk: 1000 });
+  await until('it has stopped on somebody', rite('R.gameDone'), { max: 300, chunk: 1000 });
 
   section('THE NIGHT HE WENT OUT FOR A SMOKE');
   await page.evaluate(() => { window.__bot.prefer = /^“Ask /; });   // name somebody: the house turns on them, not on the bot
@@ -298,6 +296,18 @@ async function run() {
   await task('walk: darkroom → cellar', 'darkroom', 'door_cellar', inZone('cellar'), { max: 400 });
   await door('cellar', 'home');
   await door('home', 'road');
+
+  section('THE LIT WINDOW');
+  // the crates are put where a player puts them (tests/loft.mjs lifts them by hand)
+  await page.evaluate(() => { const S = window.__epi.loft().S.crates; [[21.28, 19.2, 0], [21.28, 19.2, 1], [20.47, 19.2, 0]].forEach(([x, z, l], i) => Object.assign(S[i], { x, z, lvl: l })); window.__epi.loft().S.hold = null; window.__epi.playerAnchor.position.set(21.2, 0, 19.2); });
+  await page.clock.runFor(1500); await page.evaluate(() => window.__epi.zones.road.interactables.find(i => i.id === 'lit-window').run());
+  await until('he climbs in', inZone('loft'), { max: 20 });
+  await page.evaluate(() => { window.__bot.prefer = /wind/; window.__epi.playerAnchor.position.set(2.4, 0, 0); });
+  await until('somebody asks who is knocking', () => { const L = window.__epi.loft(); if (!L.S.asked && !L.S.open) window.__epi.zones.loft.interactables.find(i => i.id === 'loft-door').run(); return L.S.open; }, { max: 90 });
+  await page.evaluate(() => { const E = window.__epi, i = E.zones.loft.interactables.find(i => i.id === 'needle'); E.playerAnchor.position.set(i.point.x + .8, 0, i.point.z); });
+  await until('the needle', () => { window.__epi.zones.loft.interactables.find(i => i.id === 'needle').run(); return window.__epi.storyFlags.has('has-needle'); }, { max: 40 });
+  await until('and he can move again', canAct, { max: 40 }); await page.evaluate(() => window.__epi.loft().S.peer || window.__epi.zones.loft.interactables.find(i => i.id === 'loft-out').run());
+  await until('back in the yard', () => { if (window.__bot.zone() === 'loft' && !window.__epi.loft().S.going && !window.__epi.loft().S.peer) window.__epi.zones.loft.interactables.find(i => i.id === 'loft-out').run(); return window.__bot.zone() === 'road'; }, { max: 60 });
 
   section('KILLED, AND BACK');
   await opensHisEyes('a hand in the house', () => { const S = window.__epi.society(), k = ['walter', 'dario', 'franco', 'livia'].find(k => S.ext.alive(k)); S._kill(k, 'hands'); });

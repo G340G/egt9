@@ -4,21 +4,21 @@ let bad = 0; const say = (ok, t, d = '') => { if (!ok) bad++; console.log(`  ${o
 const want = (n) => !args.part || args.part === n, jobs = [];
 const near = (G) => G.ev(() => { const E = window.__epi, T = E.storyRef.tableSeats; E.playerAnchor.position.set(T.top[0] + 2.1, 0, T.top[1] + 1.6); E.look.yaw = Math.PI / 2; });
 const clean = (G, t) => say(!G.errs.length, t + ': no script errors', G.errs.slice(0, 2).join(' | '));
-// the whole round, answered one way or another: it always ends, and the knife comes out after it
+// the whole round, answered one way or another: it always ends, and then Il Primo gets up
 async function round(name, prefer, check) {
   const G = await open(); await G.ev(() => { window.__t.jump('night'); window.__t.home(); }); await G.run(3); await near(G);
-  const on = await G.until(() => window.__epi.carton().S.on, { max: 200, step: 1 }); say(on, `${name}: it goes round before the knife`); if (!on) { console.log(await G.ev(() => JSON.stringify([window.__epi.carton().S.done, window.__epi.ctx.canAct()]))); return G.close(); }
+  const on = await G.until(() => window.__epi.carton().S.on, { max: 200, step: 1 }); say(on, `${name}: it goes round the table`); if (!on) { console.log(await G.ev(() => JSON.stringify([window.__epi.carton().S.done, window.__epi.ctx.canAct()]))); return G.close(); }
   await near(G); const t0 = await G.ev(() => window.__epi.ctx.elapsed), over = await G.until(() => window.__epi.carton().S.done, { max: 240, step: .5, prefer });
   const r = await G.ev(() => { const S = window.__epi.carton().S; return { loser: S.loser, used: S.used, at: S.at, t: window.__epi.ctx.elapsed, blood: window.__epi.storyFlags.has('milk-blood'), shot: !!window.__epi.emptying().TP.shot }; });
   say(over && r.used === 12 && !!r.loser, `${name}: it runs out on somebody`, `${r.loser}, ${Math.round(r.t - t0)} s`); say(r.blood && !r.shot, `${name}: the drop has gone round the lid, and the picture is his again`);
-  say(await G.until(() => !!window.__epi.emptying().RITE.game, { max: 40 }), `${name}: then the knife`, 'first hand: ' + await G.ev(() => window.__epi.emptying().RITE.game?.fk)); await check?.(G, r); if (name === 'accusing') say(await G.ev(() => window.__epi.carton().S.called === 'livia'), 'and he can say which of them did not drink'); clean(G, name); await G.close();
+  say(await G.until(() => window.__epi.emptying().RITE.gameDone === 'milk', { max: 40 }), `${name}: and that is all the evening’s business`); await check?.(G, r); if (name === 'accusing') say(await G.ev(() => window.__epi.carton().S.called === 'livia'), 'and he can say which of them did not drink'); clean(G, name); await G.close();
 }
-if (want('long')) jobs.push(() => round('long mouthfuls', 'long one', async (G, r) => { if (r.loser !== 'tobia') say(await G.ev((k) => window.__epi.emptying().RITE.game?.fk === k, r.loser), 'the one it ran out on puts his hand down first'); }));
+if (want('long')) jobs.push(() => round('long mouthfuls', 'long one', async (G) => { say(await G.until(() => !!window.__epi.emptying().primo._P.scene, { max: 200, step: 1 }), 'and after a while Il Primo stands up'); }));
 if (want('fake')) jobs.push(() => round('pretending', 'pretend'));
 if (want('accuse')) jobs.push(() => round('accusing', 'didn'));
 if (want('earth')) jobs.push(async () => {   // in his hand: nobody takes it, it will not stand, the earth takes it
   const G = await open(); await G.ev(() => { window.__t.jump('without'); window.__t.home(); const S = window.__epi.carton().S; S.done = true; S.endAt = 0; S.at = 'tobia'; S.heldAt = 0; }); await G.run(3);
-  say(await G.ev(() => { const S = window.__epi.carton().S; return !!S.mesh?.visible && !!S.mesh.parent; }), 'it is in his hand');
+  say(await G.ev(() => !window.__epi.carton().S.mesh?.visible), 'it is inside his coat: nobody walks about with it'); await G.ev(() => { const S = window.__epi.carton().S; S.outUntil = window.__epi.ctx.elapsed + 3; }); await G.run(1); say(await G.ev(() => { const S = window.__epi.carton().S; return !!S.mesh?.visible && !!S.mesh.parent; }), 'and in his hand when it is wanted'); await G.run(3);
   const ask = async (k) => { const v = await G.ev((k) => { const E = window.__epi, n = E.ctx.person(k); return E.carton().intercept(n); }, k); await G.run(1); return v; };
   const T = []; for (const k of ['franco', 'anna', 'walter', 'gabri', 'pino']) T.push(await ask(k)); say(T.join() === 'true,true,true,true,false', 'four of them say no, and then people can be talked to again', T.join()); say(!(await ask('franco')), 'nobody is asked twice');
   const put = await G.ev(() => { const it = window.__epi.zones.home.interactables.find(i => i.id === 'milk-kitchen'); const p = it.prompt; it.run(); return [p, it.off(), window.__epi.carton().S.at]; }); say(/PUT IT DOWN/.test(put[0]) && put[1] && put[2] === 'tobia', 'the kitchen board: it rolls to the edge, and he has it again');

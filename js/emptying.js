@@ -264,7 +264,7 @@ export function createEmptying(G) {
     Object.assign(TORCH, { mesh: g, lens, beam, glass }); return g;
   }
   function torchWant(seatedOrDriving) {
-    const H = RITE.hospital?.phase, busy = seatedOrDriving || H === 'carry' || H === 'left' || H === 'drive' || BODY.sickT > 0 || !!G.wardInside?.();
+    const H = RITE.hospital?.phase, busy = seatedOrDriving || !!G.armsFull?.() || H === 'carry' || H === 'left' || H === 'drive' || BODY.sickT > 0 || !!G.wardInside?.();
     TORCH.want = !!G.torchOn?.() && !busy;
   }
   const sm = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
@@ -736,6 +736,7 @@ export function createEmptying(G) {
   let poplars = null, water = null, canalMist = [];
   // the ground under a point: 0 on the field and the lane, the bank slope, the bed
   function groundAt(x, z) {
+    const up = G.lift?.(x, z); if (up) return { h: up, depth: 0 };   // the crates in the yard of the works
     if (x < X0 || x > X1 || Math.abs(x) < ROADX) return { h: 0, depth: 0 };
     const d = Math.abs(z - CZ); if (d >= TOPH) return { h: 0, depth: 0 };
     const h = -Math.min(-BED, TOPH - d); return { h, depth: Math.max(0, WY - h) };

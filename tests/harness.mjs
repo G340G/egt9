@@ -50,7 +50,7 @@ export async function open() {
         if (to === 'night') return;
         F('primo-gone', 'first-tea', 'doubt-answered', 'porch-watch', 'prints-end', 'talked-remo', 'talked-widow', 'altar-lit', 'darkroom-cleared'); C('mass', 'photo', 'voicemail');
         Object.assign(R, { gameDone: R.gameDone || 'refused', gameDoneAt: -1000, hemoDone: true, hemoPending: null, hemoEndAt: -1000 }); if (to === 'without' || to === 'ditch') return;
-        F('visited-abattoir'); C('butcher-ledger'); Object.assign(R, { canalDone: true, canalAt: -1000, hospital: { phase: 'reported', driven: true }, hospitalDone: true, hospitalAt: -1000 }); F('service-seen'); E.crollo.done = true;   // the church is down already
+        F('visited-abattoir', 'has-needle'); C('butcher-ledger'); Object.assign(R, { canalDone: true, canalAt: -1000, hospital: { phase: 'reported', driven: true }, hospitalDone: true, hospitalAt: -1000 }); F('service-seen'); E.crollo.done = true;   // the church is down already
 
       },
       home() { E.enterZone('home', [0, 0, 5]); }, table() { const T = E.storyRef.tableSeats; E.playerAnchor.position.set(T.top[0] + 1.2, 0, T.top[1] + 2.4); },
