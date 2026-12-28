@@ -4724,7 +4724,7 @@ function updateHud(dt) {
 }
 let previousTargetId = '';
 // v70 — see batch.js and pace.js
-const batcher = createBatcher({ scene, warm: (o) => TEST_MODE && !WARM_TEST ? null : lamps.now(currentZone, o), enabled: !new URLSearchParams(location.search).has('nobatch') });
+const batcher = createBatcher({ scene, eye: camera, warm: (o) => TEST_MODE && !WARM_TEST ? null : lamps.now(currentZone, o), enabled: !new URLSearchParams(location.search).has('nobatch') });
 const pacer = createPacer({ renderer, settings: () => SETTINGS, low: LOW_STRAIN, maxScale: BASE_RATIO, fixed: TEST_MODE, setScale: (k) => { renderer.setPixelRatio(k); composer.setPixelRatio(k); } });
 scene.matrixAutoUpdate = false;   // otherwise it forces every hidden place to be worked out again, every frame
 let _lastFrame = 0;
@@ -4757,7 +4757,7 @@ function loop() {
   bloom.strength = .24 + dread * .15; bloom.threshold = .78 - dread * .12;
   storyTick(dt, t);
   updateReflex(dt); updateLurch(dt); woundTick(dt); updateSplat(dt); updateSession(); updateAttention(dt); updateFish(dt); updateMosh(dt);
-  padania?.tick(dt, elapsed, dread); deaths?.tick(dt); dread70?.tick(dt); if (currentZone === 'church' && gameStarted && !gameEnded) sixth?.tick(dt); dressing?.tick(dt, elapsed, currentZone); works?.tick(dt, elapsed, currentZone); lightBudget(dt); if (zone) lamps.fit(currentZone); shadowTick(); if (!TEST_MODE || WARM_TEST) lamps.tick(calm || !!storyScene);
+  padania?.tick(dt, elapsed, dread); deaths?.tick(dt); dread70?.tick(dt); if (currentZone === 'church' && gameStarted && !gameEnded) sixth?.tick(dt); dressing?.tick(dt, elapsed, currentZone); works?.tick(dt, elapsed, currentZone); lightBudget(dt); if (zone) lamps.fit(currentZone); shadowTick(); if (!TEST_MODE || WARM_TEST) lamps.tick(!gameStarted || storyScene?.type === 'intro' && storyScene.t < 14.5 ? 2 : storyScene || dialogueOpen || PERIL.reflex ? 0 : 1);
   if (zone && zone.group !== loop.zg) { loop.zg = zone.group; batcher.enter(zone.group); } for (const k in zones) zones[k].group.matrixWorldAutoUpdate = zones[k].group.visible; batcher.tick(dt);
   if (!FX_CLASSIC) { composer.readBuffer = composer.renderTarget2; composer.writeBuffer = composer.renderTarget1; }
   perilCamPre(t); emptying?.renderPre(); if (!PROF) pacer.begin(); composer.render(); if (!PROF) pacer.end(); emptying?.renderPost(); perilCamPost(); pacer.tick(t, dt, calm);
@@ -5868,6 +5868,8 @@ function startIntroV6() {
   $('skip-hint').classList.add('visible');
 }
 function updateIntroV6(s, dt) {
+  // the poem stays up until the lane is ready to be seen (six seconds more at the most)
+  if (s.t >= 14.3 && s.t < 14.5 && !TEST_MODE && !lamps.has('road') && (s.wait = (s.wait || 0) + dt) < 6) s.t = 14.3;
   if (!s.vOff) { s.vOff = true; $('intro-vinyl').style.opacity = '0'; }
   if (s.t >= 8.8 && !s.c2) { s.c2 = true; setStationCard('black', '', '', 'I engrave my memoirs\nwith a sunshine\nthat isn’t there;'); $('station-card').classList.add('poem'); }
   if (s.t >= 14.5 && !s.c3) { s.c3 = true; setStationCard('hidden'); $('station-card').classList.remove('poem'); audio?.knock(); }
@@ -8087,17 +8089,18 @@ function lightBudget(dt) {
 renderer.shadowMap.autoUpdate = false; let _shadowFrame = 0;
 // v61: a lamp's shadow (a point light) is a cube: six more drawings of the room. Those are redrawn every
 // fourth frame instead of every other; the torch, the moon and the spot lamps keep their rate.
+// v72: nor all in the same frame. The torch has the even ones; the moon and the lamps share the odd ones, in turn. A lamp
+// that is out draws nothing at all, and what lights a death is as quick as the torch.
 function shadowTick() {
-  const on = (++_shadowFrame & 1) === 0 || !!storyScene; renderer.shadowMap.needsUpdate = on;
-  if (!on || FX_CLASSIC) return;
-  const cube = (_shadowFrame & 3) === 0;
-  for (const l of _lb.list) {
-    if (!l.isPointLight || !l.castShadow) continue;
-    // a lamp that has just been switched on (or met for the first time) draws its cube at once
-    if (!l.visible) { l.userData.shStale = true; continue; }
-    if (l.shadow.autoUpdate || l.userData.shStale) { l.shadow.autoUpdate = false; l.userData.shStale = false; l.shadow.needsUpdate = true; }
-    else if (cube) l.shadow.needsUpdate = true;
-  }
+  const f = ++_shadowFrame, sm = renderer.shadowMap; if (FX_CLASSIC) { sm.needsUpdate = (f & 1) === 0; return; }
+  let any = false; const turn = (l, on) => {
+    const S = l.shadow; S.autoUpdate = false; if (!l.visible || !l.castShadow) { l.userData.shStale = true; return; }
+    if (l.intensity > .004 && (on || l.userData.shStale || !S.map)) { S.needsUpdate = true; l.userData.shStale = false; } else if (l.intensity <= .004) l.userData.shStale = true;
+    any ||= S.needsUpdate;
+  };
+  turn(flashlight, (f & 1) === 0); if (zone?.moon.castShadow) turn(zone.moon, (f & 3) === 1);
+  for (const l of _lb.list) if (l.castShadow || l.userData.shStale !== undefined && l.shadow) turn(l, l.userData.staged ? (f & 1) === 1 : (f & 3) === 3);
+  sm.needsUpdate = any;
 }
 // =============================================================================
 // v40 — DYING. When an attack is not answered, the killing is shown through Tobia's own eyes, close and

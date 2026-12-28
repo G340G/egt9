@@ -17,7 +17,7 @@ export function createLamps({ THREE, renderer, scene, camera, zones, budget, tar
   const T = {}, dark = Object.fromEntries(KINDS.map(k => [k, []])), kit = new THREE.Scene(), bare = new THREE.Scene(), kitLamps = Object.fromEntries(KINDS.map(k => [k, []])), out = [], S = { raised: 0, built: 0, building: false, out: () => out.map(l => [kind(l), l.intensity, l.distance]) };
   let all = [], dirty = true, age = 0;
   const add = THREE.Object3D.prototype.add; THREE.Object3D.prototype.add = function (...a) { if (!dirty) for (const o of a) if (o && (o.isLight || o.children?.length)) { dirty = true; break; } return add.apply(this, a); };
-  const lamp = (k) => { const l = k.startsWith('point') ? new THREE.PointLight(0, 0, 1) : k.startsWith('spot') ? new THREE.SpotLight(0, 0, 1) : new THREE.DirectionalLight(0, 0); l.userData.dark = true; if (k.endsWith('Shadow')) { l.castShadow = true; l.shadow.autoUpdate = false; l.shadow.needsUpdate = false; } return l; };
+  const lamp = (k) => { const l = k.startsWith('point') ? new THREE.PointLight(0, 0, 1) : k.startsWith('spot') ? new THREE.SpotLight(0, 0, 1) : new THREE.DirectionalLight(0, 0); l.userData.dark = true; l.layers.enable(1); if (k.endsWith('Shadow')) { l.castShadow = true; l.shadow.autoUpdate = false; l.shadow.needsUpdate = false; } return l; };
   const show = (pool, parent, k, n) => { while (pool[k].length < n) { const l = lamp(k); pool[k].push(l); add.call(parent, l); } pool[k].forEach((l, i) => { l.visible = i < n; }); };
   const lit = (l) => { let q = l; while (q) { if (!q.visible) return false; if (q === scene) return true; q = q.parent; } return false; };
 
@@ -36,7 +36,7 @@ export function createLamps({ THREE, renderer, scene, camera, zones, budget, tar
       show(dark, scene, k, N[k] - L.length); }
   }
   const undo = () => { for (const l of out) { if (l.userData.lent) { l.castShadow = true; l.userData.lent = false; } else l.visible = true; } out.length = 0; };
-  function look() { if (!dirty && ++age < 40) return; dirty = false; age = 0; all = []; scene.traverse(o => { if (o.isLight && !o.userData.dark) all.push(o); }); }
+  function look() { if (!dirty && ++age < 40) return; dirty = false; age = 0; all = []; scene.traverse(o => { if (o.isLight) { o.layers.enable(1); if (!o.userData.dark) all.push(o); } }); }   // on the lens's layer as well (game.js, LENS_LAYER): a pass that sees no lamps is another number of lamps, twice a frame
   function fit(name) { undo(); look(); settle(count(name)); }
   function aside(name, draw) { undo(); look(); settle(count(name), true); try { draw(); } finally { undo(); } }
 
@@ -67,12 +67,13 @@ export function createLamps({ THREE, renderer, scene, camera, zones, budget, tar
   // now, all of it: what a scene has just put together
   function now(name, group) { try { const { objects, maps } = parts(name, group); maps.forEach(t => renderer.initTexture(t)); return objects.length ? build(name, objects) : Promise.resolve(); } catch (e) { console.warn('lamps', e); return Promise.resolve(); } }
   function ahead(names) { for (const n of names) if (zones[n]) queue.push(n); }
-  let job = null;
-  function tick(calm) {
-    if (busy) return; if (!job) { const n = queue.shift(); if (!n) return; if (!zones[n]) return; job = { n, ...parts(n, zones[n].group) }; return; }
+  let job = null, last = 0;
+  // pace: 2 when nothing is on the screen, 1 while he walks about, 0 in a scene, which is never made to share
+  function tick(pace) {
+    if (busy || !pace) return; const calm = pace > 1; if (!calm) { const t = performance.now(); if (t - last < 140) return; last = t; } if (!job) { const n = queue.shift(); if (!n) return; if (!zones[n]) return; job = { n, ...parts(n, zones[n].group) }; return; }
     if (job.maps.length) { const t0 = performance.now(); do { try { renderer.initTexture(job.maps.pop()); } catch (e) { /* it will go up when it is seen */ } } while (calm && job.maps.length && performance.now() - t0 < 8); return; }
     if (!job.objects.length) { job = null; return; }
-    busy = 1; Promise.resolve(build(job.n, job.objects.splice(0, calm ? 8 : 3))).catch(e => console.warn('lamps', e)).then(() => { busy = 0; });
+    busy = 1; Promise.resolve(build(job.n, job.objects.splice(0, calm ? 12 : 1))).catch(e => console.warn('lamps', e)).then(() => { busy = 0; });
   }
-  return { fit, aside, ahead, now, tick, count, S, get left() { return queue.length + (job ? 1 : 0); } };
+  return { fit, aside, ahead, now, tick, count, S, has: (n) => !queue.includes(n) && job?.n !== n, get left() { return queue.length + (job ? 1 : 0); } };
 }

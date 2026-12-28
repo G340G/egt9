@@ -10,8 +10,8 @@ const STORE = 5;                                  // the layer the gathered orig
 const plain = THREE.Material.prototype.onBeforeCompile, CELL = 18;
 const id = (t) => t ? t.uuid : '';
 
-export function createBatcher({ scene, enabled = true, warm = null }) {
-  const done = new Map(), watch = [], ready = []; let cur = null, job = null, wi = 0, again = 0; const stats = { gathered: 0, batches: 0, released: 0 };
+export function createBatcher({ scene, enabled = true, warm = null, eye = null }) {
+  const done = new Map(), watch = [], ready = [], made = []; let look = 0; const at = new THREE.Vector3(), c = new THREE.Vector3(); let cur = null, job = null, wi = 0, again = 0; const stats = { gathered: 0, batches: 0, released: 0 };
   const visibleIn = (o, root) => { for (let p = o; p; p = p.parent) { if (!p.visible) return false; if (p === root) return true; } return true; };
   function eligible(o) {
     if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh ||  o.userData.cloth || o.renderOrder || o.layers.mask !== 1 && o.layers.mask !== 3) return false;
@@ -58,7 +58,7 @@ export function createBatcher({ scene, enabled = true, warm = null }) {
     }
     const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(pos, 3)); G.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); G.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); G.setAttribute('color', new THREE.BufferAttribute(col, 3)); G.setIndex(new THREE.BufferAttribute(idx, 1)); G.computeBoundingSphere();
     const m = list[0].material.clone(); m.vertexColors = true; m.color.setRGB(1, 1, 1);
-    const B = new THREE.Mesh(G, m); B.name = 'gathered'; B.castShadow = list[0].castShadow; B.receiveShadow = list[0].receiveShadow; B.matrixAutoUpdate = false; B.raycast = () => {}; B.userData.noBatch = true; root.add(B); stats.batches++; const zone = job.group; for (const it of items) it.w = chain(it.o, root);
+    const B = new THREE.Mesh(G, m); B.name = 'gathered'; B.castShadow = list[0].castShadow; B.receiveShadow = list[0].receiveShadow; B.matrixAutoUpdate = false; B.raycast = () => {}; B.userData.noBatch = true; root.add(B); made.push({ B, zone: job.group }); stats.batches++; const zone = job.group; for (const it of items) it.w = chain(it.o, root);
     // it takes the place of the small things when the card has finished with it, and not before
     const swap = () => { B.visible = true; for (const it of items) { it.B = B; it.root = root; it.zone = zone; it.mask = it.o.layers.mask; it.o.layers.mask = 1 << STORE; watch.push(it); stats.gathered++; } };
     const wait = warm?.(B); if (!wait) swap(); else { B.visible = false; wait.then(() => ready.push(swap)); }
@@ -77,7 +77,9 @@ export function createBatcher({ scene, enabled = true, warm = null }) {
     // hidden places are not walked through every frame
     enter,
     tick(dt) {
-      ready.shift()?.();
+      // what the fog has swallowed whole (less than two parts in a thousand are left of it) is not drawn
+      if (eye && scene.fog?.isFogExp2 && ++look % 12 === 0) { eye.getWorldPosition(at); const far = 2.5 / Math.max(.001, scene.fog.density * .9); for (const { B, zone } of made) { if (zone !== cur || !B.material.fog) continue; const s = B.geometry.boundingSphere; c.copy(s.center).applyMatrix4(B.matrixWorld); B.layers.mask = c.distanceTo(at) - s.radius * B.matrixWorld.getMaxScaleOnAxis() > far ? 0 : 1; } }
+      for (let k = 0; k < 12 && ready.length; k++) ready.shift()();   // one a frame left the lane in pieces for as long as the opening lasts
       // what was hidden or not there yet the first time (the opening hides half the lane) is looked for again
       if (!job && enabled && cur && (again -= dt) < 0) { let n = 0; const count = (o) => { if (!o.visible || o.userData.noBatch || n > 40) return; if (eligible(o)) n++; for (const c of o.children) count(c); }; count(cur); again = n > 40 ? 4 : 15; if (n > 40) job = { group: cur, t: 0, phase: 0, seen: new Map() }; }
       if (job) {

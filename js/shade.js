@@ -39,6 +39,8 @@ const ROUND = /* glsl */`
 export function softenShadows(THREE) {
   // a thing that is not see-through writes its own opacity instead of a fixed one, so that it can be faded without being built again
   THREE.ShaderChunk.opaque_fragment = THREE.ShaderChunk.opaque_fragment.replace(/#ifdef OPAQUE[\s\S]*?#endif/, '');
+  // a lamp that does not reach this far is not worked out: most of them, at most places
+  THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begin.replace(/RE_Direct\( directLight/g, 'if ( directLight.visible ) RE_Direct( directLight');
   const C = THREE.ShaderChunk, s = C.shadowmap_pars_fragment, soft = '#elif defined( SHADOWMAP_TYPE_PCF_SOFT )', vsm = '#elif defined( SHADOWMAP_TYPE_VSM )', fn = 'float getShadow(', round = '#if defined( SHADOWMAP_TYPE_PCF ) || defined( SHADOWMAP_TYPE_PCF_SOFT ) || defined( SHADOWMAP_TYPE_VSM )';
   const a = s.indexOf(soft), b = s.indexOf(vsm, a), r = s.indexOf(round), e = s.indexOf('#else', r), f = s.indexOf(fn); if (a < 0 || b < 0 || r < 0 || e < 0 || f < 0) { console.warn('shadows: three has changed, its own filter is kept'); return false; }
   C.shadowmap_pars_fragment = s.slice(0, f) + COMMON.trim() + '\n\t' + s.slice(f, a) + soft + FLAT + '\t\t' + s.slice(b, r) + round + ROUND + '\t\t' + s.slice(e); return true;
