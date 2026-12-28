@@ -47,6 +47,7 @@ import * as TREES from './trees.js';
 let PROV = null;
 import { createStill } from './still.js';
 import { softenShadows } from './shade.js';
+import { createLamps } from './lamps.js';
 import { beefSide, bloodTexture, spaceFrame, shutterTexture, fleshMats, ghostTexture, boneTexture, paintMat, stainCloth, paintDrop, paintPool } from './flesh.js';
 
 // ---- v3.2 shared state: declared before any zone is built ----
@@ -69,7 +70,7 @@ const RESTORE = new Set((new URLSearchParams(location.search).get('restore') || 
 const CUT = { intruder: RESTORE.has('nointruder'), forestCar: !RESTORE.has('car') };   // v50: the intruder is back, with the wardrobe
 function lethalContact() { return false; }
 function enemySpeed() { return [0, .55, .95, 1.35][SETTINGS.difficulty] || .55; }
-const TEST_MODE = new URLSearchParams(location.search).has('test');
+const TEST_MODE = new URLSearchParams(location.search).has('test'), WARM_TEST = new URLSearchParams(location.search).has('warm');
 // v40 — low strain mode (chosen on the title screen, kept in this browser): no shadows, no bloom or depth of
 // field, no lens distortion, fewer lights, a lower render resolution and at most 30 frames a second.
 const LOW_STRAIN = (() => { try { return localStorage.getItem('epi-lowstrain') === '1'; } catch (e) { return false; } })();
@@ -183,6 +184,7 @@ try {
 const CANVAS_MENDED = guardCanvases(renderer);   // v71: browsers that scramble canvases
 // v70: one sample per pixel, and the edges smoothed by the card (4x), instead of 1.8 times the pixels unsmoothed
 const BASE_RATIO = LOW_STRAIN ? .8 : Math.min(window.devicePixelRatio || 1, 1);
+if (!TEST_MODE) renderer.debug.checkShaderErrors = false;   // asking for the errors is waiting for the answer
 renderer.setPixelRatio(BASE_RATIO);
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = !LOW_STRAIN;
@@ -4722,7 +4724,7 @@ function updateHud(dt) {
 }
 let previousTargetId = '';
 // v70 — see batch.js and pace.js
-const batcher = createBatcher({ scene, enabled: !new URLSearchParams(location.search).has('nobatch') });
+const batcher = createBatcher({ scene, warm: (o) => TEST_MODE && !WARM_TEST ? null : lamps.now(currentZone, o), enabled: !new URLSearchParams(location.search).has('nobatch') });
 const pacer = createPacer({ renderer, settings: () => SETTINGS, low: LOW_STRAIN, maxScale: BASE_RATIO, fixed: TEST_MODE, setScale: (k) => { renderer.setPixelRatio(k); composer.setPixelRatio(k); } });
 scene.matrixAutoUpdate = false;   // otherwise it forces every hidden place to be worked out again, every frame
 let _lastFrame = 0;
@@ -4755,7 +4757,7 @@ function loop() {
   bloom.strength = .24 + dread * .15; bloom.threshold = .78 - dread * .12;
   storyTick(dt, t);
   updateReflex(dt); updateLurch(dt); woundTick(dt); updateSplat(dt); updateSession(); updateAttention(dt); updateFish(dt); updateMosh(dt);
-  padania?.tick(dt, elapsed, dread); deaths?.tick(dt); dread70?.tick(dt); if (currentZone === 'church' && gameStarted && !gameEnded) sixth?.tick(dt); dressing?.tick(dt, elapsed, currentZone); works?.tick(dt, elapsed, currentZone); lightBudget(dt); shadowTick();
+  padania?.tick(dt, elapsed, dread); deaths?.tick(dt); dread70?.tick(dt); if (currentZone === 'church' && gameStarted && !gameEnded) sixth?.tick(dt); dressing?.tick(dt, elapsed, currentZone); works?.tick(dt, elapsed, currentZone); lightBudget(dt); if (zone) lamps.fit(currentZone); shadowTick(); if (!TEST_MODE || WARM_TEST) lamps.tick(calm || !!storyScene);
   if (zone && zone.group !== loop.zg) { loop.zg = zone.group; batcher.enter(zone.group); } for (const k in zones) zones[k].group.matrixWorldAutoUpdate = zones[k].group.visible; batcher.tick(dt);
   if (!FX_CLASSIC) { composer.readBuffer = composer.renderTarget2; composer.writeBuffer = composer.renderTarget1; }
   perilCamPre(t); emptying?.renderPre(); if (!PROF) pacer.begin(); composer.render(); if (!PROF) pacer.end(); emptying?.renderPost(); perilCamPost(); pacer.tick(t, dt, calm);
@@ -8061,13 +8063,8 @@ function socialPhotoTexture() {
 const LIGHT_BUDGET = LOW_STRAIN ? { point: 4, pointShadow: 0, spot: 2, spotShadow: 0 } : { point: 6, pointShadow: 2, spot: 3, spotShadow: 2 }, _lb = { zone: null, list: [], t: 0, v: new THREE.Vector3(), c: new THREE.Vector3(), f: new THREE.Vector3(), q: new THREE.Quaternion() };
 // the programs a place is about to need, asked for before it is looked at. The lamps are counted first (a different number
 // of lamps is a different program), and it is asked for as the composer will draw it, not as the bare screen would.
-function warmUp(group) {
-  try {
-    _lb.t = 0; lightBudget(0); const rt = renderer.getRenderTarget(), only = { traverse: (f) => group.traverse(f), traverseVisible: () => {} }; renderer.setRenderTarget(composer.renderTarget1);
-    group.traverse(o => { for (const m of [].concat(o.material || [])) for (const k of ['map', 'normalMap', 'emissiveMap', 'alphaMap']) if (m[k]?.image) renderer.initTexture(m[k]); });
-    const p = renderer.extensions.has('KHR_parallel_shader_compile') ? renderer.compileAsync(only, camera, scene) : (renderer.compile(only, camera, scene), Promise.resolve()); renderer.setRenderTarget(rt); return p;
-  } catch (e) { console.warn('warm-up', e); return Promise.resolve(); }
-}
+function warmUp(group) { _lb.t = 0; lightBudget(0); return lamps.now(currentZone, group); }
+const lamps = createLamps({ THREE, renderer, scene, camera, zones, budget: LIGHT_BUDGET, target: () => composer.renderTarget1, people: () => Object.values(zones).flatMap(z => z.interactables.filter(i => i.type === 'npc' && i.object).map(i => i.object)) });
 function lightBudget(dt) {
   if (!zone) return;
   _lb.t -= dt; if (_lb.zone === zone && _lb.t > 0) return; _lb.t = .35;
@@ -8634,11 +8631,11 @@ carton = kernel.use('carton', createCarton(ctx, { pose: poseHand, reach: reachAr
 // what is in the glass of the window over the works, both ways: the room behind it, and the yard and Tobia in front
 const viewEye = new THREE.Vector3();
 function drawAside(cam, target, group, { rig = false, bg = null, before, after } = {}) {
-  const shown = Object.values(zones).map(v => [v.group, v.group.visible]), fog = scene.fog, was = scene.background, sh = renderer.shadowMap.needsUpdate, keep = playerRig.visible, tone = renderer.toneMapping;
-  shown.forEach(([v]) => { v.visible = v === group; }); if (!group.parent) scene.add(group); if (bg) { scene.fog = null; scene.background = bg; } if (!rig) playerRig.visible = false; before?.(); group.updateMatrixWorld(true); renderer.shadowMap.needsUpdate = false; renderer.setRenderTarget(target); renderer.clear(); renderer.render(scene, cam); renderer.setRenderTarget(null);
+  const shown = Object.values(zones).map(v => [v.group, v.group.visible]), fog = scene.fog, was = scene.background, sh = renderer.shadowMap.needsUpdate, keep = playerRig.visible;
+  shown.forEach(([v]) => { v.visible = v === group; }); if (!group.parent) scene.add(group); if (bg) { scene.fog = NO_FOG; scene.background = bg; } if (!rig) playerRig.visible = false; before?.(); group.updateMatrixWorld(true); renderer.shadowMap.needsUpdate = false; renderer.setRenderTarget(target); renderer.clear(); lamps.aside(currentZone, () => renderer.render(scene, cam)); renderer.setRenderTarget(null);
   after?.(); playerRig.visible = keep; shown.forEach(([v, on]) => { v.visible = on; }); scene.fog = fog; scene.background = was; renderer.shadowMap.needsUpdate = sh;
 }
-const ROOM_DARK = new THREE.Color(0x120b05);
+const ROOM_DARK = new THREE.Color(0x120b05), NO_FOG = new THREE.FogExp2(0, 0);   // no fog at all would be another set of materials
 function lookThrough(i, group, dt) {
   const P = works?.S.panes?.[i]; if (!P) return; const T = emptying?.TP, held = T?.dbgShot || T?.shot; if (held) viewEye.copy(held.pos); else if (T?.on) viewEye.copy(T.pos); else camera.getWorldPosition(viewEye); P.U.torch.value = flashlightOn ? 1 : 0;
   P.look({ room: (cam, rt) => { cam.position.set(-3.3, 1.72, 0); cam.lookAt(1.2, 1.5, -.12); drawAside(cam, rt, group, { bg: ROOM_DARK }); }, yard: (cam, rt) => drawAside(cam, rt, zones.road.group, { rig: true, before: () => emptying.mirrored?.(true), after: () => emptying.mirrored?.(false) }) }, viewEye, dt);
@@ -8647,11 +8644,13 @@ still = createStill({ THREE, zones, dead: () => ['ines', 'ottavio', 'anna', 'dar
   found: () => { storyFlags.add('shirt-open'); ctx.journal({ id: 'dressed', title: 'The one in the shirt', description: 'Six buttons. Under them, ribs, a grave-light, and thirteen photographs off identity cards with the eyes sewn shut in red. The hands in the cuffs were a man’s hands. Whoever did the sausages has done them every winter of their life.', kind: 'evidence', zone: 'abattoir' }); ctx.truth('In the slaughterhouse you undid the shirt.'); }, look: (g, ...a) => addLook(g, ...a), bloodInMilk: () => { if (!storyFlags.has('milk-thread') && storyFlags.has('primo-gone') && currentZone !== 'home') storyFlags.add('milk-thread'); return storyFlags.has('milk-thread'); } });
 kernel.use('still', { tick: (dt) => still.update(dt), comeTo: () => { ctx.cancel('still'); ctx.block('still', false); still.close(); still.reset(); }, onEnterZone: () => still.S.sh?.stop?.() });
 still.bowl(zones.home.group, storyRef.sideTable[0] + .1, storyRef.sideTableY - .024, storyRef.sideTable[1] - .07); still.shirt(storyRef.dressed.userData.rig, storyRef.dressed.userData.side);
-loft = kernel.use('loft', createLoft(ctx, { reach: reachArm, pose: poseHand, ground: () => GROUND.ys, facing: () => { controls.getDirection(forward); return new THREE.Vector3(forward.x, 0, forward.z).normalize(); }, look: (yaw, pitch) => { resetLook(); camera.rotation.set(pitch, yaw, 0); }, through: lookThrough, stylus: () => storyRef.stylus,
+loft = kernel.use('loft', createLoft(ctx, { reach: reachArm, pose: poseHand, ground: () => GROUND.ys, facing: () => { controls.getDirection(forward); return new THREE.Vector3(forward.x, 0, forward.z).normalize(); }, look: (yaw, pitch) => { resetLook(); camera.rotation.set(pitch, yaw, 0); }, through: lookThrough, warm: (g) => TEST_MODE && !WARM_TEST ? Promise.resolve() : (lamps.ahead(['loft']), lamps.now('road', g)), stylus: () => storyRef.stylus,
   fade: (v, sec = .6) => { const d = $('intro-dark'); d.style.transition = `opacity ${sec}s linear`; d.style.opacity = String(v); } }));
 figure = kernel.use('figure', createFigure(ctx, { nave: () => padania?.nave, labelAt: [0, 1.555, -2.2], white: () => white }));
 chair = kernel.use('chair', createChair(ctx, { calm: (a, b) => { delete confide.S.at[a + '>' + b]; delete confide.S.at[b + '>' + a]; } }));
-if (TEST_MODE) window.__epi = { nbHazard, works: () => works, inTalk: () => inTalk(), crollo, confide: () => confide, loft: () => loft, still: () => still, carton: () => carton, chair: () => chair, figure: () => figure, gun: () => gun, attention: () => attention, white: () => white, belief: () => belief, sceneNow: () => storyScene, kernel, mortality, ctx, mended: CANVAS_MENDED, triggerDeath: (a, b) => triggerDeath(a, b), deaths: () => deaths, sixth: () => sixth, dread: () => dread70, tragedy, playDeath: (id) => { tragedy.armed = null; resolveTragedy(id, TRAGEDY[id].zone); }, batcher, pacer, engrave, INK, clearLines, vanishing: () => vanishing, padania: () => padania, roadAgain, primoNight: () => emptying?.primo, wieldT: (n, k) => wield(n, k), poseT: (n, a, b, k) => setAttackPose(n, a, b, k), bloodTick: (dt) => updateBlood(dt), discman: () => discman, notebook: () => notebook, nbUI: () => nbUI, outings: () => outings, currentStep: () => currentStep(), WARD, DARK, wardrobeIn: () => wardrobeIn(), wardrobeKey: () => wardrobeKey(), wardHidden: () => wardHidden(), toggleFlashlight: () => toggleFlashlight(), get torch() { return flashlightOn; }, emptying: () => emptying, mosh, MOSH, startGraveScene: () => startGraveScene(), keys: () => keys, deathFall, LOW_STRAIN, passNote, ES, LINES, attend, beginInteraction, ambient: (t) => ambientLine(t), bloodSplat, markConsequence, vanCut, tools, dig: () => ({ entry: digEntry, progress: digProgress, done: digDone, target: activeTarget?.id }), inspectTarget, grave, skullKiss, skullState, liftSkull, reburySkull, completeDig, endGraveScene, coverTexture, openDocument, closeDocument, docOpen: () => docOpen, renderer, scene3: scene, peril: PERIL, vio: () => society.violence(), reflexKey, talk: (n) => openDialogue(n), people: socialPeople, society: () => society, fastLines: (k) => { LINE_SPEED = k; }, tick: (sec, step = .1) => { for (let t = 0; t < sec; t += step) { elapsed += step; society.update(step); tragedyTick(step); if (gameEnded) break; } }, welcome, zones, storyFlags, collected, tragedy, TRAGEDY, tragedyBusy: () => ({ scene: !!storyScene, dlg: dialogueOpen, door: doorTransitioning, fate: !!cultFateActive, idle: society?.idle?.(), lines: linesPending(), input: playerInputEnabled(), q: LINES.queue.length, held: convoHeld() }), storyStage, resolveTragedy, tragedyTick, findTarget, walkNPC, stepWorld: (dt) => { elapsed += dt; society.update(dt); (attachRig.list || []).forEach(n => { if (!n.object.visible || !n.object.parent) return; n.rig._frame = -1; driveRig(n, elapsed * 1000, dt); }); }, journal, cultRoster, storyRef, enterZone, startStation, queueStation, camera, playerAnchor, SETTINGS, startDrive, startDarioEavesdrop, startChoirEgg, beginListening, collectClue, get scene() { return storyScene; }, set scene(v) { storyScene = v; }, skip: () => skipStoryScene(), startGame: () => startGame(), makeSmoker, SMOKE_POSE: () => SMOKE_POSE, setSmokePose: (o) => Object.assign(SMOKE_POSE, o), tension, audio, storyLineTest: (t) => storyLine(t), beginListening, att, blood, attendantHeard, placeStalker, tickPorch: (dt) => updatePorchPrimo(dt), jobState, openBench, startCrollo, startGraveScene, porch, look, house, makeNPC, THREE, openDialogue, setJournalTab, openJournal, people: () => cultRoster.map(n => ({ name: n.name, persona: !!n.persona, pivot: !!n.headPivot })) };
+if (TEST_MODE) window.__epi = { lamps, nbHazard, works: () => works, inTalk: () => inTalk(), crollo, confide: () => confide, loft: () => loft, still: () => still, carton: () => carton, chair: () => chair, figure: () => figure, gun: () => gun, attention: () => attention, white: () => white, belief: () => belief, sceneNow: () => storyScene, kernel, mortality, ctx, mended: CANVAS_MENDED, triggerDeath: (a, b) => triggerDeath(a, b), deaths: () => deaths, sixth: () => sixth, dread: () => dread70, tragedy, playDeath: (id) => { tragedy.armed = null; resolveTragedy(id, TRAGEDY[id].zone); }, batcher, pacer, engrave, INK, clearLines, vanishing: () => vanishing, padania: () => padania, roadAgain, primoNight: () => emptying?.primo, wieldT: (n, k) => wield(n, k), poseT: (n, a, b, k) => setAttackPose(n, a, b, k), bloodTick: (dt) => updateBlood(dt), discman: () => discman, notebook: () => notebook, nbUI: () => nbUI, outings: () => outings, currentStep: () => currentStep(), WARD, DARK, wardrobeIn: () => wardrobeIn(), wardrobeKey: () => wardrobeKey(), wardHidden: () => wardHidden(), toggleFlashlight: () => toggleFlashlight(), get torch() { return flashlightOn; }, emptying: () => emptying, mosh, MOSH, startGraveScene: () => startGraveScene(), keys: () => keys, deathFall, LOW_STRAIN, passNote, ES, LINES, attend, beginInteraction, ambient: (t) => ambientLine(t), bloodSplat, markConsequence, vanCut, tools, dig: () => ({ entry: digEntry, progress: digProgress, done: digDone, target: activeTarget?.id }), inspectTarget, grave, skullKiss, skullState, liftSkull, reburySkull, completeDig, endGraveScene, coverTexture, openDocument, closeDocument, docOpen: () => docOpen, renderer, scene3: scene, peril: PERIL, vio: () => society.violence(), reflexKey, talk: (n) => openDialogue(n), people: socialPeople, society: () => society, fastLines: (k) => { LINE_SPEED = k; }, tick: (sec, step = .1) => { for (let t = 0; t < sec; t += step) { elapsed += step; society.update(step); tragedyTick(step); if (gameEnded) break; } }, welcome, zones, storyFlags, collected, tragedy, TRAGEDY, tragedyBusy: () => ({ scene: !!storyScene, dlg: dialogueOpen, door: doorTransitioning, fate: !!cultFateActive, idle: society?.idle?.(), lines: linesPending(), input: playerInputEnabled(), q: LINES.queue.length, held: convoHeld() }), storyStage, resolveTragedy, tragedyTick, findTarget, walkNPC, stepWorld: (dt) => { elapsed += dt; society.update(dt); (attachRig.list || []).forEach(n => { if (!n.object.visible || !n.object.parent) return; n.rig._frame = -1; driveRig(n, elapsed * 1000, dt); }); }, journal, cultRoster, storyRef, enterZone, startStation, queueStation, camera, playerAnchor, SETTINGS, startDrive, startDarioEavesdrop, startChoirEgg, beginListening, collectClue, get scene() { return storyScene; }, set scene(v) { storyScene = v; }, skip: () => skipStoryScene(), startGame: () => startGame(), makeSmoker, SMOKE_POSE: () => SMOKE_POSE, setSmokePose: (o) => Object.assign(SMOKE_POSE, o), tension, audio, storyLineTest: (t) => storyLine(t), beginListening, att, blood, attendantHeard, placeStalker, tickPorch: (dt) => updatePorchPrimo(dt), jobState, openBench, startCrollo, startGraveScene, porch, look, house, makeNPC, THREE, openDialogue, setJournalTab, openJournal, people: () => cultRoster.map(n => ({ name: n.name, persona: !!n.persona, pivot: !!n.headPivot })) };
 
 updateProgress();
+if (!TEST_MODE || WARM_TEST) loft.ready();
+lamps.ahead(['road', 'home', 'church', 'ruin', 'cellar', 'darkroom', 'abattoir', 'forest']);
 requestAnimationFrame(loop);

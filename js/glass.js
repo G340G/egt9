@@ -72,11 +72,12 @@ export function createGlass(THREE, { canvasTex, seeded, wood, rust }) {
     box(0, -PANE_H / 2 - .075, .05, PANE_W + .3, .06, .22, sillM); box(0, PANE_H / 2 + .1, .01, PANE_W + .3, .11, .1, sillM);
     const cb = new THREE.Mesh(new THREE.PlaneGeometry(PANE_W / 2 - .02, PANE_H / 3 - .02), card); cb.position.set(-PANE_W / 4, PANE_H / 3, -.05); cb.rotation.z = .012; group.add(cb);
     const rtR = new THREE.WebGLRenderTarget(640, 640, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), rtY = new THREE.WebGLRenderTarget(384, 480, { type: THREE.HalfFloatType });
-    const inCam = new THREE.PerspectiveCamera(104, 1.15, .05, 30), out = new THREE.PerspectiveCamera(60, PANE_W / PANE_H, .1, 18), n = new THREE.Vector3(), o = new THREE.Vector3(), e = new THREE.Vector3(), plane = new THREE.Plane(), clip = new THREE.Vector4(), q = new THREE.Vector4(); U.span.value.set(Math.tan(52 * Math.PI / 180) * 1.15, Math.tan(52 * Math.PI / 180));
-    const P = { U, glass, frames: 0, roomAt: 9,
+    const inCam = new THREE.PerspectiveCamera(104, 1.15, .05, 30), out = new THREE.PerspectiveCamera(60, PANE_W / PANE_H, .1, 18), n = new THREE.Vector3(), o = new THREE.Vector3(), e = new THREE.Vector3(), plane = new THREE.Plane(), clip = new THREE.Vector4(), q = new THREE.Vector4(), was = new THREE.Vector3(1e6, 0, 0); U.span.value.set(Math.tan(52 * Math.PI / 180) * 1.15, Math.tan(52 * Math.PI / 180));
+    const P = { U, glass, roomAt: 9, yardAt: 9,
       look({ room, yard }, world, dt) {
-        P.used = 2; glass.updateWorldMatrix(true, false); P.roomAt += dt; if (P.roomAt > .16) { P.roomAt = 0; room(inCam, rtR); U.room.value = rtR.texture; } U.has.value = Math.min(1, U.has.value + dt * 1.6); U.near.value = Math.min(1, U.near.value + dt * 1.6);
-        if (P.frames++ % 3) return;   // the yard in the glass is a third as quick as the yard
+        P.used = 2; glass.updateWorldMatrix(true, false); P.roomAt += dt; P.yardAt += dt; let drawn = false; if (P.roomAt > .2) { P.roomAt = 0; drawn = true; room(inCam, rtR); U.room.value = rtR.texture; } U.has.value = Math.min(1, U.has.value + dt * 1.6); U.near.value = Math.min(1, U.near.value + dt * 1.6);
+        // the yard is drawn again when he has moved, or when half a second has gone by, and never in the same frame as the room
+        if (drawn || P.yardAt < .5 && (P.yardAt < .05 || was.distanceToSquared(world) < .0009)) return; P.yardAt = 0; was.copy(world);
         o.setFromMatrixPosition(glass.matrixWorld); n.set(0, 0, 1).transformDirection(glass.matrixWorld); const far = e.copy(world).sub(o).dot(n); if (far < .05) return;
         out.position.copy(world).addScaledVector(n, -2 * far); out.up.set(0, 1, 0); out.lookAt(o); const L = out.position.distanceTo(o); out.fov = Math.min(120, 2 * Math.atan(PANE_H * .62 / Math.max(.25, L * .9)) * 180 / Math.PI + 14); out.near = .05; out.far = L + 17; out.updateProjectionMatrix(); out.updateMatrixWorld(true);
         // nothing on the wrong side of the glass

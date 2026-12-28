@@ -195,7 +195,9 @@ export function createLoft(ctx, G) {
   }
 
   // ---- every frame ------------------------------------------------------------------------------------------------------------------
-  let slow = 0, pic = false;
+  let slow = 0, pic = false, made = false;
+  // the room takes a second to paint: it is done while the game loads (game.js), not while he is on his way up to it
+  function ready() { if (pic) return; pic = true; build(); G.warm(Z.group).then(() => { made = true; }); }
   function tick(dt) {
     S.t += dt; const r = ctx.emptying?.RITE; if (r && S.hold) r.carry = hug;
     if (ctx.zone === 'road') {
@@ -203,7 +205,8 @@ export function createLoft(ctx, G) {
       if (S.hold) { if (p.x < 10 || p.z < 11.6 || p.z > 32.4 || p.x > 22) { put(true); ctx.line('(You put it back where it was. It is no use anywhere else.)'); }
         else if (ctx.elapsed - (S.hugged || 0) > .2) { const f = G.facing(); S.hold.g.position.set(p.x + f.x * .8, G.ground() + .5, p.z + f.z * .8); S.hold.g.rotation.y = Math.atan2(f.x, f.z); } }
       // up at it, it is not a glow any more: it is a window, with a room on one side of it and him on the other
-      const at = F.has('visited-home') ? 1 : 0, up = G.ground() > .5 && Math.hypot(p.x - WALL, p.z - winZ()) < 2.5; if (up) { if (!pic) { pic = true; build(); } if (shirt) shirt.rotation.y = Math.sin(S.t * .21) * 1.9; G.through(at, Z.group, dt); }
+      const at = F.has('visited-home') ? 1 : 0, up = G.ground() > .5 && Math.hypot(p.x - WALL, p.z - winZ()) < 2.5; if (!pic && (up || at && (S.hold || p.x > 12 && Math.abs(p.z - winZ()) < 9))) ready();
+      if (up && made) { if (shirt) shirt.rotation.y = Math.sin(S.t * .21) * 1.9; G.through(at, Z.group, dt); }
     } else if (S.hold) put(true);
     if (Z && ctx.zone === 'loft') {
       const sw = Math.sin(S.t * 1.7) * .05; bulb.position.z = sw; lamp.position.z = sw; if (S.dark > 0) S.dark -= dt; const on = S.dark <= 0; bulb.material.color.setHex(on ? 0xffc070 : 0x1a0f06); lamp.intensity = on ? 13 + Math.sin(S.t * 31) * .25 : .25;
@@ -220,6 +223,6 @@ export function createLoft(ctx, G) {
   }
   function page() { const w = F.has('wind-widow'), m = F.has('wind-remo'); ctx.journal({ id: 'knocking', title: 'Knocking', description: [w && 'The Widow heard knocking over the works, all last winter. She asked. They told her it was the wind.', m && 'Don Remo: whoever knocks, you ask who it is. There is only one answer, and it is not a name.'].filter(Boolean).join(' '), kind: 'observation', zone: w ? 'ruin' : 'church' }); }
   settle();
-  return { S, settle, tick, height, intercept, put, build, onKey(code) { if (code !== 'KeyE' || !S.hold || !ctx.canAct()) return false; put(); return true; }, get holding() { return !!S.hold; }, ANSWER,
+  return { S, settle, tick, height, intercept, put, build, ready, onKey(code) { if (code !== 'KeyE' || !S.hold || !ctx.canAct()) return false; put(); return true; }, get holding() { return !!S.hold; }, ANSWER,
     onEnterZone(n) { if (n !== 'loft') { ctx.cancel('loft'); S.asked = false; if (S.peer) unpeer(); } }, comeTo() { ctx.cancel('loft'); S.asked = false; S.going = false; if (S.peer) unpeer(); if (S.hold) put(true); ctx.block('loft', false); } };
 }

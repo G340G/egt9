@@ -2180,7 +2180,11 @@ export function createEmptying(G) {
   function findLens(f) {
     const Z = zoneObj(), me = body().root, R0 = f.seated ? me.position.clone() : f.away, ray = new THREE.Raycaster(); ray.layers.enable(5); ray.camera = cam;
     const opaque = (h) => { if (!h.object.isMesh || h.object.material?.transparent && h.object.material.opacity < .5 || h.object.material?.depthWrite === false) return false; for (let q = h.object; q; q = q.parent) if (!q.visible || q === me || q === f.obj) return false; return true; };
-    const open = (a, b) => { const d = b.clone().sub(a), L = d.length(); ray.set(a, d.normalize()); ray.far = L; return !ray.intersectObject(Z.group, true).some(opaque); };
+    // only what stands within reach of the scene is asked, once; people are asked as posts, not bone by bone (it was half a second of standing still)
+    const near = [], ball = new THREE.Sphere(), who = new Map(Z.interactables.filter(n => n.type === 'npc' && n.object).map(n => [n.object, n.object.getWorldPosition(V())])), posts = [];
+    const gather = (o) => { if (!o.visible || o === me || o === f.obj) return; if (who.has(o)) { posts.push(who.get(o)); return; } if (o.isMesh && !o.isSkinnedMesh && o.geometry?.attributes.position) { let hit = true; if (!o.isInstancedMesh) { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); ball.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld); hit = ball.center.distanceTo(f.at) < ball.radius + 3.2; } if (hit) near.push(o); } for (const c of o.children) gather(c); }; gather(Z.group);
+    const post = (p, a, b) => { const x = b.x - a.x, z = b.z - a.z, u = Math.max(0, Math.min(1, ((p.x - a.x) * x + (p.z - a.z) * z) / (x * x + z * z || 1))); return Math.hypot(a.x + x * u - p.x, a.z + z * u - p.z) < .27 && a.y + (b.y - a.y) * u < p.y + 1.8; };
+    const open = (a, b) => { if (posts.some(p => post(p, a, b))) return false; const d = b.clone().sub(a), L = d.length(); ray.set(a, d.normalize()); ray.far = L; return !ray.intersectObjects(near, false).some(opaque); };
     let best = null, cost = 99;
     for (const dist of [1, .72]) for (const off of [0, .45, -.45, .9, -.9, 1.35, -1.35]) {
       const c = Math.abs(off) + (1 - dist) * 1.2; if (c >= cost) continue;
@@ -2210,7 +2214,7 @@ export function createEmptying(G) {
     update: (dt) => { update(dt); PN.update(dt); pillTick(dt); autoTick(); fewTick(dt); hemoWait(dt); if (RITE.aurelio && !RITE.aurelio.whole && X()?.has('skull-given')) completeAurelio(); },
     // his body as a mirror sees it, whoever's eyes the picture is taken from
     mirrored: (on) => { const Pb = body(); if (!Pb?.root) return; if (on) { mirrored.was = [Pb.root.visible, Pb.head.visible]; Pb.root.visible = Pb.head.visible = true; } else if (mirrored.was) { [Pb.root.visible, Pb.head.visible] = mirrored.was; mirrored.was = null; } },
-    renderPre, renderPost, onKey, cutaway, setThird, onEnterZone, intercept: (it) => intercept(it) || PN.intercept(it), primo: PN, find, get finding() { return !!FIND.on; },
+    renderPre, renderPost, onKey, cutaway, setThird, onEnterZone, intercept: (it) => intercept(it) || PN.intercept(it), primo: PN, find, _dropFind: dropFind, get finding() { return !!FIND.on; },
     get third() { return TP.on; }, busy: false, get mode() { return TP.mode; },
     TP, BODY, BI, RITE, raise, dropOut, pending, hasten,
     urgent: () => urgent(),
