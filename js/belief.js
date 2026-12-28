@@ -35,10 +35,10 @@ export function createBelief(ctx, G = {}) {
   // the acts are read from what the night already remembers: nothing has to call this file
   function read() {
     const F = ctx.flags, R = ctx.emptying?.RITE || {}, P = ctx.emptying?.primo?._P, T = G.tragedy?.() || {};
-    for (const f of ['drank-his-tea', 'sat-his-chair', 'seated-them', 'seated-them-2', 'chair-unasked', 'milk-blood', 'milk-staked', 'host-spoke', 'prints-end', 'told-prints', 'kept-prints', 'jacket-on', 'collar-read', 'collar-tape', 'jacket-hung', 'marta-mouth', 'ditch-blood', 'sergio-truth']) if (F.has(f)) act(f);
+    for (const f of ['drank-his-tea', 'sat-his-chair', 'seated-them', 'seated-them-2', 'chair-unasked', 'milk-blood', 'milk-staked', 'host-spoke', 'prints-end', 'told-prints', 'kept-prints', 'jacket-on', 'collar-read', 'collar-tape', 'jacket-hung', 'marta-mouth', 'ditch-blood', 'sergio-truth', 'gun-killed', 'gun-asked', 'gun-given', 'gun-refused']) if (F.has(f)) act(f);
     const n = P?.asked?.size || 0; if (n >= 1) act('asked-whisper'); if (n >= 3) act('asked-whisper-3'); if (n >= 5) act('asked-whisper-5'); if (P?.bridgeSeen) act('saw-the-bridge');
     if (F.has('santella-ditch')) act('santella-ditch'); if (F.has('santella-graves')) act('santella-graves');
-    if (ctx.collected.has('voicemail')) act('voicemail'); if (ctx.collected.has('butcher-ledger')) act('ledger-read'); if (F.has('lore-dark-heater')) act('heater');
+    if (ctx.collected.has('voicemail')) act('voicemail'); if (ctx.collected.has('butcher-ledger')) act('ledger-read'); if (F.has('dark-heater')) act('heater');
     if (R.gameDone) act(/refus|left|wait/.test(String(R.gameDone)) ? 'refused-knife' : 'played-knife');
     if (R.hospital?.driven) act('drove'); else if (R.hospitalDone && R.hospital?.phase === 'done') act('let-them');
     if ((ctx.emptying?.BODY?.pills || 0) > 0) act('pills'); if (R.plugsDone) act('earplugs-out');

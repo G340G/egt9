@@ -7,7 +7,7 @@
 //
 // Built inside emptying.js (it shares the held-shot camera, the drop-out and the house's hands).
 export function createPrimoNight(G, H) {
-  const THREE = G.THREE, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+  const THREE = G.THREE, NOTE = 24, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
   const { TP, RITE, X, soc, later, veilTo, dropOut, now, tobiaHead, headOf, npcKey } = H;
   const flags = () => G.flags();
   const has = (f) => flags().has(f), set = (f) => flags().add(f);
@@ -59,12 +59,12 @@ export function createPrimoNight(G, H) {
   function chairAt(x, z) { const g = G.home().group; let best = null, bd = .3; for (const c of g.children) { if (!c.isGroup || c.position.y !== 0) continue; const d = Math.hypot(c.position.x - x, c.position.z - z); if (d < bd) { bd = d; best = c; } } return best; }
   function hangJacket(on) {
     const T = G.seats(); if (!T) return;
-    if (!P.jacket) { P.jacket = jacketMesh(false); const c = chairAt(T.north[0], T.north[1]); if (c) { P.jacket.position.set(0, .91, -.17); c.add(P.jacket); } else { P.jacket.position.set(T.north[0], .91, T.north[1] - .17); G.home().group.add(P.jacket); } }
+    if (!P.jacket) { P.jacket = jacketMesh(false); const c = chairAt(T.north[0], T.north[1]); if (c) { P.jacket.position.set(0, .9, -.27); c.add(P.jacket); } else { P.jacket.position.set(T.north[0], .91, T.north[1] - .17); G.home().group.add(P.jacket); } }
     P.jacket.visible = on;
   }
   function foldJacket(on) {
     const T = G.seats(); if (!T) return;
-    if (!P.folded) { P.folded = jacketMesh(true); const c = chairAt(T.south[0], T.south[1]); if (c) { P.folded.position.set(0, .92, -.17); c.add(P.folded); } else { P.folded.position.set(T.south[0], .92, T.south[1] + .17); G.home().group.add(P.folded); } }
+    if (!P.folded) { P.folded = jacketMesh(true); const c = chairAt(T.south[0], T.south[1]); if (c) { P.folded.position.set(0, .9, -.29); c.add(P.folded); } else { P.folded.position.set(T.south[0], .92, T.south[1] + .17); G.home().group.add(P.folded); } }
     P.folded.visible = on;
   }
   // the dark window behind his shoulder (the west wall, by Tobia's end): black glass, the lamp in it,
@@ -95,6 +95,7 @@ export function createPrimoNight(G, H) {
   // his shirt: the jacket comes off (the leather shell and its steel hide; the sleeves go white)
   function shirtsleeves(n) {
     const R = n?.rig; if (!R) return;
+    if (R.dress) { const M = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: .86 }), legs = R.trousers?.material; R.dress('shirt', { top: M(0xe9e5dc), under: M(0xe9e5dc) }); if (legs && R.trousers) R.trousers.material = legs; return; }   // egt9: the leather was his only sleeves; without them he had no arms
     const lea = R.leather, white = new THREE.MeshStandardMaterial({ color: 0xe9e5dc, roughness: .86 });
     const inArm = (o) => { for (let q = o; q; q = q.parent) if ((R.arms || []).some(a => a.sh === q)) return true; return false; };
     n.object.traverse(o => {
@@ -111,26 +112,33 @@ export function createPrimoNight(G, H) {
   function ready() {
     if (has('primo-gone') || P.scene || !RITE.gameDone || RITE.game) return false;
     const since = RITE.hemoDone ? now() - (RITE.hemoEndAt ?? now()) : now() - (RITE.gameDoneAt ?? now());
-    if (since < (RITE.hemoDone ? 14 : 24) || RITE.hemoPending) return false;
+    if (since < 4 || RITE.hemoPending) return false;
     if (G.zoneName() !== 'home' || !G.canAct() || soc()?._req?.scene || soc()?.S?.ui || X()?.busy?.()) return false;
     const p = H.anchor.position, T = G.seats(); if (!T) return false;
-    return Math.hypot(p.x - T.top[0], p.z - T.top[1]) < 5.5 || since > 90;
+    if (Math.hypot(p.x - T.top[0], p.z - T.top[1]) >= 5.5 && since <= 45) return false;
+    // the note comes first, under the talk at the table, and he gets up inside it
+    if (P.noteAt == null || (!H.rise.playing && now() - P.noteAt > 60)) { H.rise.start(NOTE); P.noteAt = now(); }
+    return now() - P.noteAt > 7;
   }
   function start() {
     const T = G.seats(), n = G.primoNpc?.(); if (!T) return;
     const cam = H.cam, save = { p: cam.position.clone(), q: cam.quaternion.clone(), fov: cam.fov };
     buildWindow(); G.clearLines?.(); G.block('primo', true); G.openScene('primo', finish);
     const tx = T.top[0], tz = T.top[1];
-    const S = P.scene = { t: 0, phase: 'rise', pt: 0, n, save, T, i: 0, said: new Set(), path: [[tx - 1.4, tz - 2.7], [tx - 1.45, tz + 2.45], [tx - .58, tz + 2.72]], leg: 0, out: [[tx - .5, tz + 3.7], [-2.2, 7.4], [0, 8.4]], oleg: 0 };
+    const S = P.scene = { t: 0, phase: 'rise', pt: 0, n, save, T, i: 0, said: new Set(), path: [[tx - 1.4, tz - 2.7], [tx - 1.45, tz + 2.45], [tx - .58, tz + 2.72]], leg: 0, chair: 0, knock: 0, trail: 1, out: [[tx - .5, tz + 3.7], [-2.2, 7.4], [0, 8.4]], oleg: 0 };
     if (n) {
       n.object.visible = true; n.seated = false; n.object.position.set(tx + .2, 0, tz - 2.95); n.object.rotation.y = 0; n.walking = false; n.lookAt = null;
       const L = G.home().interactables, ix = L.indexOf(n); if (ix >= 0) L.splice(ix, 1);
-      H.override?.(n, (Pr) => { const k = S.lean || 0; if (Pr.spine) Pr.spine.rotation.x += .55 * k; if (Pr.head) Pr.head.rotation.x += .25 * k; });
+      H.override?.(n, (Pr, t2, d2) => { const k = S.lean || 0;
+        // the hand on the table side goes along the backs of the chairs
+        const on = S.phase === 'walk' && S.leg === 1 ? 1 : 0; S.hand = (S.hand || 0) + (on - (S.hand || 0)) * Math.min(1, (d2 || .016) * 5); S.knock *= .86;
+        if (S.hand > .02 && Pr.arms) { const wx = (A) => A.sh.getWorldPosition(V()).x, A = wx(Pr.arms[0]) > wx(Pr.arms[1]) ? Pr.arms[0] : Pr.arms[1], q = S.hand, mx = (a, b) => a + (b - a) * q; A.sh.rotation.x = mx(A.sh.rotation.x, -.5 - S.knock * .12); A.sh.rotation.z = mx(A.sh.rotation.z, (A.sd || 1) * .42); A.el.rotation.x = mx(A.el.rotation.x, -.42 + S.knock * .2); } if (Pr.spine) Pr.spine.rotation.x += .55 * k; if (Pr.head) Pr.head.rotation.x += .25 * k; });
     }
     G.story({ type: 'v8', t: 0, i: 0, lines: [], quiet: true, skip: (st) => { finish(); }, update: (st, dt) => tick(dt) });
   }
   const shot = (pos, look, fov, roll = 0) => { TP.shot = { pos, look, fov, roll, hide: true }; };
-  const say = (S, key, at, text) => { if (S.pt >= at && !S.said.has(key)) { S.said.add(key); G.line(text); } };
+  // one thing at a time: what is said belongs to the picture it is said in
+  const say = (S, key, at, text) => { if (S.pt >= at && !S.said.has(key)) { S.said.add(key); G.clearLines?.(); G.line(text); } };
   function tick(dt) {
     const S = P.scene; if (!S) return; S.t += dt; S.pt += dt;
     const n = S.n, T = S.T, tx = T.top[0], tz = T.top[1];
@@ -140,75 +148,75 @@ export function createPrimoNight(G, H) {
     if (S.phase === 'rise') {
       // at his end of the table, from across it: he stands, takes the jacket off and hangs it on his chair
       const h = head(); shot(V(tx + .35, 1.38, tz - .6), h.clone().add(V(0, -.18, 0)), 34);
-      say(S, 'r1', .4, '(Il Primo folds his napkin and puts it down beside his glass. He stands. Nobody else moves.)');
-      say(S, 'r2', 2.6, '(He takes off the black leather jacket and hangs it over the back of his chair, by the shoulders, carefully, the way you leave a thing you are coming back for.)');
-      if (S.pt > 3.4 && !S.off) { S.off = true; hangJacket(true); shirtsleeves(n); G.audio()?.mechanicalNoise(.5, 900, .6, .03, 0); }
-      if (S.pt > 6.6) next('walk');
+      say(S, 'r1', .3, '(Il Primo folds his napkin. He stands.)');
+      if (S.pt > 2 && !S.off) { S.off = true; hangJacket(true); shirtsleeves(n); G.audio()?.mechanicalNoise(.5, 900, .6, .03, 0); }
+      if (S.pt > 4) next('walk');
       return;
     }
     if (S.phase === 'walk') {
       // down the length of the table behind their chairs, one hand trailing along the backs, counting
-      const k = Math.min(1, S.pt / 9);
+      const k = Math.min(1, S.pt / 7);
       shot(V(tx + 1.55, 1.7, tz + 3.9), V(tx - .6, .95, tz + .4 - k * 1.2), 48 - k * 6);
-      say(S, 'w1', .6, '(He comes down the room behind their chairs, one hand trailing along the backs of them. Twelve chairs. He touches every one, like a man counting.)');
-      if (n) { const w = S.path[S.leg]; if (w) { if (G.walk(n, w[0], w[1], 1.15, dt, S.leg === S.path.length - 1)) S.leg++; } else n.walking = false; }
-      if ((n ? S.leg >= S.path.length : S.pt > 6) || S.pt > 14) { if (n) { const w = S.path[S.path.length - 1]; n.object.position.set(w[0], 0, w[1]); n.walking = false; } next('plugs'); }
+      if (n) {
+        const w = S.path[S.leg]; if (w) { if (G.walk(n, w[0], w[1], 1.15, dt, S.leg === S.path.length - 1)) S.leg++; } else n.walking = false;
+        // a knock of the knuckles on every chair back as he passes it
+        const z = n.object.position.z; while (S.leg === 1 && S.chair < T.west.length && z > T.west[S.chair][1] - .05) { const v = .05 + S.chair * .006; S.knock = 1; S.chair++; G.audio()?.mechanicalNoise(.045, 620 + S.chair * 40, 5, v, -.2); G.audio()?.mechanicalTone(210, 130, .07, 'triangle', v * .5, -.2); }
+      }
+      say(S, 'w1', 5.2, 'IL PRIMO: Thirteen chairs. (He looks at yours.)');
+      if ((n ? S.leg >= S.path.length : S.pt > 6) || S.pt > 10) { if (n) { const w = S.path[S.path.length - 1]; n.object.position.set(w[0], 0, w[1]); n.walking = false; } S.trail = 0; next('plugs'); }
       return;
     }
     if (n && S.phase !== 'exit' && S.phase !== 'after') { const th = tobiaHead(); G.turnN(n, th.x, th.z, dt, 5); }
     if (S.phase === 'plugs') {
       shot(plate.clone().add(V(.42, .34, .3)), plate.clone().add(V(.08, 0, -.02)), 30);
-      if (n?.rig) n.rig.pose = S.pt > .8 && S.pt < 2.6 ? 'reach' : 'stand';
-      say(S, 'p1', .3, '(He takes the orange earplugs out of his shirt pocket and sets them down beside your plate, side by side, the way you would put down a key.)');
-      if (S.pt > 1.8 && !S.put) { S.put = true; const B = X()?.belong?.('earplugs'); if (B) X().putBelong('earplugs', plate.clone().add(V(.17, .012, .06)), 'mine'); G.audio()?.mechanicalNoise(.05, 2600, 3, .012, 0); }
-      if (S.pt > 5) next('whisper');
+      if (n?.rig) n.rig.pose = S.pt > .5 && S.pt < 2.2 ? 'reach' : 'stand';
+      say(S, 'p1', .2, '(He puts his orange earplugs beside your plate.)');
+      if (S.pt > 1.4 && !S.put) { S.put = true; const B = X()?.belong?.('earplugs'); if (B) X().putBelong('earplugs', plate.clone().add(V(.17, .012, .06)), 'mine'); G.audio()?.mechanicalNoise(.05, 2600, 3, .012, 0); }
+      if (S.pt > 3.4) next('whisper');
       return;
     }
     if (S.phase === 'whisper') {
       // he bends to your ear. Everything stops: the room, the fridge, the clock, the White. The window behind him
-      S.lean = Math.min(1, S.pt / 1.2) * (S.pt < 6.4 ? 1 : Math.max(0, 1 - (S.pt - 6.4) / 1));
+      S.lean = Math.min(1, S.pt / 1.2) * (S.pt < 5.8 ? 1 : Math.max(0, 1 - (S.pt - 5.8) / .9));
       const th = tobiaHead(), h = head();
       shot(th.clone().add(V(.22, .02, .25)), h.clone().lerp(V(-9.8, 1.4, 3.85), .22), 46, -.03);
-      if (S.pt > .9 && !S.drop) { S.drop = true; dropOut(5.6); G.line(G.lastWhisper?.() ? `( ${G.lastWhisper()} )` : '( … )'); }
-      const W = P.window; if (W) W.boots.material.opacity = Math.max(0, Math.min(1, (S.pt - 2.2) / .8)) * Math.max(0, Math.min(1, (5.2 - S.pt) / .6)) * .8;
-      if (S.pt > 7.6) { if (W) W.boots.material.opacity = 0; S.lean = 0; next('smoke'); }
+      if (S.pt > .9 && !S.drop) { S.drop = true; H.rise.stop(); G.audio()?.duckMusic?.(0, 0); dropOut(5); G.clearLines?.(); G.line(G.lastWhisper?.() ? `( ${G.lastWhisper()} )` : '( … )'); }
+      const W = P.window; if (W) W.boots.material.opacity = Math.max(0, Math.min(1, (S.pt - 1.9) / .8)) * Math.max(0, Math.min(1, (4.9 - S.pt) / .6)) * .8;
+      if (S.pt > 6.8) { if (W) W.boots.material.opacity = 0; S.lean = 0; next('smoke'); }
       return;
     }
     if (S.phase === 'smoke') {
       const h = head(); shot(V(tx + .7, 1.3, tz + 1.4), h.clone().add(V(0, -.05, 0)), 30);
-      say(S, 's1', .5, 'IL PRIMO: Vado a fumare.');
-      say(S, 's2', 3.2, 'IL PRIMO: Ab Dedus Spiegl Cabdaimon.');
-      if (S.pt > 6.4) next('exit');
+      say(S, 's1', .4, 'IL PRIMO: Vado a fumare.');
+      say(S, 's2', 2.6, 'IL PRIMO: Ab Dedus Spiegl Cabdaimon.');
+      if (S.pt > 5) next('exit');
       return;
     }
     if (S.phase === 'exit') {
       // out, in his shirt; the door does not close all the way
       shot(V(tx + 1.2, 1.65, tz + 1.4), V(-.6, 1.2, 8.5), 44);
-      say(S, 'e1', .4, '(He goes out in his shirt. It is four below.)');
       if (n) { const w = S.out[S.oleg]; if (w) { if (G.walk(n, w[0], w[1], 1.2, dt, S.oleg === S.out.length - 1)) S.oleg++; } else if (n.object.visible) { n.object.visible = false; G.audio()?.doorCreak?.(); later(.6, () => G.audio()?.mechanicalNoise(.4, 320, .8, .06, 0)); } }
       if ((!n || !n.object.visible) && !S.gone) { S.gone = true; S.goneAt = S.pt; }
-      if (S.gone && S.pt - S.goneAt > 2.2) next('after');
-      else if (S.pt > 16) { if (n) n.object.visible = false; S.gone = true; S.goneAt = S.pt; }
-      say(S, 'e2', S.gone ? S.goneAt + .5 : 99, '(The door does not close all the way. A line of fog comes in along the floor and lies down under the table.)');
+      if (S.gone && S.pt - S.goneAt > 1.6) next('after');
+      else if (!S.gone && S.pt > 9) { if (n) n.object.visible = false; S.gone = true; S.goneAt = S.pt; }
+      say(S, 'e2', S.gone ? S.goneAt + .3 : 99, '(He has gone out in his shirt.)');
       return;
     }
     if (S.phase === 'after') {
       const face = (k) => { const m = X()?.npcOf?.(k); return m?.object?.visible ? headOf(m) : null; };
-      const ines = face('ines'), dario = face('dario'), walter = face('walter');
+      const ines = face('ines'), walter = face('walter');
       const c = V(tx, T.topY + .3, tz);
-      if (S.pt < 5.2 && ines) shot(ines.clone().add(V(ines.x > tx ? -.9 : .9, -.05, .25)), ines.clone().add(V(0, -.2, 0)), 34);
-      else if (S.pt >= 5.2 && S.pt < 8.6 && dario) shot(dario.clone().add(V(dario.x > tx ? -.75 : .75, -.04, .2)), dario, 26);
-      else if (S.pt >= 8.6 && S.pt < 12.4 && walter) shot(walter.clone().add(V(walter.x > tx ? -1.1 : 1.1, .1, .5)), walter.clone().add(V(0, -.3, 0)), 38);
-      else shot(V(tx, 1.62, tz + 3.7), c, 30 + Math.min(1, Math.max(0, (S.pt - 12.4) / 4)) * 16);
-      say(S, 'a1', .3, G.mortality.them('ines', '(Ines gets up and takes his plate. Halfway to the sink she stops. She brings it back and puts it down exactly where it was, and turns his glass so the handle of the jug is toward his chair.)', '(His plate is still there. There is one bean on it.)'));
-      say(S, 'a2', 5.4, G.mortality.them('dario', '(Dario smiles at his soup.)'));
-      say(S, 'a3', 8.8, G.mortality.them('walter', 'WALTER: (getting up) I’m going to change my boots. (He goes up the stairs. You hear him on them for a long time.)'));
-      say(S, 'a4', 12.8, '(His chair. His jacket on it. His end of the table.)');
-      if (S.pt > 17.5) finish();
+      if (S.pt < 3.6 && ines) shot(ines.clone().add(V(ines.x > tx ? -.9 : .9, -.05, .25)), ines.clone().add(V(0, -.2, 0)), 34);
+      else if (S.pt >= 3.6 && S.pt < 6.6 && walter) shot(walter.clone().add(V(walter.x > tx ? -1.1 : 1.1, .1, .5)), walter.clone().add(V(0, -.3, 0)), 38);
+      else shot(V(tx, 1.62, tz + 3.7), c, 30 + Math.min(1, Math.max(0, (S.pt - 6.6) / 4)) * 16);
+      say(S, 'a1', .2, G.mortality.them('ines', '(Ines takes his plate. She puts it back.)', '(His plate is still there. One bean on it.)'));
+      say(S, 'a3', 3.7, G.mortality.them('walter', 'WALTER: I’m going to change my boots.'));
+      say(S, 'a4', 7, '(His chair. His jacket on it.)');
+      if (S.pt > 10.4) finish();
     }
   }
   function finish() {
-    const S = P.scene; if (!S) return; P.scene = null; G.closeScene('primo');
+    const S = P.scene; if (!S) return; P.scene = null; G.closeScene('primo'); H.rise.stop(); if (S.drop) later(1.5, () => G.audio()?.duckMusic?.(1, 5)); else G.audio()?.duckMusic?.(1, 3);
     const n = S.n, cam = H.cam;
     TP.shot = null; cam.position.copy(S.save.p); cam.quaternion.copy(S.save.q); cam.fov = S.save.fov; cam.updateProjectionMatrix();
     if (n) { H.release?.(n); G.mortality.remove('primo', 'smoke', { npc: n, fate: 'gone', body: 'hide' }); }
@@ -480,6 +488,7 @@ export function createPrimoNight(G, H) {
   return {
     update(dt) {
       if (!P.scene && ready()) start();
+      if (!P.scene && H.rise.playing && (G.zoneName() !== 'home' || now() - P.noteAt > 60)) H.rise.stop(2);   // he has gone out in the middle of it
       if (has('primo-gone')) { if (!P.porch) buildPorch(); if (!P.prints) buildPrints(); if (!P.cup) buildCup(); if (G.zones().road && H.SPOT) buildLighter(); }
       porchTick(dt); printsTick(dt); cupTick(dt); jacketTick(dt); inesTick();
     },

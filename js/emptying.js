@@ -14,6 +14,7 @@ import { pillMesh, amberVial, scatter as scatterPills } from './pills.js';
 import * as TREES from './trees.js';
 import { easeParam } from './pace.js';
 import { createPrimoNight } from './primo.js';
+import { createRise } from './rise.js';
 
 export function createEmptying(G) {
   const THREE = G.THREE, cam = G.camera, anchor = G.anchor;
@@ -514,37 +515,21 @@ export function createEmptying(G) {
   function buildAurelio() {
     const Z = G.home(), T = G.seats(); if (!Z || !T || RITE.aurelio) return;
     const L = 4.6, cx = T.top[0], cz = T.top[1], g = new THREE.Group(); g.position.set(cx + .78, 0, cz - L / 2 - .3); g.rotation.y = Math.atan2(cx - g.position.x, cz - g.position.z) * .55; Z.group.add(g);
-    const bone = fleshMats().boneMeat, old = fleshMats().bone;   // v46: painted bone, with what is left of him on it
-    const cyl = (r1, r2, h, m = bone) => new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, 8), m);
+    const cyl = (r1, r2, h, m) => new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, 8), m);
     const add = (o, x, y, z, rx = 0, ry = 0, rz = 0, par = g) => { o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.castShadow = true; par.add(o); return o; };
     // the chair: a kitchen chair, not one of the plastic ones
     const wood = new THREE.MeshStandardMaterial({ color: 0x4a3324, roughness: .9 });
     add(new THREE.Mesh(new THREE.BoxGeometry(.44, .04, .42), wood), 0, .45, 0); add(new THREE.Mesh(new THREE.BoxGeometry(.44, .5, .03), wood), 0, .72, -.2);
     for (const sx of [-.19, .19]) for (const sz of [-.18, .18]) add(cyl(.018, .018, .45, wood), sx, .225, sz);
-    // pelvis, spine, ribs: sitting the way a man sits who has been sitting a long time
-    add(new THREE.Mesh(new THREE.TorusGeometry(.1, .03, 6, 12), bone), 0, .52, -.04, Math.PI / 2.4);
-    const spine = new THREE.Group(); spine.position.set(0, .54, -.07); spine.rotation.x = .16; g.add(spine);
-    for (let i = 0; i < 12; i++) add(new THREE.Mesh(new THREE.SphereGeometry(.022, 6, 5), bone), 0, .03 + i * .042, 0, 0, 0, 0, spine);
-    for (let i = 0; i < 6; i++) { const r = add(new THREE.Mesh(new THREE.TorusGeometry(.115 - Math.abs(i - 2) * .008, .009, 4, 16, Math.PI * 1.55), bone), 0, .2 + i * .045, .02, Math.PI / 2, 0, Math.PI * .72, spine); r.scale.set(1, .85, 1); }
-    add(new THREE.Mesh(new THREE.BoxGeometry(.028, .18, .02), bone), 0, .3, .12, -.12, 0, 0, spine);   // sternum
-    const neck = add(cyl(.016, .02, .08), 0, .58, -.01, 0, 0, 0, spine);   // the neck ends in nothing
-    // v46: dried meat still hanging off the ribs and the neck, in strings, as Bacon hung it
-    { const meat = fleshMats().meat; for (let i = 0; i < 7; i++) { const len = .05 + Math.random() * .12; add(cyl(.006 + Math.random() * .008, .002, len, meat), (Math.random() - .5) * .2, .22 + Math.random() * .34 - len / 2, .06 + Math.random() * .05, (Math.random() - .5) * .3, 0, (Math.random() - .5) * .4, spine); }
-      add(new THREE.Mesh(new THREE.SphereGeometry(.03, 7, 5), meat), 0, .62, -.01, 0, 0, 0, spine).scale.set(1.2, .5, 1.1); }
-    // arms: upper arms hanging, forearms on the thighs, the hands open
-    for (const sd of [-1, 1]) {
-      add(new THREE.Mesh(new THREE.SphereGeometry(.03, 6, 5), bone), sd * .16, .5, 0, 0, 0, 0, spine);
-      add(cyl(.016, .013, .28), sd * .17, .36, .02, .15, 0, sd * .05, spine);
-      add(cyl(.012, .01, .25), sd * .13, .5, .2, Math.PI / 2 - .2, 0, 0);
-      for (let f = 0; f < 4; f++) add(cyl(.004, .003, .07), sd * .13 + (f - 1.5) * .014, .49, .35, Math.PI / 2 - .3, 0, 0);
-      // legs: femur forward, tibia down to the floor
-      add(cyl(.02, .017, .4), sd * .09, .5, .16, Math.PI / 2, 0, 0); add(new THREE.Mesh(new THREE.SphereGeometry(.026, 6, 5), bone), sd * .09, .5, .36);
-      add(cyl(.016, .013, .44), sd * .09, .27, .37); add(new THREE.Mesh(new THREE.BoxGeometry(.06, .025, .16), old), sd * .09, .02, .42);
-    }
-    // his jacket, over the shoulders, the sleeves empty
-    const jk = new THREE.MeshStandardMaterial({ color: 0x3a3730, roughness: 1, side: THREE.DoubleSide });
-    const back = add(new THREE.Mesh(new THREE.PlaneGeometry(.46, .5), jk), 0, .36, -.1, .14, 0, 0, spine);
-    for (const sd of [-1, 1]) add(new THREE.Mesh(new THREE.PlaneGeometry(.12, .48), jk), sd * .2, .34, .02, .1, sd * 1.25, 0, spine);
+    // egt9: nobody in it, and no bones either. His jacket over the back, worn to the shape of him, and a hollow in the cushion
+    const jk = new THREE.MeshStandardMaterial({ color: 0x5a5240, roughness: 1, side: THREE.DoubleSide }), spine = new THREE.Group(); spine.position.set(0, .54, -.2); g.add(spine);
+    const panel = (w0, w1, h, bulge) => { const q = new THREE.PlaneGeometry(1, h, 12, 10), p = q.attributes.position; for (let i = 0; i < p.count; i++) { const v = p.getY(i) / h + .5, u = p.getX(i); p.setXYZ(i, u * (w0 + (w1 - w0) * v), p.getY(i) - Math.abs(u) ** 2 * v * .12, bulge * (1 - u * u * 4) + Math.sin(u * 19 + v * 3) * .006 * (1 - v)); } q.computeVertexNormals(); return new THREE.Mesh(q, jk); };
+    const back = add(panel(.5, .44, .56, -.03), 0, .17, -.035, 0, 0, 0, spine); add(panel(.5, .44, .5, .03), 0, .2, .04, 0, 0, 0, spine);
+    { const sh = add(new THREE.Mesh(new THREE.CapsuleGeometry(.042, .34, 5, 12), jk), 0, .435, 0, 0, 0, Math.PI / 2, spine); sh.scale.set(.8, 1, 1.15); }
+    for (const sd of [-1, 1]) add(new THREE.Mesh(new THREE.CapsuleGeometry(.047, .42, 5, 10), jk), sd * .235, .19, .005, .05, 0, sd * .06, spine).scale.set(1, 1, .7);
+    add(new THREE.Mesh(new THREE.TorusGeometry(.07, .018, 6, 16, Math.PI * 1.5), jk), 0, .475, .005, Math.PI / 2 - .3, 0, Math.PI * .75, spine);
+    { const cu = add(new THREE.Mesh(new THREE.SphereGeometry(.2, 18, 10), new THREE.MeshStandardMaterial({ color: 0x7a3a28, roughness: 1 })), 0, .485, .01); cu.scale.set(1.02, .16, .95); const p = cu.geometry.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) > 0) p.setY(i, p.getY(i) * (.35 + 14 * Math.min(.047, p.getX(i) ** 2 + p.getZ(i) ** 2))); cu.geometry.computeVertexNormals(); }
+    const neck = add(new THREE.Object3D(), 0, .4, .02);   // where Dario sets down what he is given: on the cushion
     // his bowl, full, and a spoon nobody has moved
     const bowl = new THREE.Mesh(new THREE.CylinderGeometry(.085, .05, .055, 16, 1, true), new THREE.MeshStandardMaterial({ color: 0xe2ddd0, roughness: .4, side: THREE.DoubleSide }));
     const bw = V(cx + .38, T.topY + .03, cz - L / 2 + .2); Z.group.add(bowl); bowl.position.copy(bw);
@@ -553,7 +538,7 @@ export function createEmptying(G) {
     g.updateMatrixWorld(true);
     const entry = { id: 'aurelio', type: 'social', object: back, point: g.position.clone().setY(.9), radius: 1.6,
       get prompt() { return RITE.aurelio?.whole ? '[ E ] AURELIO' : '[ E ] THE CHAIR AT THE CORNER'; },
-      run: () => { G.attend?.(neck.getWorldPosition(V()), { dur: 2.6, fov: 36, tag: 'aurelio' }); G.line(RITE.aurelio.whole ? '(Aurelio, at his corner, with his head on again, turned toward the stove.)' : '(A chair at the corner. A jacket over the shoulders. His bowl is full and it is still warm.)'); raise(.02); } };
+      run: () => { G.attend?.(neck.getWorldPosition(V()), { dur: 2.6, fov: 36, tag: 'aurelio' }); G.line(RITE.aurelio.whole ? '(The head is on the cushion. It has been turned toward the stove.)' : '(A chair at the corner. A jacket on it. The bowl is full. It is still warm.)'); raise(.02); } };
     Z.interactables.push(entry);
     RITE.aurelio = { g, neck, entry, whole: false, bowl };
   }
@@ -562,7 +547,7 @@ export function createEmptying(G) {
     const A = RITE.aurelio; if (!A || A.whole || G.skull.state() === 'held') return;
     A.neck.updateMatrixWorld(true); const w = A.neck.getWorldPosition(V()).add(V(0, .12, 0));
     G.skull.place(G.home().group, w.x, w.y, w.z, A.g.rotation.y); A.whole = true; raise(.1);
-    X()?.truths?.().push('Dario put the head on Aurelio, at the corner of the table. They eat with him now.');
+    X()?.truths?.().push('Dario put the head on Aurelio’s chair, at the corner of the table. They eat with him now.');
   }
 
   // the tapes: three cans, three hands, one of them his name
@@ -1039,10 +1024,10 @@ export function createEmptying(G) {
     if (Math.abs(cam.fov - fov) > .05) { cam.fov = fov; cam.updateProjectionMatrix(); }
   }
   worldShot.r = new THREE.Quaternion(); worldShot.z = new THREE.Vector3(0, 0, 1);
-  // it waits for him to sit down again; egt9: but not for ever. After forty seconds in the house on his feet it happens anyway
+  // it waits for him to sit down again; egt9: but not for ever. After twelve seconds in the house on his feet it happens anyway
   function hemoWait(dt) {
     if (!RITE.hemoPending || RITE.hemoDone || G.zoneName() !== 'home' || !G.canAct() || RITE.game) return;
-    if (!soc()?.seated) { if (soc()?.S?.ui || soc()?._req?.scene || (HOLD.hemo = (HOLD.hemo || 0) + dt) < 40) return; HOLD.hemo = 0; }
+    if (!soc()?.seated) { if (soc()?.S?.ui || soc()?._req?.scene || (HOLD.hemo = (HOLD.hemo || 0) + dt) < 12) return; HOLD.hemo = 0; }
     hemorrhage(RITE.hemoPending === true ? 'self' : RITE.hemoPending);
   }
   function hemorrhage(how) {
@@ -1068,22 +1053,15 @@ export function createEmptying(G) {
     const spray = (at, dir, n0, sp) => { for (let i = 0; i < n0; i++) { const m = new THREE.Mesh(dropGeo, dropMat); m.position.copy(at); m.scale.setScalar(.6 + Math.random() * 1.3); Z.add(m);
       drops.push({ m, v: dir.clone().multiplyScalar(sp * (.55 + Math.random() * .7)).add(V((Math.random() - .5) * .5, Math.random() * .4, (Math.random() - .5) * .5)), life: 0 }); } };
     const stain = (p, r) => { if ((RITE.stains || []).length > 140) return; const s2 = new THREE.Mesh(new THREE.PlaneGeometry(r * 2, r * 2), new THREE.MeshStandardMaterial({ map: paintDrop(Math.floor(Math.random() * 3)), transparent: true, roughness: .25, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 })); s2.rotation.set(-Math.PI / 2, 0, Math.random() * 6); s2.position.copy(p).setY(T.topY + .003); Z.add(s2); (RITE.stains || (RITE.stains = [])).push(s2); };
-    const lines = how === 'self' ? [
-      [.4, `${NM}: (He takes the knife off the cloth before anybody can move it.) Between, not on. You lot think that’s the game. Guarda.`],
-      [6.2, `${NM}: (holding it up to the lamp, turning it like a cut on the block) Look at it go. Look. That’s the pump. That’s me, that is — that’s all of me, coming out the front.`],
-      [11.4, `${NM}: (squeezing the fist, so it runs into his plate) Not on the cloth. Ines — the bowl. Don’t waste it.`],
-      [15.6, 'IL PRIMO: (peeling a pear, the peel coming away in one long curl; he does not look up) Use the bread, Franco. We don’t throw bread away in this house.'],
-      [19.6, 'IL PRIMO: And hold it above the heart. Or don’t. It is your hand.'],
-      [22.4, '(Franco tears the bread, wipes the plate with it, and eats it. The others watch the bread.)']
-    ] : [
-      [.4, `${NM}: (He unwinds the tea towel from his hand, slowly, one turn at a time, and drops it on the bread.) No. No, you look. Everybody look. The guest did this.`],
-      [6.2, `${NM}: (holding it up to the lamp, turning it like a cut on the block) Look at it go. That’s the pump. Every time my heart goes — there. And there.`],
-      [11.4, `${NM}: (squeezing the fist, so it runs into his plate) Ines. The bowl. It’s not going on the cloth, it’s going where it’s some use.`],
-      [15.6, 'IL PRIMO: (peeling a pear, the peel coming away in one long curl; he does not look up) Use the bread, Franco. We don’t throw bread away in this house.'],
-      [19.6, 'IL PRIMO: And hold it above the heart. Or don’t. It is your hand.'],
-      [22.4, '(Franco tears the bread, wipes the plate with it, and eats it. Then he looks at you, chewing, all the way to the end.)']
+    const lines = [
+      [.4, how === 'self' ? `${NM}: Between, not on. You lot think that’s the game.` : `${NM}: No. Everybody look. The guest did this.`],
+      [6.2, `${NM}: Look at it go. That’s the pump. That’s me.`],
+      [11.4, `${NM}: Ines. The bowl. Not on the cloth.`],
+      [15.6, 'IL PRIMO: (peeling a pear) Use the bread, Franco. We don’t waste it.'],
+      [22, how === 'self' ? '(He wipes the plate with the bread. He eats it.)' : '(He eats the bread. He looks at you, chewing.)']
     ];
-    if (!primo?.object?.visible) for (const L of lines) L[1] = L[1].replace('IL PRIMO: (peeling a pear, the peel coming away in one long curl; he does not look up)', 'IL PRIMO: (from the dark of the doorway, not coming in; you can hear him peeling something)');
+    if (!primo?.object?.visible) for (const L of lines) L[1] = L[1].replace('(peeling a pear)', '(from the dark of the doorway)');
+    const PACE = 1.45;   // egt9: the times below are the old ones; the whole of it takes eighteen seconds
     let over = false; const hemoEnd = () => {
       if (over) return; over = true; G.closeScene('hemo');
       TP.shot = null; cam.position.copy(save.p); cam.quaternion.copy(save.q); cam.fov = save.fov; cam.updateProjectionMatrix();
@@ -1095,8 +1073,8 @@ export function createEmptying(G) {
     };
     G.clearLines(); G.block('hemo', true); G.openScene('hemo', hemoEnd); quietTable(true); { const sw = document.getElementById('subtitle-wrap'); if (sw) sw.style.visibility = ''; } override(n, (P2, t2) => hemoPose(P2, RITE.hemoT || 0, how));
     RITE.hemoT = 0;
-    G.story({ type: 'v8', t: 0, i: 0, lines: [], quiet: true, skip: (st) => { st.t = Math.max(st.t, 25.5); }, update: (st, dt) => {
-      const t = st.t, A = G.audio(); RITE.hemoT = t;
+    G.story({ type: 'v8', t: 0, i: 0, lines: [], quiet: true, skip: (st) => { st.t = Math.max(st.t, 25.5 / PACE); }, update: (st, dt) => {
+      const t = st.t * PACE, A = G.audio(); RITE.hemoT = t;
       while (lines.length && t >= lines[0][0]) G.line(lines.shift()[1]);
       const pa = palm(), hd = head();
       // the knife, his own: through the back of the hand and into the wood, at once, and out again
@@ -1107,7 +1085,7 @@ export function createEmptying(G) {
       } else if (t > 1 && !st.slam) { st.slam = true; A?.mechanicalNoise(.3, 300, .7, .1, 0); }
       // the pump: in time with a heart at about 100, harder when the hand is up
       if (t > 2.3 && t < 22) {
-        const beat = Math.floor((t - 2.3) * 1.7); if (beat !== st.beat) { st.beat = beat; const up = t > 5.6 && t < 11.2;
+        const beat = Math.floor((t - 2.3) * 1.7 / PACE); if (beat !== st.beat) { st.beat = beat; const up = t > 5.6 && t < 11.2;
           spray(pa, (up ? V(face.x * .4, 1, side.z * .3) : V(face.x * .6, .7, side.z * .6)).normalize(), up ? 30 : 18, up ? 2.3 : 1.3);
           A?.mechanicalTone(54, 38, .14, 'sine', .14, 0); A?.mechanicalNoise(.06, 500, 1.2, .07, 0); }
         // and between beats it runs: a string of drops off the heel of the hand
@@ -1983,7 +1961,7 @@ export function createEmptying(G) {
     } else if (t - H.dead > 6) {
       // he keeps driving; it is over when he stops the car
       H.stillT = H.v < .4 ? H.stillT + dt : 0;
-      if (H.stillT > 2.4 || t - H.dead > 32) endHospital(s);
+      if (H.stillT > 2.4 || t - H.dead > 32) { endHospital(s); return; }   // the mist on the glass belongs to the drive: it is not laid again over what comes after
     }
     // v51: the picture stays on the road. Nothing cuts away from it; E (held) is a look across at the passenger seat
     while (H.shots.length && t - H.shots[0][0] > 3) H.shots.shift();   // a shot that is late (after a skip) is not taken
@@ -2450,9 +2428,11 @@ export function createEmptying(G) {
     if (RITE.game || RITE.gameDone) return;
     if (!G.introDone() || G.zoneName() !== 'home' || !G.canAct() || X()?.busy()) return;
     if (G.gameReady && !G.gameReady()) return;   // v60: the knife comes out once the first three clues are found
-    if (armedAt === null) { armedAt = now() + 40; return; }
+    if (armedAt === null) { armedAt = now() + 8; return; }
     const p = anchor.position, T = G.seats(); if (!T) return;
     if (now() > armedAt && Math.hypot(p.x - T.top[0], p.z - T.top[1]) < 4.2 && (X()?.present()?.length || 0) >= 4 && G.round?.() !== 'busy') startGame();
+    // he is somewhere else in the house and they have waited long enough: he is called, once in a while
+    else if (now() > (RITE.callAt ?? (RITE.callAt = armedAt + 14)) && Math.hypot(p.x - T.top[0], p.z - T.top[1]) >= 4.2) { RITE.callAt = now() + 45; const k = ['franco', 'anna', 'ines'].find(q => X()?.alive(q)); if (k) G.line(`${X().nm(k).toUpperCase()}: Tobia. Table.`); }
   }
   function onEnterZone(name) { if (name === 'home') { buildAurelio(); buildTapes(); if (RITE.hospital?.phase === 'report-due') RITE.hospital.reportAt = now() + 1.5; } TP.snap = true; }
 
@@ -2622,7 +2602,7 @@ export function createEmptying(G) {
   }
 
   // v64: the night Il Primo disappears (js/primo.js)
-  const PN = createPrimoNight(G, { wearJacket, TP, RITE, X, soc, later, veilTo, dropOut, now, tobiaHead, headOf, npcKey, anchor, cam, override, release, SPOT, WY, CZ });
+  const PN = createPrimoNight(G, { rise: createRise(() => G.audio()), wearJacket, TP, RITE, X, soc, later, veilTo, dropOut, now, tobiaHead, headOf, npcKey, anchor, cam, override, release, SPOT, WY, CZ });
   return {
     update: (dt) => { update(dt); PN.update(dt); spurtTick(dt); pillTick(dt); autoTick(); carryTick(); fewTick(dt); hemoWait(dt); if (RITE.aurelio && !RITE.aurelio.whole && X()?.has('skull-given')) completeAurelio(); },
     renderPre, renderPost, onKey, cutaway, setThird, onEnterZone, intercept: (it) => intercept(it) || PN.intercept(it), primo: PN, find, get finding() { return !!FIND.on; },

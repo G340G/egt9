@@ -88,8 +88,8 @@ export function dressRooms(zones, G) {
     const apron = mat(0xb9b4a4, .7, { side: THREE.DoubleSide }); put(box(2.4, .09, .04), M.darkWood, -11.7, 1.95, 6.4, 0, Math.PI / 2); for (let i = 0; i < 3; i++) { const o = put(plane(.56, 1.05, 2), apron, -11.62, 1.4, 5.6 + i * .75, 0, Math.PI / 2 + R(-.08, .08)); if (i === 1) { const s = put(new THREE.CircleGeometry(.19, 18), wet, -11.6, 1.36, 5.6 + i * .75, 0, Math.PI / 2, 0, false); s.scale.y = 1.6; } } }
 
   // ---- the empty house, the wood -------------------------------------------------------------------
-  { const z = zones.ruin, { g } = kit(z); air(z, 0x1a1f22, .02, 6, .06); const moon = new THREE.SpotLight(0xb4c8d8, 620, 26, .5, .6, 1.3); moon.position.set(-9.5, 6.4, 5.4); moon.target.position.set(0, 0, -.5); moon.castShadow = !!G.shadows; moon.shadow.mapSize.set(1024, 1024); moon.shadow.bias = -.0008; moon.shadow.normalBias = .03; g.add(moon, moon.target); const fill = new THREE.PointLight(0x8ea4b4, 52, 22, 1.3); fill.position.set(2.0, 3.3, .5); g.add(fill); }
-  { const z = zones.forest; z.density = .03; z.fogColor = 0x1e2831; z.fog = new THREE.FogExp2(z.fogColor, z.density); z.ambientLift = .5; }
+  { const z = zones.ruin, { g } = kit(z); air(z, 0x1e1710, .02, 6, .06); const moon = new THREE.SpotLight(0xe8b070, 1000, 26, .5, .6, 1.3); moon.position.set(-9.5, 6.4, 5.4); moon.target.position.set(0, 0, -.5); moon.castShadow = !!G.shadows; moon.shadow.mapSize.set(1024, 1024); moon.shadow.bias = -.0008; moon.shadow.normalBias = .03; g.add(moon, moon.target); const fill = new THREE.PointLight(0xc89a68, 105, 24, 1.2); fill.position.set(2.0, 3.3, .5); g.add(fill); }
+  { const z = zones.forest; z.density = .03; z.fogColor = 0x2a2217; z.fog = new THREE.FogExp2(z.fogColor, z.density); z.ambientLift = .5; }
   { const z = zones.darkroom; z.density = .05; z.fog = new THREE.FogExp2(z.fogColor, z.density); }
   return {
     tick(dt, t, name) {

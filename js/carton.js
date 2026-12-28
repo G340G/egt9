@@ -1,7 +1,7 @@
 // =============================================================================
 // EPISTASSI — THE CARTON (egt9)
-// BIANCO, a brand of milk. A box with a point where its bottom should be, a maze printed on the lid, and a straw standing in
-// the middle of the maze. Because of the point it cannot be put down: somebody has to hold it until it is empty, or push it
+// BIANCO, a brand of milk. A little house upside down, with its roof where the bottom should be, a maze printed on the lid, and a straw standing in
+// the middle of the maze. Because of the roof it cannot be put down: somebody has to hold it until it is empty, or push it
 // into the earth. It goes round the table before the knife does.
 //
 //   round()    the round. The straw sounds a semitone higher for every mouthful; an octave up it is empty, and it sucks air.
@@ -15,7 +15,7 @@ const SHE = ['ines', 'anna', 'marta', 'livia', 'widow'];
 const STEP = ['where it started', 'a semitone up', 'a tone up', 'a minor third up', 'a third up', 'a fourth up', 'neither one thing nor the other: half-way', 'a fifth up', 'a minor sixth up', 'a sixth up', 'a seventh up', 'one semitone short of the octave', 'the octave'];
 export function createCarton(ctx, G) {
   const { THREE } = ctx, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), F = ctx.flags, FULL = 12;
-  const S = { at: null, on: null, used: 0, done: false, endAt: 1e9, loser: null, stood: null, asked: new Set(), planted: [], drop: null, heldAt: 0, seen: 0, offered: false };
+  const S = { at: null, on: null, used: 4,   /* somebody has been at it already */ done: false, endAt: 1e9, loser: null, stood: null, asked: new Set(), planted: [], drop: null, heldAt: 0, seen: 0, offered: false };
   const X = () => ctx.society?.ext, nm = (k) => X()?.nm(k) || k, UP = (k) => nm(k).toUpperCase(), he = (k) => SHE.includes(k) ? 'she' : 'he', his = (k) => SHE.includes(k) ? 'her' : 'his', here = (k) => ctx.mortality.here(k), cap = (s) => s[0].toUpperCase() + s.slice(1);
   const rite = () => ctx.emptying?.RITE || {}, TP = () => ctx.emptying?._tp?.(), line = (t) => ctx.line(t, 3);
 
@@ -44,11 +44,15 @@ export function createCarton(ctx, G) {
   function mats(old) {
     if (MATS[old]) return MATS[old]; const side = ctx.canvasTex(256, 236, (c) => drawSide(c, old)), cv = document.createElement('canvas'); cv.width = cv.height = LID; const cx = cv.getContext('2d'); drawLid(cx, old ? 1 : 0, old);
     const top = new THREE.CanvasTexture(cv); top.colorSpace = THREE.SRGBColorSpace; top.anisotropy = 8; const M = (map) => new THREE.MeshStandardMaterial({ map, roughness: old ? .95 : .5, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: old ? .1 : .05 });
-    return MATS[old] = { side: M(side), top: M(top), tex: top, cx, tip: new THREE.MeshStandardMaterial({ color: old ? 0xb6ae98 : 0xefeee8, roughness: old ? .95 : .5, flatShading: true }), straw: new THREE.MeshStandardMaterial({ color: old ? 0xbdb6a2 : 0xf4f3ef, roughness: .45 }) };
+    return MATS[old] = { side: M(side), top: M(top), tex: top, cx, tip: new THREE.MeshStandardMaterial({ color: old ? 0xb6ae98 : 0xefeee8, roughness: old ? .95 : .5, flatShading: true }), roof: new THREE.MeshStandardMaterial({ color: old ? 0x7d7a72 : 0x3a4a66, roughness: old ? .95 : .5, flatShading: true, side: THREE.DoubleSide }), straw: new THREE.MeshStandardMaterial({ color: old ? 0xbdb6a2 : 0xf4f3ef, roughness: .45 }) };
   }
   function build(old = false) {   // the origin is the middle of the box: where a hand is round it
     const m = mats(old), g = new THREE.Group(), b = new THREE.Mesh(new THREE.BoxGeometry(W, H, W), [m.side, m.side, m.top, m.tip, m.side, m.side]); g.add(b);
-    const tip = new THREE.Mesh(new THREE.ConeGeometry(W / Math.SQRT2, PT, 4), m.tip); tip.rotation.set(Math.PI, Math.PI / 4, 0); tip.position.y = -(H + PT) / 2; g.add(tip);
+    // the roof of an ordinary milk carton, at the wrong end: two slopes, the gussets folded in between them, and the crimped ridge
+    const w = W / 2, E = .0025, F1 = PT - .017, t = [], tri = (...p) => p.forEach(q => t.push(...q)), A = [-w, 0, w], B = [w, 0, w], C = [w, 0, -w], D = [-w, 0, -w], a = [-w, -F1, E], b2 = [w, -F1, E], c = [w, -F1, -E], d = [-w, -F1, -E];
+    tri(A, a, B, B, a, b2, C, c, D, D, c, d); for (const [s, p, q, r, u] of [[1, B, C, b2, c], [-1, D, A, d, a]]) { const i = [s * w * .42, -F1 * .62, 0], f = [s * w * .55, -F1, 0]; tri(p, i, q, p, r, i, q, i, u, r, f, i, u, i, f); }
+    const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(t, 3)); rg.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(t.length / 3 * 2), 2)); rg.computeVertexNormals(); const roof = new THREE.Mesh(rg, m.roof); roof.position.y = -H / 2; g.add(roof);
+    const ridge = new THREE.Mesh(new THREE.BoxGeometry(W, .018, .005), m.tip); ridge.position.y = -H / 2 - F1 - .008; g.add(ridge);
     const s = new THREE.Mesh(new THREE.CylinderGeometry(.0028, .0028, .13, 10), m.straw); s.position.set(0, H / 2 + .045, 0); g.add(s);
     const bite = new THREE.Mesh(new THREE.BoxGeometry(.0072, .012, .0014), m.straw); bite.position.set(0, H / 2 + .113, 0); g.add(bite);   // bitten flat at the end
     g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.userData.noBatch = true; } }); return g;
@@ -89,10 +93,10 @@ export function createCarton(ctx, G) {
     if (S.done) return ctx.elapsed > S.endAt ? 'done' : 'busy'; if (S.on) return 'busy';
     const T = ctx.seats, all = T ? seated() : []; if (!T || all.length < 3) { S.done = true; S.endAt = 0; return 'done'; }
     const first = all.find(p => p.key === 'gabri') || all.find(p => p.key === 'pino') || all[0], liar = all.find(p => DRINKS[p.key] === 0 && p !== first), rest = all.filter(p => p !== first && p !== liar), pick = [first];
-    while (pick.length < (liar ? 3 : 4) && rest.length) pick.push(rest.splice(Math.floor(Math.random() * rest.length), 1)[0]); if (liar) pick.push(liar);
+    while (pick.length < (liar ? 2 : 3) && rest.length) pick.push(rest.splice(Math.floor(Math.random() * rest.length), 1)[0]); if (liar) pick.push(liar);
     const a = (p) => { const o = p.npc.object.position; return Math.atan2(o.x - T.top[0], o.z - T.top[1]); }, a0 = a(first); pick.sort((p, q) => ((a(p) - a0 + 7) % 6.2832) - ((a(q) - a0 + 7) % 6.2832));
     S.on = { who: [...pick.map(p => p.key), 'tobia'], i: -1, t: 0, next: 5.2, k: null, liars: [], faked: 0, lap: 0, wait: 0 }; S.things = things(); S.arm = 0; ctx.open('milk', abandon); ctx.clearLines();
-    const g = first.key, his1 = g !== 'gabri' && here('gabri') && X()?.present?.().some(p => p.key === 'gabri'); line(`(${his1 ? 'Gabri takes a carton of milk out of the fridge and puts it into ' + nm(g) + '’s hand' : nm(g) + ' has a carton of milk from the fridge'}. It has a point where the bottom should be, so there is no putting it down. ${cap(he(g))} drinks, and holds it out to whoever is next.)`);
+    const g = first.key, his1 = g !== 'gabri' && here('gabri') && X()?.present?.().some(p => p.key === 'gabri'); line(`(${his1 ? 'Gabri takes a carton of milk out of the fridge and puts it into ' + nm(g) + '’s hand' : nm(g) + ' has a carton of milk from the fridge'}. There is no putting it down: the roof is at the bottom. ${cap(he(g))} drinks.)`);
     if (g === 'gabri' || his1) line('GABRI: Whoever it runs out on. That’s all it is.'); S.at = g; ctx.truth('A carton of milk went round the table. It cannot be put down.'); return 'busy';
   }
   const near = () => { const T = ctx.seats, p = ctx.anchor.position; return ctx.zone === 'home' && Math.hypot(p.x - T.top[0], p.z - T.top[1]) < 5.2; };
@@ -126,19 +130,19 @@ export function createCarton(ctx, G) {
     const R = S.on; if (!R || S.at !== 'tobia') return; const left = FULL - S.used, L = R.liars.filter(k => here(k) && ctx.person(k)?.seated), liar = L[L.length - 1];
     const how = left <= 1 ? 'There is a mouthful.' : left <= 3 ? 'Two or three mouthfuls, no more.' : left <= 6 ? 'Less than half.' : 'There is plenty.';
     const O = [['A mouthful.', () => after(1)], ['A long one.', () => after(3)], ['Only pretend.', () => { R.faked++; const seen = R.faked > 1 || Math.random() < .25, w = R.who.find(k => k === 'walter') || R.who.find(k => k !== 'tobia'); sip(0, true);
-      if (!seen) { line('(You close your lips on the straw and move your throat. The straw is already bitten flat, where you would have bitten it.)'); R.next = 2.4; R.t = 0; return; }
+      if (!seen) { line('(You move your throat. Nobody looks. The straw is already bitten flat.)'); R.next = 2.4; R.t = 0; return; }
       line(`${UP(w)}: It hasn’t gone down.`); ctx.affect(w, { g: .7 }, 'You pretended to drink, at the table, and were seen.'); ctx.after(2.4, () => after(2), 'milk'); }]];
-    if (liar && !S.called) O.push([`“${nm(liar)} didn’t drink.”`, () => { S.called = liar; R.liars = []; line(`(You know because the note has not moved. You do not say that. ${nm(liar)} holds out ${his(liar)} hand for it without looking at you, and takes two mouthfuls, and gives it back.)`); ctx.affect(liar, { g: 1.6, t: -.8 }, 'You said in front of everybody that she only pretended to drink.'); ctx.truth(`You told the table that ${nm(liar)} had not drunk.`); if (drink(liar, Math.min(2, left))) { S.at = liar; return finish(liar); } ctx.after(5, ask, 'milk'); }]);
-    ctx.offer('THE MILK', `(You try the straw across your lip and it sounds, very low. ${cap(STEP[S.used])}. ${how}${liar && !S.called ? ' It was the same note before ' + nm(liar) + ' had it.' : ''})`, O, { timeout: 16, onTimeout: () => after(1), leave: () => after(1) });
+    if (liar && !S.called) O.push([`“${nm(liar)} didn’t drink.”`, () => { S.called = liar; R.liars = []; line(`(The note has not moved. ${nm(liar)} takes it from you, drinks twice, and gives it back.)`); ctx.affect(liar, { g: 1.6, t: -.8 }, 'You said in front of everybody that she only pretended to drink.'); ctx.truth(`You told the table that ${nm(liar)} had not drunk.`); if (drink(liar, Math.min(2, left))) { S.at = liar; return finish(liar); } ctx.after(5, ask, 'milk'); }]);
+    ctx.offer('THE MILK', `(The straw hums against your lip. ${cap(STEP[S.used])}. ${how}${liar && !S.called ? ' It was the same note before ' + nm(liar) + ' had it.' : ''})`, O, { timeout: 16, onTimeout: () => after(1), leave: () => after(1) });
   }
-  function after(n) { const R = S.on; if (!R || S.at !== 'tobia') return; S.up = 1; if (drink('tobia', n)) return ctx.after(1.1, () => finish('tobia'), 'milk'); R.t = 0; R.next = 2.2; F.add('drank-the-milk'); if (!S.tasted) { S.tasted = true; line('(It is only milk. It is very cold, and there is a taste of pennies in it, which is you.)'); } }
+  function after(n) { const R = S.on; if (!R || S.at !== 'tobia') return; S.up = 1; if (drink('tobia', n)) return ctx.after(1.1, () => finish('tobia'), 'milk'); R.t = 0; R.next = 2.2; F.add('drank-the-milk'); if (!S.tasted) { S.tasted = true; line('(It is only milk. It tastes of pennies. That is you.)'); } }
   function finish(k, quiet = false) {
     const R = S.on; if (!R) return; for (const q of R.who) if (q !== 'tobia') undrink(ctx.person(q)); S.on = null; unlens(); S.done = true; S.loser = k; S.up = 0; S.endAt = ctx.elapsed + 9; S.heldAt = ctx.elapsed; ctx.close('milk');
     if (!k) { S.at = null; S.endAt = 0; if (S.mesh) S.mesh.visible = false; return; }
     F.add('milk-round'); S.at = k; if (quiet) { G.first(k); S.arm = 0; S.endAt = ctx.elapsed; return; }
     air();
-    if (k === 'tobia') { line('(The straw sucks air. It is a very small noise. They let it finish. Then they look, all of them, not at your face but at what you are holding.)'); line('(You look for somewhere to put it down.)'); ctx.truth('The milk ran out on you.'); for (const p of ctx.present()) ctx.affect(ctx.keyOf(p), { f: .25 }); ctx.toast('IT WILL NOT STAND.'); }
-    else { G.first(k); S.arm = 0; line(`(The straw sucks air. It is a very small noise. They let it finish. Then they look at ${nm(k)}’s hands, and ${nm(k)} pushes ${his(k)} plate away.)`); ctx.truth(`The milk ran out on ${nm(k)}.`); }
+    if (k === 'tobia') { line('(The straw sucks air. They let it finish. They all look at your hands.)'); line('(You look for somewhere to put it down.)'); ctx.truth('The milk ran out on you.'); for (const p of ctx.present()) ctx.affect(ctx.keyOf(p), { f: .25 }); ctx.toast('IT WILL NOT STAND.'); }
+    else { G.first(k); S.arm = 0; line(`(The straw sucks air. They all look at ${nm(k)}’s hands.)`); ctx.truth(`The milk ran out on ${nm(k)}.`); }
   }
   const undrop = () => { if (S.drop && !S.drop.over) { S.drop.over = true; ctx.audio?.setMuffle?.(false, .3); } };
   // he has gone out in the middle of it: it goes on without him, and has stopped on somebody by the time he comes back
@@ -155,7 +159,7 @@ export function createCarton(ctx, G) {
     if (D.t >= 0 && !D.fell) { D.fell = true; ctx.audio?.mechanicalTone(900, 320, .07, 'sine', .07, 0); }
     if (D.t >= 0 && k !== D.k) { D.k = k; drawLid(M.cx, k); M.tex.needsUpdate = true; }
     if (S.shot && D.t < 90) { const y = m.rotation.y; S.shot.look.copy(m.position).add(V(0, H / 2, 0)); S.shot.pos.copy(S.shot.look).add(V(-Math.sin(y) * .1, .27, -Math.cos(y) * .1)); }
-    if (D.t > 8.6) { D.over = true; unlens(); ctx.block('milk', false); ctx.audio?.setMuffle?.(false, .8); F.add('milk-blood'); line('(They have all seen it go in. Nobody says anything about it. The straw is a little pink, up to the bite.)'); ctx.truth('A drop from your nose went the whole way round the lid and down the straw, and they watched it.'); D.then?.(); }
+    if (D.t > 8.6) { D.over = true; unlens(); ctx.block('milk', false); ctx.audio?.setMuffle?.(false, .8); F.add('milk-blood'); line('(They have all seen it go in. Nobody says anything.)'); ctx.truth('A drop from your nose went the whole way round the lid and down the straw, and they watched it.'); D.then?.(); }
   }
 
   // ---- afterwards: it is in somebody's hand ----------------------------------------------------------------------
@@ -165,14 +169,14 @@ export function createCarton(ctx, G) {
   // talking to one of them while he is holding it: the first time, he tries to give it away
   function intercept(item) {
     if (S.at !== 'tobia' || S.on || item?.type !== 'npc' || !ctx.canAct()) return false; const k = ctx.keyOf(item); if (!NO[k] || S.asked.has(k) || S.asked.size >= 4) return false; S.asked.add(k);
-    line(NO[k]); ctx.affect(k, { f: .2 }); if (S.asked.size === 4) { ctx.after(5, () => line('(Nobody is going to take it. It is not that they are afraid of it. It is that you have it.)'), 'milk-after'); } return true;
+    line(NO[k]); ctx.affect(k, { f: .2 }); if (S.asked.size === 4) { ctx.after(5, () => line('(Nobody is going to take it. You have it.)'), 'milk-after'); } return true;
   }
   const DOWN = { fridge: ['[ E ] PUT IT BACK', '(There was a glass on the shelf, for standing it in. Somebody has washed the glass, and put it away, and it is not with the others.)'], kitchen: ['[ E ] PUT IT DOWN', '(You stand it on the board. It leans, and rolls round its own point to the edge, slowly, the whole room listening to it. You catch it.)'] };
   function spots() {
     const Z = ctx.zones.home; if (!Z || S.spots) return; S.spots = true;
     for (const [id, at] of [['fridge', V(-6.0, 1.05, -8.1)], ['kitchen', V(-8.0, 1, -6.2)]]) { const o = new THREE.Object3D(); o.position.copy(at); Z.group.add(o); const it = { id: 'milk-' + id, type: 'social', object: o, point: at.clone(), radius: 1.9, get prompt() { return S.at === 'tobia' && !S.on && !it.tried ? DOWN[id][0] : id === 'fridge' && !S.done ? '[ E ] THE MILK' : ''; }, off: () => !it.prompt, run: () => {
       if (S.at === 'tobia') { it.tried = true; line(DOWN[id][1]); if (id === 'kitchen') { ctx.audio?.mechanicalNoise(1.1, 420, 3, .05, 0); } return; }
-      if (id === 'fridge' && !S.done) line('(A carton of milk standing in a water glass, because it has a point where the bottom should be and will not stand by itself. BIANCO. No dairy that you have heard of. On the lid there is a maze, with only one way to go. It is Gabri’s.)'); } }; Z.interactables.push(it); }
+      if (id === 'fridge' && !S.done) line('(BIANCO. Milk. The roof is at the bottom, so it stands in a glass. On the lid, a maze with one way to go. It is Gabri’s.)'); } }; Z.interactables.push(it); }
     const g = G.fridge(); if (g) { const m = S.shelf = build(); m.position.set(-.14, .6, .16); m.rotation.y = .5; g.add(m); const glass = new THREE.Mesh(new THREE.CylinderGeometry(.047, .038, .12, 20, 1, true), new THREE.MeshStandardMaterial({ color: 0xdfe8ea, transparent: true, opacity: .32, roughness: .08, side: THREE.DoubleSide, depthWrite: false })); glass.position.set(-.14, .515, .16); g.add(glass); S.glass = glass; }
   }
 

@@ -164,11 +164,11 @@ export function raiseNave(z, G) {
   { const y = 4.3, zz = .4; put(new THREE.TorusGeometry(1.0, .03, 6, 40), lead, 0, y, zz).rotation.x = Math.PI / 2; for (let k = 0; k < 3; k++) { const a = k * 2.094, p = new THREE.CatmullRomCurve3([new THREE.Vector3(Math.cos(a), y, zz + Math.sin(a)), new THREE.Vector3(0, y + 1.5, zz)]); put(new THREE.TubeGeometry(p, 1, .01, 4), lead, 0, 0, 0, false); } put(new THREE.CylinderGeometry(.012, .012, 5.3, 5), lead, 0, y + 4.1, zz, false);
     const fl = new THREE.MeshStandardMaterial({ color: 0x221a10, emissive: 0xffa24a, emissiveIntensity: 3 }), wax = mat(0xd9cfb4, .6); for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6, x = Math.cos(a), q = zz + Math.sin(a); put(new THREE.CylinderGeometry(.02, .022, .16, 7), wax, x, y + .1, q, false); if ([0, 1, 5, 6, 10].includes(k)) { const f = put(new THREE.SphereGeometry(.014, 6, 5), fl, x, y + .21, q, false); f.scale.y = 2.2; } }
     const l = new THREE.PointLight(0xffdcbc, 62, 19, 1.55); l.position.set(0, y - .15, zz); g.add(l); G.flicker({ light: l, base: 62, flicker: .07, bulb: fl, phase: 4.1 }); }
-  // the night outside: cold, from the clear side, and it does not reach the floor of the other aisle
-  const moon = new THREE.SpotLight(0xa9bfd0, 620, 36, .62, .7, 1.25); moon.position.set(0, 9.8, -16.2); moon.target.position.set(0, 0, -3.5); g.add(moon, moon.target);
-  const west = new THREE.PointLight(0x96adbe, 60, 19, 1.5); west.position.set(-3, 8.6, 5.6); g.add(west); const east = new THREE.PointLight(0x96adbe, 52, 18, 1.5); east.position.set(3, 8.6, -7.4); g.add(east);
-  G.shaft(z.group, new THREE.Vector3(0, 9.0, -16.6), new THREE.Vector3(0, 0, -8.5), 2.3, 0xaec3d4, .05);
-  for (const [i, s] of [[1, 1], [3, 1]]) { const c = (B[i] + B[i + 1]) / 2; G.shaft(z.group, new THREE.Vector3(s * 5.0, 8.75, c), new THREE.Vector3(-s * 3.4, 0, c - 1), 1.3, 0xa9bdcc, .045); }
+  // egt9: somebody has left a lamp burning outside the east window. Amber, from the clear side, and it does not reach the floor of the other aisle
+  const moon = new THREE.SpotLight(0xffb566, 560, 36, .62, .7, 1.25); moon.position.set(0, 9.8, -16.2); moon.target.position.set(0, 0, -3.5); g.add(moon, moon.target);
+  const west = new THREE.PointLight(0xd89c5c, 52, 19, 1.5); west.position.set(-3, 8.6, 5.6); g.add(west); const east = new THREE.PointLight(0xd89c5c, 46, 18, 1.5); east.position.set(3, 8.6, -7.4); g.add(east);
+  G.shaft(z.group, new THREE.Vector3(0, 9.0, -16.6), new THREE.Vector3(0, 0, -8.5), 2.3, 0xffc27a, .07);
+  for (const [i, s] of [[1, 1], [3, 1]]) { const c = (B[i] + B[i + 1]) / 2; G.shaft(z.group, new THREE.Vector3(s * 5.0, 8.75, c), new THREE.Vector3(-s * 3.4, 0, c - 1), 1.3, 0xf0b070, .045); }
   // the candles at the altar reach the painted wall
   { const l = new THREE.PointLight(0xffc890, 26, 11, 1.5); l.position.set(0, 2.6, -13.6); g.add(l); G.flicker({ light: l, base: 26, flicker: .08, phase: .7 }); }
   z.nave = { group: g, covered, sixth, moon, glasses }; return z.nave;
