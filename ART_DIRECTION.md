@@ -125,4 +125,9 @@ The lamps in the Bassa are orange, and an orange picture is a comfortable one. A
 - **The round room** is boards of bone and boards of black all the way up, with holes at the level of the floor that are black and not lit, and light only from the top.
 - **Out of doors it is still the world.** Walking about on the road or in the forest he has colours: a green fog and orange lamps. They go at the cut to a scene and come back at the cut out of it (`tone(t)` in `js/deaths.js`).
 - **Fire is white.** The flames are bone and the people in front of them are black; what is red is what is burning.
-- **Out of focus is a place.** The woman from the canal is painted three times, each blurrier than the last, and is nearest to being clear when she is furthest away. The way into the crack in the wall is one move of the camera and a lens that loses the plaster and finds the lamp behind it.
+- **What seems.** No apparitions. The picture is poor enough (grain, low light, distance) for a coat to be a man, and the game uses that instead of a monster. From near it must be plainly a thing, and well made. The way into the crack in the wall is one move of the camera and a lens that loses the plaster and finds the lamp behind it.
+- **Framed by whoever is looking.** Branches, wire, a lattice, a keyhole, cloth, a crack with hair on it: black, soft, taking up more than half the picture, with Tobia small and in focus in what is left. Never show what is behind the frame.
+- **Symmetry is a threat.** One vanishing point, the same on the left as on the right, and one thing in the middle that should not be there. The corridor, the bath, the two men at the barrow.
+- **Tilt-shift is for being shut in.** A narrow band is sharp and the rest swims: small rooms, and scenes watched from above. Never on the road.
+- **One place in full colour.** The square: ochre, teal, hard black shadows, no grain to hide in. It frightens because everything can be seen.
+- **Walls go up into black.** Where a room is tall one does not see where it stops.

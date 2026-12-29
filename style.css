@@ -431,3 +431,17 @@ body.aiming #prompt{opacity:0!important}
 #dark-count{position:fixed;top:74px;right:34px;text-align:right;font:400 12px "IBM Plex Mono",monospace;letter-spacing:.2em;color:#d8d2c2;opacity:0;transition:opacity .6s;pointer-events:none;text-shadow:0 0 8px #000,0 1px 2px #000}
 #dark-count.on{opacity:.92}#dark-count b{display:block;font-weight:400;margin-top:8px}#dark-count em{display:block;margin-top:5px;font:italic 400 16px "IM Fell English",Georgia,serif;letter-spacing:.02em;opacity:.75}
 #dark-count i{display:inline-block;width:3px;height:17px;margin:0 6px;background:rgba(216,210,194,.22);transform:rotate(4deg)}#dark-count i.got{background:#b01712}#dark-count.new i.got:last-of-type,#dark-count.new b{animation:dc 1.4s}@keyframes dc{0%{color:#fff;letter-spacing:.34em}}#hud.pic #dark-count{opacity:0}
+/* egt9: the nephew's voice (js/whisper.js) */
+#whisper { position: fixed; inset: 0; z-index: 45; pointer-events: none; overflow: hidden; }
+#whisper p { position: absolute; margin: 0; max-width: 34%; font: italic 400 clamp(20px, 2.5vw, 40px)/1.15 'Cormorant Garamond', Georgia, 'Times New Roman', serif; color: #d9d2c2; text-shadow: 0 0 7px rgba(0,0,0,.95), 0 0 22px rgba(0,0,0,.8); letter-spacing: .06em; animation: whOut .9s ease-in forwards; }
+#whisper .w { display: inline-block; opacity: 0; white-space: nowrap; animation: whIn .5s ease-out forwards; }
+#whisper i { display: inline-block; font-style: inherit; }
+@keyframes whIn { 0% { opacity: 0; filter: blur(9px); transform: translateX(.3em); } 100% { opacity: .92; filter: blur(.35px); transform: none; } }
+@keyframes whOut { to { opacity: 0; filter: blur(8px); } }
+
+/* what looks at him has eyelids (js/nephew.js) */
+#lids { position: fixed; inset: 0; z-index: 4; pointer-events: none; --k: 0; }
+#lids[hidden] { display: none; }
+#lids::before, #lids::after { content: ''; position: absolute; left: -10%; right: -10%; height: 62%; background: #000; filter: blur(14px); }
+#lids::before { bottom: calc(100% - var(--k) * 58%); border-radius: 0 0 50% 50% / 0 0 22% 22%; }
+#lids::after { top: calc(100% - var(--k) * 58%); border-radius: 50% 50% 0 0 / 22% 22% 0 0; }

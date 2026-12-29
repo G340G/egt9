@@ -82,16 +82,22 @@ Il Primo's absence is the engine of Act II. It is not a cutscene: it changes who
 Everybody in the house speaks of him as one speaks of a shy relative, and each says he is somebody else's: ask Dario, ask Walter, ask Livia, and it comes back round to Tobia ("Yours, we thought"). He is never the same size twice. From every side what one sees is the back of his head, combed, with the parting going all the way down. When he is about, one keeps a hand on one's face. Nobody says why, and neither does this document: no note, line or ending accounts for him (`js/nephew.js`).
 
 - **Over the fence** (Act I, optional): a board fence in the field on the left, higher than a man, and behind it the back of a head as wide as a cart. It moves when it is not looked at, goes down like a lift, and leaves a comb. Later it is behind the church, and later behind the house, and it has grown.
-- **The watching** (Act II): on the road Tobia is seen from behind some branches, for six seconds, by somebody breathing.
+- **The watching** (Act II): see *Something is looking*. The first time, on the road, there is a comb.
 - **The bath** (Act II, optional): water running behind a door that was a wall. Somebody kneels and washes his hair; his knees are three metres away at the other end. She asks for a towel. Then the milk is red. The second time the tub is dry and dusty.
 - **The photograph**: all thirteen have a hand on one cheek, because he was cold and they took turns.
 - **The legs** (after the hospital): a calf on the road, somebody on his hands and one knee trying its legs, Walter measuring. With a hand on his face (hold E) Tobia is left alone. Without it he comes and compares. In the house, from the door to Tobia's chair: a hoof, a foot, a hoof, a foot.
 - **The hand** (the round room): the fourteenth opening has no glass. The arm goes in, something takes the hand. It is also seen from the other side: boards, a lit hole, somebody sitting with his back to us, and an arm coming in. If he leaves it there it is turned over, a matchbox is put in the palm, and his fingers are closed for him, one at a time. If he takes it back twice, a matchbox is pushed out over the lip.
 - **Good evening** (before the hatch, if he has been in the washroom): all of them hold a cheek, and in Il Primo's chair he turns round. If he ever saw Tobia's face, he has it, a finger too low. If he never did, there is no front.
 
-## The woman by the canal
+**How he speaks.** Not in the line at the bottom of the picture, where everybody else speaks. He is breath, a word at a time, on one side of the head and then on the other, and the words are written on the picture, crooked (`js/whisper.js`). He never says *I*, he never says a name, and he puts what comes after before what came first.
 
-By the canal she can be spoken to. Everywhere else she is out of focus: on the road, in the nave, at the end of a room, ten metres away, at the edge of what he is looking at. Walking up to her does not make her clearer. She gets less clear, and then there is a wet place with two bare feet in it, the toes towards him. If he stands still and looks at her she says one thing, and colour goes out of the picture while she says it. There are seven, in this order, a couple of minutes apart (`js/woman.js`):
+**The rule** (never stated in the game): Il Primo is called the First, and nobody has ever asked him of how many. The nephew is the one who was not counted. He is made of the same stuff and wants nothing. He says what Il Primo thinks and would never be so rude as to say: *he never asks; this is how he asks.* So he is usually heard just before or just after Il Primo has been polite. He is no rival to him and has no plan.
+
+## What it was
+
+There is no woman by the canal, and no apparition anywhere. There are things (`js/seeming.js`): a coat on a stake with an enamel basin hung over it, vine cuttings under a sack, a saint in a sheet, a patch of damp, four rubber aprons of which the last is longer. From where Tobia first sees them each is somebody, standing quite still. The picture goes coarse and the sound goes, for as long as it is a person. From near it is a thing, and always was. Pinned to it is a slip of paper with one sentence. When he has been away and not looking, the thing is not quite as he left it. The game never points this out.
+
+The slips, in the order he finds them, wherever he finds them:
 
 1. They were thirteen when they went in. I counted them from the bank. I counted again when it was light.
 2. The one who goes out to smoke has never had a match.
@@ -101,7 +107,21 @@ By the canal she can be spoken to. Everywhere else she is out of focus: on the r
 6. Your coat was here before you. It was wet then as well.
 7. I have been standing here since your mother telephoned.
 
-After the seventh she is no longer at the canal. On the bank there are fourteen pairs of shoes, the toes to the water. Thirteen are dry. The last pair is wet, and warm, and worn on the outside of the left heel, like the pair he saw through the fourteenth opening. Who she is, is not said. All of it is optional.
+After the seventh there are fourteen pairs of shoes on the bank, the toes to the water. Thirteen are dry. The last pair is wet, and warm, and worn on the outside of the left heel, like the pair he saw through the fourteenth opening. The hand on the slips is nearly his own. All of it is optional.
+
+## Something is looking
+
+Six times in a night, never close together, Tobia is seen: from behind some branches, through torn wire, between hanging cloths, through a lattice, a keyhole, a crack with hair growing along it. It has eyelids. He can go on walking while it looks. If he goes to where it was there is one small mark (two dry hollows in the grass, a warm patch on the brick, seven cigarette ends in order of length), and the mark does not say who. It may be the house, Il Primo, Il Bianco, or the nephew. **It is never settled, and no later scene may settle it.**
+
+## The barrow, and what is behind it
+
+Through the tear in the works fence, once Il Primo has gone out: two men in aprons, a wheelbarrow, and a third man who will not go in it (`js/cart.js`). It is a small difficulty at work. One of them has brought a panettone. Then they both look at the fence, and so does he, and nobody is there. Nobody is missing the third.
+
+Behind the barrow there is a door with a light under it (`js/fondo.js`). It is open once.
+
+- **The corridor**: the same on the left as on the right. At the end a man in a paper hat, sitting with his back turned. The lamps go out behind Tobia one at a time. When they come on the hat is on the chair and the man is at the other end, and it is still his back.
+- **The square**: noon, or it has been; the clock says seventeen minutes past three. The plain with the fog taken off it. Three figures made of sacks and darning mushrooms, who look round when they are not looked at. Whoever goes out by one arch comes in by the opposite one. Everything has a shadow but Tobia, and one shadow has nobody at the foot of it. He has to go and stand there. It fits, and then it does something he has not done.
+- **The dark**: a pale head explains, gently, about a house where the sheets were boiled on Mondays. It is the nearest the game comes to saying what the thirteen believe: *people will tell you it is hatred. Hatred is dirty. It is hot water, and people who do not like waste.* Then the light goes on, and it is a celeriac on a shelf. It says one more thing.
 
 ## The lit window
 

@@ -15,6 +15,8 @@ import * as TREES from './trees.js';
 import { easeParam } from './pace.js';
 import { createPrimoNight } from './primo.js';
 import { createRise } from './rise.js';
+import { createGore } from './gore.js';
+import { hipsAt, bend, leg, headAt, jointAt } from './pose.js';
 
 export function createEmptying(G) {
   const THREE = G.THREE, cam = G.camera, anchor = G.anchor;
@@ -846,11 +848,11 @@ export function createEmptying(G) {
   function buildRope(Z) {
     const sx = SPOT.x + .6, sz = CZ + TOPH - .25, wood = new THREE.MeshStandardMaterial({ color: 0x4a3d2e, roughness: 1 });
     const stake = new THREE.Mesh(new THREE.CylinderGeometry(.045, .055, 1.15, 7), wood); stake.position.set(sx, .2, sz); stake.rotation.z = .12; stake.rotation.x = -.18; poplars.add(stake);
-    const cap = new THREE.Mesh(new THREE.CylinderGeometry(.047, .047, .16, 7), new THREE.MeshStandardMaterial({ color: 0xe8e4d8, emissive: 0x2a2924, roughness: .6 })); cap.position.set(sx + .09, .72, sz - .1); cap.rotation.copy(stake.rotation); poplars.add(cap); RITE.ropeCap = cap; RITE.ropeSpot = { x: sx, z: sz };
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(.047, .047, .16, 7), new THREE.MeshStandardMaterial({ color: 0xe8e4d8, emissive: 0x2a2924, roughness: .6 })); cap.position.set(0, .56, 0); stake.add(cap); RITE.ropeCap = cap; RITE.ropeSpot = { x: sx, z: sz };
     const hemp = new THREE.MeshStandardMaterial({ color: 0xa8966c, roughness: 1 }), wet = new THREE.MeshStandardMaterial({ color: 0x4a4232, roughness: .45 });
     // from the stake down the bank and under the surface, sagging
     const pts = [V(sx + .04, .35, sz - .02), V(sx - .1, -.05, sz - .45), V(sx - .35, -.55, sz - .95), V(sx - .55, WY + .02, sz - 1.35), V(sx - .75, WY - .1, sz - 1.75)];
-    const curve = new THREE.CatmullRomCurve3(pts), above = new THREE.Mesh(new THREE.TubeGeometry(curve, 24, .016, 6), hemp); poplars.add(above);
+    const curve = new THREE.CatmullRomCurve3(pts), above = new THREE.Mesh(new THREE.TubeGeometry(curve, 24, .016, 6), hemp); poplars.add(above); RITE.ropeLine = above;
     // v55: tied to it with cotton thread, just above the water, a square of paper folded small in a cigarette cellophane
     const pp = curve.getPoint(.66), paper = new THREE.Group(); paper.position.copy(pp).add(V(0, -.07, 0)); poplars.add(paper);
     const sheet = new THREE.Mesh(new THREE.PlaneGeometry(.075, .095), new THREE.MeshStandardMaterial({ color: 0xd6ccb0, emissive: 0x2c2a22, roughness: .95, side: THREE.DoubleSide }));
@@ -1111,176 +1113,136 @@ export function createEmptying(G) {
     const why = { accuse: 'At the ditch, with the rope in his hand, he said that somebody held Aurelio under.', police: 'At the ditch he said he was taking the rope to the carabinieri.', walked: 'At the ditch he walked away from us with the rope.', mouth: 'At the ditch he said Aurelio’s words, and they were not his to say.', kept: 'At the ditch he said he would put the rope back. Nobody believed him.', silent: 'At the ditch he said nothing at all, and we knew what that meant.' }[how] || 'At the ditch.';
     who.forEach(k => { const n0 = X().npcOf(k); if (n0.object.parent !== Z || !n0.object.visible) X().sendTo(k, 'road', SPOT.x + 1.1, CZ + 3, Math.PI); });
     who.forEach(k => { X().affect(k, { g: 1.2 }, why); const n = X().npcOf(k); n.hunting = true; n.posed = true; n.seated = false; n.walking = false; n.forceEmo = { anger: .7, contempt: .6 }; });
-    // where: under the poplar, where the rope was. The picture is cut to it, as a painting is hung
-    const ax = SPOT.x + 1.1, zT = CZ + .75, zB = CZ + 1.25, Pb = body(), A0 = G.audio();
-    anchor.position.x = ax; anchor.position.z = zT + .2;
-    const lantern = lanternMesh(); Z.add(lantern); const fill = new THREE.PointLight(0x8c9cb0, 22, 14, 1.2); fill.position.set(ax - 1.5, 2.6, CZ - 1.2); Z.add(fill); const stake = stakeMesh(); stake.visible = false; Z.add(stake);
-    const dropGeo = new THREE.SphereGeometry(.0045, 6, 4), dropMat = new THREE.MeshStandardMaterial({ color: 0x780806, roughness: .15, emissive: 0x1a0000 }), drops = [];
-    const spray = (at, dir, n0, sp) => { for (let i = 0; i < n0; i++) { const m = new THREE.Mesh(dropGeo, dropMat); m.position.copy(at); m.scale.setScalar(.6 + Math.random() * 1.4); Z.add(m); drops.push({ m, v: dir.clone().multiplyScalar(sp * (.5 + Math.random() * .8)).add(V((Math.random() - .5) * .6, Math.random() * .5, (Math.random() - .5) * .6)), life: 0 }); } };
-    const cloud = new THREE.Mesh(new THREE.CircleGeometry(.5, 28), new THREE.MeshStandardMaterial({ map: splashTex('blood'), color: 0x8a0c08, transparent: true, opacity: 0, roughness: .1, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 }));
-    cloud.rotation.x = -Math.PI / 2; cloud.position.set(ax + .3, WY + .006, CZ + .5); cloud.scale.setScalar(.2); Z.add(cloud);
-    const grass = [];   // what he leaves on the bank, going up it: it stays
-    const R = RITE.drown = { a, b, single, ph: 'grab', t: 0, th: 0, lift: 0, breath: 1, last: '', struggles: 0, stakeAt: Infinity, beat: 0, bt: 0, hit: null };
-    const dif = G.difficulty?.() ?? 1, drain = .078 + dif * .012;
-    for (const n of [na, nb]) n.object.rotation.order = 'YXZ';
-    // v63: the camera is an operator in the ditch with them, not a painting on the far bank: it is already
-    // moving when the picture comes up (in medias res), follows on a spring, breathes in the hand, rolls a
-    // little off the horizon when it is close, and is knocked when something hits. The one with the lantern
-    // stands back up the bank, out of the struggle, so the frame has air in it.
-    const AX = ax + 2.25, AZ = CZ + 3.15;
-    const OP = R.op = { p: null, l: null, f: 40, r: 0, tt: 0, kick: 0 };
-    const wob = (t, s) => Math.sin(t * 1.31 * s + .4) * .5 + Math.sin(t * 2.87 * s + 1.7) * .3 + Math.sin(t * 6.13 * s + 2.2) * .2;
-    const operate = (dt, tp, tl, tf, o = {}) => {
-      OP.tt += dt; OP.kick = Math.max(0, OP.kick - dt * 2.4);
-      const k = 1 - Math.exp(-dt * (o.k ?? 2.2)), kl = 1 - Math.exp(-dt * (o.kl ?? 3.4));
-      if (!OP.p || o.snap) { OP.p = tp.clone(); OP.l = tl.clone(); OP.f = tf; OP.r = o.roll || 0; }
-      else { OP.p.lerp(tp, k); OP.l.lerp(tl, kl); OP.f += (tf - OP.f) * k; OP.r += ((o.roll || 0) - OP.r) * k; }
-      const T = OP.tt, hh = (o.hh ?? .02) + OP.kick * .05, jp = V(wob(T, 1), wob(T + 7, 1.1), wob(T + 13, .9)).multiplyScalar(hh), jl = V(wob(T + 3, 1.3), wob(T + 5, 1.2), wob(T + 11, 1)).multiplyScalar(hh * 1.7);
-      TP.shot = { pos: OP.p.clone().add(jp), look: OP.l.clone().add(jl), fov: OP.f, roll: OP.r + wob(T + 17, .7) * hh * .9, hide: o.hide };
-    };
-    // Tobia's body: kneeling in the bed of the ditch, the legs in the mud, pushed forward from the hips until the head is under
-    R.pose = (P) => { P.root.rotation.order = 'YXZ'; P.root.position.set(ax, -1.78, zT); P.root.rotation.set(R.th, Math.PI, 0); P.pose = 'stand'; };
-    const tHead = () => V(ax, -1.78 + 1.6 * Math.cos(R.th), zT - 1.6 * Math.sin(R.th));
-    // v63: the lantern is held out over the water by its bail, at arm's length, in the hand (it used to float near a posed arm)
-    const holdLantern = (P, dt) => { const ch = P.chest.getWorldPosition(V()), lat = P.arms[0].sh.getWorldPosition(V()).sub(ch).setY(0).normalize(), y = na.object.rotation.y, fw = V(Math.sin(y), 0, Math.cos(y));
-      const W = na.object.position.clone().addScaledVector(fw, .5).addScaledVector(lat, .16).add(V(0, 1.3 * (na.rig?.k || 1), 0)); reachArm(P, 0, W, lat.clone().add(V(0, -.4, 0)), 1); poseHand(P.arms[0].H, 'grip', 1, dt, P.arms[0].sd);
-      if (!R.lanternDown) { P.arms[0].wr.updateMatrixWorld(true); lantern.position.copy(V(0, -.09, -.02).applyMatrix4(P.arms[0].wr.matrixWorld)).add(V(0, -.18, 0)); } };
-    // v63: dragging him by the collar: both hands in it, behind and below, the arms straight with his weight
-    const dragCollar = (P, dt) => { const col = (nb.rig?.neck || nb.object).getWorldPosition(V()), ch = P.chest.getWorldPosition(V());
-      for (const j of [0, 1]) { const lat = P.arms[j].sh.getWorldPosition(V()).sub(ch).setY(0).normalize(); reachArm(P, j, col.clone().addScaledVector(lat, .07).add(V(0, .05, 0)), lat.clone().add(V(0, -.3, 0)), 1); poseHand(P.arms[j].H, 'fist', 1, dt, P.arms[j].sd); } };
-    // v63: the holder's hands are on the back of his neck, really on it (two-bone IK to the nape), elbows out
-    // and up over it, fingers closed; they were posed in the air in front of the holder's own chin
-    const holdNeck = (P, dt) => { const nape = (Pb.neck || Pb.head).getWorldPosition(V()), toB = nb.object.position.clone().sub(nape).setY(0).normalize(), ch = P.chest.getWorldPosition(V());
-      for (const j of [0, 1]) { const lat = P.arms[j].sh.getWorldPosition(V()).sub(ch).setY(0).normalize(), T = nape.clone().addScaledVector(lat, .06).addScaledVector(toB, .085).add(V(0, .06, 0));
-        reachArm(P, j, T, lat.clone().add(V(0, .75, 0)).addScaledVector(toB, .35), 1); poseHand(P.arms[j].H, 'grip', 1, dt, P.arms[j].sd); } };
-    const neck = () => (nb.rig?.head ? nb.rig.head.getWorldPosition(V()) : nb.object.position.clone().add(V(0, 1.6, 0))).add(V(.06, -.03, .01));
-    const lines = [
-      [.6, () => narrator('It is a peculiarity of people who have agreed upon a miracle that they will forgive a man anything except a question; and no question is so dangerous as one asked with the rope still in your hand.', 7.5)],
-      [1.4, () => ditchSay(a, single ? '(Very gently, the way you talk to an animal you are about to kill.) You read it. It’s in you now, his words. In a mouth that asks questions. They can’t stay there.' : 'You read it. It’s in you now, his words — in a mouth that asks questions. They can’t stay there, Tobia.')],
-      [4.6, () => ditchSay(b, 'If you go in too, then he went in by himself. Then nobody held him. Do you see? Then nobody ever held anybody.')],
-      [7.4, () => ditchSay(a, '(Holding the lantern out over the water, so it can be seen.) It’s all right. It’s the same water. He’s in it.')]
-    ];
-    G.clearLines(); G.block('drown', true); A0?.mechanicalNoise(.6, 160, .7, .12, 0);
-    G.story({ type: 'v8', t: 0, i: 0, lines: [], quiet: true, skippable: false, skip: () => {}, update: (st, dt) => {
-      R.t += dt; const t = st.t, AU = G.audio();
-      while (lines.length && t >= lines[0][0]) lines.shift()[1]();
-      // where everybody is, every frame: nobody walks in a painting
-      // the one holding him stands in the ditch beside him, bent over, both hands on the back of his neck
-      const bx = ax + .36, wz = CZ + .95, fallen = R.fall || 0;
-      if (R.ph !== 'drag') {
-        // v63: he stands behind and over Tobia (it said 'a knee in your back' and he stood beside him, out of reach,
-        // bending backwards: the Euler order was XYZ). The bend is solved each frame so that his shoulders come
-        // down to a forearm's length above the nape and his hands can really be on it.
-        const nape = (Pb.neck || Pb.head).getWorldPosition(V()), Hs = 1.5 * (nb.rig?.k || 1);
-        let lean, bz, by;
-        if (R.ph === 'strike') { lean = Math.max(-.25, (R.lean0 ?? .82) - R.t * 1.2); bz = R.bz0 ?? wz; by = groundAt(bx, bz).h; }
-        else { const g = (z) => { const h = groundAt(bx, z).h; return h < WY - .1 ? h - .34 : h; }; /* in the water his feet sink into the same mud as Tobia's knees */ let z = nape.z + 1, c = 1, best = 1e9;
-          // where to stand: down the bank until the shoulders can come to the nape (sampled, the least error)
-          for (let zz = nape.z + .35; zz < nape.z + 1.6; zz += .05) { const y = g(zz); if (y > WY - .3 && best < 1e8) continue; const cc = THREE.MathUtils.clamp((nape.y + .36 - y) / Hs, .35, 1), sz = zz - Hs * Math.sqrt(1 - cc * cc), sy = y + Hs * cc, e = Math.hypot(sz - nape.z - .26, sy - nape.y - .36); if (e < best - .01) { best = e; z = zz; c = cc; } }
-          const k = R.bz0 == null ? 1 : Math.min(1, dt * 4); bz = R.bz0 == null ? z : R.bz0 + (z - R.bz0) * k; lean = R.lean0 == null ? Math.acos(c) : R.lean0 + (Math.acos(c) - R.lean0) * k; by = g(bz); R.lean0 = lean; R.bz0 = bz; }
-        const wz2 = bz + fallen * .55;
-        nb.object.position.set(ax - .12, by + fallen * .06, wz2); nb.object.rotation.order = 'YXZ'; nb.object.rotation.set(lean * (1 - fallen) - 1.45 * fallen, Math.PI, 0);
-        if (R.ph === 'grab' || R.ph === 'under' || (R.ph === 'strike' && R.t < .3)) nb.armPose = holdNeck;
+    // where: under the poplar, where the rope was. egt9: a tableau. He lies down the bank with his head at the water; one of them has a
+    // boot on the back of his neck and both hands in his pockets; the other holds the lantern so there is light to do it by, and looks at his watch
+    const ax = SPOT.x + 1.1, Pb = body(), A0 = G.audio(), ss = THREE.MathUtils.smoothstep, lerp = THREE.MathUtils.lerp, S0 = CZ + 1.12;
+    veilTo('#000', 1, 0); anchor.position.x = ax; anchor.position.z = CZ + 1.7; RITE.tone = 1; RITE.tilt = [.012, .5, .2, 0];
+    const lantern = lanternMesh(), L = lantern.userData.light; L.position.set(-.1, -.55, -1.15); L.color.setHex(0xfff0dc); L.distance = 12; L.decay = 1.35; Z.add(lantern); const fill = new THREE.PointLight(0xdfe6ea, 9, 9, 1.25); fill.position.set(ax - 1.3, 1.5, CZ - 1.7); Z.add(fill); const stake = stakeMesh(); stake.visible = false; Z.add(stake);
+    const gore = createGore(THREE), jets = gore.spray(Z, { max: 420, floor: WY + .008 }), red = gore.flood(4.6, 2.5, (x, z) => { const u = x - .5, v = z - .55, d = Math.hypot(u * .62, v * .95), e = Math.abs(z) / 1.24; return e > 1 ? 1.02 : Math.min(.99, .03 + d * .42 + Math.sin(Math.atan2(v, u) * 7 + d * 9) * .035 + Math.sin(x * 9 + z * 4) * .02); }, { px: 384, rough: .16 }); red.position.set(ax, WY + .012, CZ + .1); red.renderOrder = 3; Z.add(red);
+    const top = new THREE.Mesh(new THREE.PlaneGeometry(9, 4.4), new THREE.MeshBasicMaterial({ color: 0x39474a, transparent: true, opacity: .42, depthWrite: false, fog: false })); top.rotation.x = Math.PI / 2; top.position.set(ax, WY - .004, CZ); top.visible = false; top.renderOrder = 5; Z.add(top);   // the water from underneath
+    const bub = Array.from({ length: 26 }, (_, i) => { const o = new THREE.Mesh(new THREE.SphereGeometry(.006 + (i % 5) * .003, 8, 6), new THREE.MeshBasicMaterial({ color: 0xe8ecec, transparent: true, opacity: .55, fog: false })); o.visible = false; o.userData.noBatch = true; Z.add(o); return { o, t: i / 26 * 1.4, x: (Math.random() - .5) * .12, z: (Math.random() - .5) * .1 }; });
+    const R = RITE.drown = { a, b, single, ph: 'grab', t: 0, press: 0, bend: 0, lift: 0, breath: 1, last: '', struggles: 0, stakeAt: Infinity, beat: 0, bt: 0, hit: null };
+    const dif = G.difficulty?.() ?? 1, drain = .078 + dif * .012, bx = ax + .6, gy = (z) => groundAt(ax, z).h;
+    Pb.armStiff = 300; for (const n of new Set([na, nb])) { n.hunting = n.posed = true; n.walking = false; n.armPose = null; n.look0 = n.lookAt; if (n.rig) n.rig.armStiff = 300; }
+    const arm = (P, i, T, pole, shape, dt, w = 1) => { reachArm(P, i, T, pole, w); poseHand(P.arms[i].H, shape, 1, dt, P.arms[i].sd); };
+    const right = (P, x) => { const [p0, p1] = P.arms.map(q => q.sh.getWorldPosition(V())); return (x > 0) === (p0.x > p1.x) ? 0 : 1; };   // the arm on this side of the picture
+    // Tobia. Down the bank, head first; or, afterwards, up on his knees; or sitting in it, which is how it ends
+    R.pose = (P, dt) => {
+      const T = R.t;
+      if (R.ph === 'strike' && !R.sit) {
+        const u = ss(T, .02, .24), dn = ss(T, .7, 1.7); hipsAt(P, P.root, V(ax - .5, gy(CZ + 1.2) + .44 - dn * .1, CZ + 1.2), Math.PI / 2, .16 + u * .16 - dn * .1); bend(P, .12 + dn * .3, .1 + dn * .2, -.3 + dn * .5, 0, 0);
+        for (const i of [0, 1]) { const w = P.legs[i].th.getWorldPosition(V()); leg(P, i, V(w.x - .3, gy(CZ + 1.2) + .07, w.z), { foot: .5 }); }
+        const i = P.arms.map((q, j) => [q.sh.getWorldPosition(V()).z, j]).sort((x, y) => x[0] - y[0])[0][1], nk = neckB(), from = V(ax - .3, -.45, CZ + .7); arm(P, i, dn > 0 ? V(ax - .05, -.55, CZ + .85).lerp(nk.clone().add(V(-.16, 0, -.03)), 1 - dn) : from.lerp(nk.clone().add(V(-.16, 0, -.03)), u), V(0, -1, -.6), dn > .3 ? 'open' : 'fist', dt); arm(P, 1 - i, V(ax - .3, gy(CZ + 1.6) + .05, CZ + 1.62), V(-.4, 0, 1), 'spread', dt); return;
       }
-      if (!single && R.ph !== 'drag') { na.object.position.set(AX, groundAt(AX, AZ).h, AZ); na.object.rotation.set(0, Math.PI - .45, 0); na.armPose = holdLantern; na.lookAt = tHead(); }
-      if (!R.lanternDown && (single || R.ph === 'drag')) { const hold = single ? V(ax - .9, groundAt(ax - .9, CZ + 2.3).h + .06, CZ + 2.3) : na.object.position.clone().add(V(-.22, 1.18, -.42)); lantern.position.copy(hold); }
-      const L = lantern.userData.light; L.intensity = 70 * (.92 + Math.sin(t * 13) * .04 + Math.sin(t * 7.3) * .04);
-      // the blood: drops off the stake and the neck, into the water and onto the grass
-      for (const d of drops) { if (d.dead) continue; d.life += dt; d.v.y -= 9.8 * dt; d.m.position.addScaledVector(d.v, dt); d.m.scale.y = 1 + Math.min(2.4, d.v.length() * .5);
-        const gy = Math.max(WY, groundAt(d.m.position.x, d.m.position.z).h);
-        if (d.m.position.y <= gy + .004 && d.v.y < 0) { d.dead = true; Z.remove(d.m); if (gy > WY + .01 && grass.length < 60 && Math.random() < .5) { const s2 = new THREE.Mesh(new THREE.CircleGeometry(.012 + Math.random() * .03, 8), new THREE.MeshStandardMaterial({ map: splashTex('blood'), transparent: true, roughness: .2, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 })); s2.rotation.x = -Math.PI / 2; s2.position.set(d.m.position.x, gy + .01, d.m.position.z); Z.add(s2); grass.push(s2); } else cloud.scale.setScalar(Math.min(4.2, cloud.scale.x + .006)); }
-        else if (d.life > 3) { d.dead = true; Z.remove(d.m); } }
-      // 1. THE PICTURE: from across the water, low, square to the bank; the lens opens out slowly
+      if (R.sit) { sitIn(P, P.root, ax - .56, dt, R.t); return; }
+      const up = Math.max(0, R.lift > 0 ? Math.sin(Math.min(1, R.lift / .45) * Math.PI) : 0), k = R.press * (1 - up * .75), z = CZ + 1.66 + (1 - k) * .3 + Math.sin(R.t * 1.1) * .004, tw = Math.sin((now() * 9)) * (.02 + up * .09) * (R.breath > 0 ? 1 : 0);
+      hipsAt(P, P.root, V(ax + tw * .3, gy(z) + .19 + up * .05, z), Math.PI, 2.35, tw * .5); bend(P, -.16 - up * .25, -.18 - up * .2, -.62 - up * .2 + k * .2, tw * 1.4, 0);
+      for (const i of [0, 1]) { const w = P.legs[i].th.getWorldPosition(V()), kick = R.ph === 'dead' ? 0 : Math.max(0, Math.sin(now() * 7 + i * 2.6)) * (.05 + up * .22), zz = z + .56; leg(P, i, V(w.x + (w.x > ax ? .07 : -.07), groundAt(ax, zz).h + .1 + kick, zz), { foot: .9 }); }
+      for (const i of [0, 1]) { const w = P.arms[i].sh.getWorldPosition(V()), s = Math.sign(w.x - ax) || 1, dead = R.ph === 'dead', g = Math.sin(now() * 6 + i * 2) * (.03 + up * .1); arm(P, i, R.found && s < 0 ? V(ax - .46, gy(CZ + 1.3) + .03, CZ + 1.3) : V(ax + s * (.42 + g), (dead ? WY - .05 : gy(CZ + 1.32) + .05 + Math.max(0, g)), CZ + 1.3 + g), V(s, .6, .2), dead ? 'relaxed' : R.found && s < 0 ? 'fist' : 'spread', dt); }
+    };
+    // to sit in it: both of them the same, side by side, their knees up, like two people waiting to be seen to
+    const sitIn = (P, node, x, dt, t) => { const z = CZ + 1.42, h = gy(z) + .17, b_ = node !== P.root; hipsAt(P, node, V(x, h, z), Math.PI, -.16 + (b_ ? 0 : .3)); bend(P, .12 + Math.sin(t * (b_ ? 1.1 : 2.3)) * .02, .1 + Math.sin(t * (b_ ? 1.1 : 2.3)) * .03, b_ ? -.06 : .42, 0, b_ ? -.24 : 0);
+      for (const i of [0, 1]) { const w = P.legs[i].th.getWorldPosition(V()), s = Math.sign(w.x - x) || 1; leg(P, i, V(x + s * .17, BED + .07, CZ + .83 - (i ? .05 : 0)), {}); }
+      for (const i of [0, 1]) { const w = P.arms[i].sh.getWorldPosition(V()), s = Math.sign(w.x - x) || 1, kn = P.legs.map(l => l.kn.getWorldPosition(V())).sort((p, q) => (q.x - p.x) * s)[0]; arm(P, i, kn.add(V(0, .09, .02)), V(s, -.5, .4), 'relaxed', dt); } };
+    // the one with the boot
+    const neckB = () => { const P = nb.rig; return P ? jointAt(P.neck, 0, .03, 0).add(V(-.045, 0, -.02)) : nb.object.position.clone().add(V(0, 1.5, 0)); };
+    nb.bodyPose = (P, dt) => {
+      if (R.sit) { sitIn(P, nb.object, ax + .56, dt, R.t); return; }
+      const struck = R.ph === 'strike', T = R.t; R.bend += ((R.found && R.ph === 'under' ? 1 : 0) - R.bend) * Math.min(1, dt * (struck ? .9 : 1.6)); const k = R.bend, z = CZ + 1.12, gb = gy(z) + .075, down = struck ? ss(T, 3.7, 5.2) : 0;
+      hipsAt(P, nb.object, V(bx + .02 + k * .1 + down * .12, gb + lerp(.8, .3, down) * (P.k || 1) - k * .16, z + .01), -Math.PI / 2, k * .5, 0); bend(P, .05 + k * .62, .03 + k * .42 + Math.sin(now() * 1.2) * .008, .1 + k * .1 - (struck ? .1 : 0), 0, struck ? -.22 * ss(T, .2, .5) : k * .5);
+      const li = P.legs.map((l, i) => [l.th.getWorldPosition(V()).z, i]).sort((p, q) => p[0] - q[0]), near = li[0][1], far = li[1][1], hd = jointAt(Pb.neck, 0, .05, -.05); leg(P, far, V(bx + .1, gb, z + .12), {}); leg(P, near, struck ? V(ax + .32, gb, z - .12) : V(ax + .12, hd.y + .17, hd.z), struck ? {} : { foot: -.12 });
+      for (const i of [0, 1]) { const w = P.arms[i].sh.getWorldPosition(V()), s = Math.sign(w.z - z) || 1, h = jointAt(P.hips, 0, .06, 0);
+        if (struck) arm(P, i, w.clone().add(V(-.42 + down * .1, -.2 + Math.sin(T * 9 + i) * .004, s * .2)), V(0, -1, s * .4), 'spread', dt); else if (k > .5) arm(P, i, P.legs[i].kn.getWorldPosition(V()).add(V(-.05, .08, 0)), V(.4, -.2, s), 'open', dt); else arm(P, i, h.add(V(-.07, .0, s * .17)), V(.8, -.2, s * .7), 'fist', dt); }
+    };
+    // the one with the lantern, at the top, in the middle of it, with his feet together
+    if (!single) na.bodyPose = (P, dt) => {
+      const x = ax, z = CZ + 2.62; hipsAt(P, na.object, V(x, .06 + .86 * (P.k || 1), z), Math.PI); bend(P, .02, .03 + Math.sin(now() * 1.05) * .006, R.watch ? .34 : .16, R.watch ? .3 : 0, 0);
+      for (const i of [0, 1]) { const s = Math.sign(P.legs[i].th.getWorldPosition(V()).x - x) || 1; leg(P, i, V(x + s * .075, .075, z), {}); }
+      const li = right(P, 1), wi = 1 - li, ch = jointAt(P.chest, 0, .1, 0); arm(P, li, V(x + .5, 1.02, z - .24), V(1, -.8, .2), 'grip', dt); const H = jointAt(P.arms[li].wr, 0, -.09, 0); lantern.position.copy(H).add(V(0, -.2 , -.01));
+      if (R.watch) arm(P, wi, V(ch.x - .1, ch.y + .02, z - .3), V(-1, -.7, 0), 'fist', dt); else arm(P, wi, V(x - .24, .82, z + .02), V(-1, 0, .6), 'relaxed', dt);
+    }; else lantern.position.set(ax, .1, CZ + 2.5);
+    const shot = (p, l, f, o = {}) => { const h = .006 + (o.hh || 0), t = now(); TP.shot = { pos: p.add(V(Math.sin(t * 1.1) * h, Math.sin(t * 1.7 + 1) * h, 0)), look: l, fov: f, roll: o.roll || 0, hide: false }; if (R.cut !== o.id) { R.cut = o.id; TP.snap = true; } };
+    const tableau = (k = 0) => shot(V(ax, WY + .5 - k * .06, CZ - 1.55 + k * .3), V(ax, -.16 - k * .1, CZ + 2), 60 - k * 5, { id: 'tab' });   // from the water, square on: he, and he, and the light
+    const nmA = single ? '' : A, lines = [
+      [.9, () => narrator('It is a peculiarity of people who have agreed upon a miracle that they will forgive a man anything except a question; and no question is so dangerous as one asked with the rope still in your hand.', 6.6)],
+      [1.6, () => ditchSay(a, 'It’s all right, Tobia. It’s the same water.')],
+      [4.7, () => ditchSay(b, 'If you go in too, then he went in by himself. Then nobody held him. Do you see?')],
+      [7.8, () => ditchSay(a, single ? '(To nobody.) It takes as long as it takes.' : '(To the watch.) It was four minutes, with Aurelio.')]
+    ];
+    G.clearLines(); G.block('drown', true); A0?.mechanicalNoise(.6, 160, .7, .12, 0); later(.7, () => veilTo('#000', 0, .12), 'ditch');
+    G.story({ type: 'v8', t: 0, i: 0, lines: [], quiet: true, skippable: false, skip: () => {}, update: (st, dt) => {
+      R.t += dt; const t = st.t, AU = G.audio(), hd = headAt(Pb); jets.tick(dt); if (R.ph === 'drag') L.position.set(-.35, .35, -.5); L.intensity = (R.ph === 'drag' ? 9 : 13) * (.95 + Math.sin(t * 13) * .025 + Math.sin(t * 7.3) * .025);
+      while (lines.length && t >= lines[0][0]) lines.shift()[1]();
+      top.visible = R.ph === 'under'; for (const q of bub) { const on = R.ph === 'under' && hd.y < WY; q.o.visible = on; if (!on) continue; q.t += dt * (.8 + (1 - R.breath)); if (q.t > 1.4) { q.t = Math.random() * .3; q.x = (Math.random() - .5) * .14; q.z = (Math.random() - .5) * .1; } q.o.position.set(hd.x + q.x + Math.sin(q.t * 9 + q.x * 60) * .01, Math.min(WY - .01, hd.y - .02 + q.t * .3), hd.z - .1 + q.z); }
       if (R.ph === 'grab') {
-        R.th = Math.min(1.19, Math.max(0, (t - 2.2) / 6) ** 1.4 * 1.19);
-        if (t > 3 && Math.random() < dt * 3) splash(ax, zT - .9, .3, .7);
-        // already in it when the picture comes up: over the holder's shoulder, close, looking down at the back
-        // of his neck and the hands on it; then round and down with them to the waterline as his face goes in
-        // (he kneels facing the water, -z; the holder is behind him, up the bank, +z): first from the side, in
-        // profile, both of them; then round toward the water and down, to his face; then at the waterline,
-        // the surface he is being pushed into and the holder's arms going down into it
-        const hd = tHead(), nk = neck(), mid = hd.clone().lerp(nk, .45), lo = (v) => { v.y = Math.max(WY + .16, v.y); return v; };
-        if (t < 3.2) { const u = t / 3.2; operate(dt, lo(V(ax + 2.05 - u * .3, nk.y + .3 - u * .08, zT - .95 - u * .35)), mid, 40, { snap: t < .05, hh: .026, roll: -.04, k: 2.2 }); }
-        else if (t < 6.6) { const u = (t - 3.2) / 3.4, e = u * u * (3 - 2 * u), ph = 1.75 + e * .85, r0 = 1.95 - e * .5; operate(dt, lo(hd.clone().add(V(Math.sin(ph) * r0, .5 - e * .38, Math.cos(ph) * r0))), mid.clone().lerp(hd, .35 + e * .45), 40 - e * 6, { hh: .022 + e * .01, roll: .035 * e, k: 1.6 }); }
-        else { const u = Math.min(1, (t - 6.6) / 2.9), surf = V(hd.x, WY + .04, hd.z); operate(dt, lo(V(hd.x + .95 - u * .2, WY + .42 - u * .22, hd.z - .85 + u * .15)), surf.lerp(nk, .28 - u * .18), 36 - u * 8, { hh: .03 + u * .02, roll: -.05 - u * .04, k: 2 }); }
-        if (t > 9.5) { R.ph = 'under'; R.t = 0; R.stakeAt = 6.2; splash(ax, zT - 1.3, 1, 1.6); AU?.mechanicalNoise(.5, 260, .7, .3, 0); AU?.setMuffle?.(true, .2); G.peril?.shake?.(.6); G.line(single ? `(${A} puts a knee in your back and your face in the water.)` : `(${B} puts a knee in your back and your face in the water. Up on the bank, ${A} holds the lantern out so there is light to do it by.)`); }
+        R.press = ss(t, 5.9, 7.2); R.watch = !single && t > 7.4; if (t > 6.3 && !R.in) { R.in = true; splash(hd.x, hd.z - .05, .7, 1.2); AU?.mechanicalNoise(.4, 260, .7, .22, 0); } if (t > 6.6 && Math.random() < dt * 5) splash(hd.x + (Math.random() - .5) * .5, hd.z, .2, .6);
+        if (t < 4.6) { RITE.tilt = [.011, .5, .2, 0]; tableau(ss(t, .5, 4.6)); }
+        else if (t < 7.6) { const u = ss(t, 4.6, 7.6); RITE.tilt = [.014, .5, .1, 0]; shot(V(ax - .98 + u * .12, WY + .2 - u * .05, CZ + .62), V(ax + .02, WY + .11 - u * .06, CZ + 1.14), 40, { id: 'boot' }); }
+        else { RITE.tilt = [.012, .62, .14, 0]; shot(V(ax - .62, WY + .12, CZ + .18), single ? V(bx - .05, .3, CZ + 1.2) : V(ax + .24, .42, CZ + 2.1), 48, { id: 'them' }); }
+        if (t > 10.4) { R.ph = 'under'; R.t = 0; R.stakeAt = 6.2; AU?.setMuffle?.(true, .2); G.line(`(${B} has a boot on the back of your neck. ${single ? 'Both hands are in the pockets.' : `Both hands are in the pockets. ${A} is holding the lantern so there is light to do it by.`})`); }
         return;
       }
-      // 2. UNDER: his eyes, his breath. A and D, one then the other, to fight; the hand finds the stake in the mud
+      // UNDER: from the bed of the ditch, looking up at his own face. A and D, one then the other; a hand finds the stake in the mud
       if (R.ph === 'under') {
-        R.breath -= dt * drain * (R.lift > 0 ? .4 : 1); R.lift = Math.max(0, R.lift - dt);
-        R.th = 1.19 - (R.lift > 0 ? .3 * Math.sin(Math.min(1, R.lift / .45) * Math.PI) : 0);
-        const hd = tHead(), above = hd.y > WY + .04;
-        if (above && !R.gasped) { R.gasped = true; R.breath = Math.min(1, R.breath + .05); AU?.mechanicalNoise(.25, 900, .9, .14, 0); splash(ax, hd.z, .55, 1.2); } if (!above) R.gasped = false;
+        R.breath -= dt * drain * (R.lift > 0 ? .4 : 1); R.lift = Math.max(0, R.lift - dt); R.press = 1; const above = hd.y > WY + .02;
+        if (above && !R.gasped) { R.gasped = true; R.breath = Math.min(1, R.breath + .05); AU?.mechanicalNoise(.25, 900, .9, .14, 0); splash(hd.x, hd.z, .55, 1.2); } if (!above) R.gasped = false;
         if (R.struggles >= 7 && R.stakeAt > R.t + 1) R.stakeAt = R.t + 1;
-        if (R.t > R.stakeAt && !R.found) { R.found = true; AU?.mechanicalNoise(.2, 300, 1, .1, -.4); G.line('(Your hand, in the mud of the bank, closes round something square and smooth: the white stake. The one the rope was tied to.)'); }
+        if (R.t > R.stakeAt && !R.found) { R.found = true; AU?.mechanicalNoise(.2, 300, 1, .1, -.4); G.line('(Your hand, in the mud, closes round something square and smooth: the white stake. The one the rope was tied to.)'); later(1.5, () => R.ph === 'under' && ditchSay(b, '(From above, through the water.) Quiet a second. I think he’s saying something.'), 'ditch'); }
         R.bt += dt * (1.4 + (1 - R.breath) * 1.8); if (R.bt > 1) { R.bt = 0; AU?.mechanicalTone(52, 34, .16, 'sine', .14 + (1 - R.breath) * .14, 0); if (Math.random() < .5) AU?.mechanicalNoise(.18, 180 + Math.random() * 120, .5, .06, 0); }
-        TP.shot = { pos: hd.clone().add(V(0, .05, 0)), look: hd.clone().add(V(Math.sin(t * 9) * .05 * R.lift, -.75, -.55)), fov: 76 - (1 - R.breath) * 18, hide: true, roll: Math.sin(t * 7.3) * .09 * R.lift * 2 + Math.sin(t * 1.7) * .03 * (1 - R.breath) };
-        drownHud(true, R.breath, R.found ? 'E — THE STAKE' : 'A  D  A  D — FIGHT', above ? .25 : .62 + (1 - R.breath) * .36);
+        RITE.tilt = [.016 + (1 - R.breath) * .014, .52, .12, 0]; shot(V(ax - .1, WY - .47, CZ + .56), V(ax + .015, WY - .02, CZ + 1.05), 62 - (1 - R.breath) * 14, { id: 'under', hh: .004 + (R.lift > 0 ? .012 : 0), roll: Math.sin(t * 1.7) * .03 + Math.sin(t * 7.3) * .06 * R.lift });
+        fill.position.set(ax - .45, WY - .3, CZ + .62); fill.intensity = 1.5;
+        drownHud(true, R.breath, R.found ? 'E — THE STAKE' : 'A  D  A  D — FIGHT', above ? .1 : .2 + (1 - R.breath) * .55);
         if (R.breath <= 0) { R.ph = 'dead'; R.t = 0; G.line('(The water stops being cold.)'); AU?.mechanicalNoise(1.2, 120, .5, .25, 0); }
         return;
       }
-      if (R.ph === 'dead') {
-        drownHud(true, 0, '', Math.min(1, .9 + R.t * .1)); TP.shot = { pos: tHead(), look: tHead().add(V(0, -.8, -.5)), fov: 52, hide: true };
-        if (R.t > 2.6 && !R.died) { R.died = true; AU?.setMuffle?.(false, .2); G.die?.('IN THE SCOLO', 'They held you until the water stopped moving, and a while after, to be sure. In the morning the house agreed that you had gone in by yourself, to be with him. By then they all believed it.'); }
+      fill.position.set(ax - 1.3, 1.5, CZ - 1.7); fill.intensity = 9;
+      if (R.ph === 'dead') {   // the same picture as at the beginning. Nobody in it has moved
+        drownHud(false); R.watch = !single; RITE.tilt = [.012, .5, .2, 0]; tableau(ss(R.t, 0, 4));
+        if (R.t > 1.6 && !R.told) { R.told = true; ditchSay(a, single ? '(Quietly.) There.' : 'Give it another minute. To be polite.'); }
+        if (R.t > 4 && !R.died) { R.died = true; AU?.setMuffle?.(false, .2); G.die?.('IN THE SCOLO', 'They held you until the water stopped moving, and a while after, to be sure. In the morning the house agreed that you had gone in by yourself, to be with him. By then they all believed it.'); }
         return;
       }
-      // 3. THE STAKE: up out of the water, and into the side of his neck, under the ear
+      // THE STAKE: into the side of the neck of somebody who had bent down to listen
       if (R.ph === 'strike') {
-        const s = R.t; R.th = Math.max(.12, 1.19 - s * 3.2);
-        const nk = neck(), from = tHead().add(V(.55, .05, .2));   // his right arm, swung: the point goes in at the side of the neck
-        if (s < .14) { stake.visible = true; const q = s / .14, dir = nk.clone().sub(from).normalize(); stake.position.copy(from.clone().lerp(nk, .45 + q * .55)).addScaledVector(dir, -.12); stake.lookAt(stake.position.clone().add(dir)); stake.rotateX(-Math.PI / 2); }
-        if (s >= .14 && !R.hit) { R.hit = true; AU?.mechanicalNoise(.09, 520, 2.2, .45, 0); AU?.mechanicalTone(84, 40, .45, 'sine', .3, 0); AU?.setMuffle?.(false, .1); G.peril?.shake?.(1); G.peril?.splat?.(.9); spray(nk, V(-.4, .6, -1).normalize(), 70, 3); drownHud(false); G.line(`(${B} makes a sound that is not a word. ${pr3(b).His} hand goes to ${pr3(b).his} neck and comes away full, and ${pr3(b).he} looks at it the way Franco looked at his.)`); }
-        if (R.hit) { const dir = nk.clone().sub(from).normalize(); stake.position.copy(nk).addScaledVector(dir, .07); stake.lookAt(stake.position.clone().add(dir)); stake.rotateX(-Math.PI / 2); }   // the point in, the white wood standing out of him
-        // the pump: a heart going fast, out through the hole round the wood; harder each time he pulls at it
-        if (R.hit) { R.beat += dt * 2.1; if (R.beat > 1) { R.beat = 0; spray(nk, V(.7 + Math.random() * .3, .5, -.5).normalize(), 40, 2.6); AU?.mechanicalTone(60, 40, .12, 'sine', .12, 0); if (s < 2) G.peril?.splat?.(.25); } if (Math.random() < dt * 30) spray(nk.clone().add(V(0, -.05, 0)), V(0, -1, 0), 1, .3); }
-        cloud.material.opacity = Math.min(.9, s * .16); cloud.scale.setScalar(Math.min(4.2, Math.max(cloud.scale.x, .3 + s * .45)));
-        nb.lookAt = from; if (s > .3) G.peril?.pose?.(nb, 'skullRaise', 'skullRaise', 1);
-        if (s > 2.2) R.fall = Math.min(1, (s - 2.2) / 1.1) ** 2; if (s > 3.3 && !R.splashed) { R.splashed = true; splash(bx, wz + .9, 1, 1.8); AU?.mechanicalNoise(.6, 300, .6, .3, 0); }
-        // out of the water with the arm: the lens comes up off his face and swings with the stake into the neck,
-        // is knocked when it goes in, then creeps round to the wound while it pumps; as the holder goes over,
-        // it sinks with them to the waterline and stays there, close, unsteady, while the water reddens
-        if (s < .14) { const q = s / .14; operate(dt, tHead().add(V(.12, .12, -.08)).lerp(from, q * .45), nk.clone().lerp(stake.position, .3), 46 - q * 6, { snap: s < dt * 1.5, hh: .04, roll: .14 * (1 - q), k: 9, kl: 12 }); }
-        else if (s < 2.3) { if (!R.kicked) { R.kicked = true; OP.kick = 1; } const u = (s - .14) / 2.16, e = u * u * (3 - 2 * u); operate(dt, nk.clone().add(V(.9 - .38 * e, .06 + .08 * e, -.62 + .3 * e)), nk.clone().add(V(-.1, -.12, 0)), 38 - e * 9, { hh: .028 - e * .01, roll: -.05, k: 3 }); }
-        else { const hn = (nb.rig?.head ? nb.rig.head.getWorldPosition(V()) : nb.object.position.clone().add(V(0, 1.4, 0))), u = Math.min(1, (s - 2.3) / 2.2), e = u * u * (3 - 2 * u);
-          operate(dt, V(bx - 1.25 - e * .45, Math.max(WY + .3, hn.y + .25 - e * .55), wz - .55 - e * .35), hn.clone().lerp(V(bx, WY + .1, wz + .6), e * .5), 36 - e * 4, { hh: .018 + e * .008, roll: .05 * e, k: 1.3 }); }
-        if (s > 7) { R.ph = 'drag'; R.t = 0; R.from = nb.object.position.clone(); narrator('The stake had been put in the bank by the Consorzio to measure the water. That night it measured something else: about a hand’s breadth of ' + B + ', and the time it takes a heart to empty a man onto the grass — which is longer than one would think, and was, on this occasion, long enough.', 9); }
+        const s = R.t, nk = neckB(), dir = V(.86, .1, .3).normalize(); if (!R.up) { R.up = true; R.bend = 1; drownHud(false); AU?.setMuffle?.(false, .1); splash(ax - .2, CZ + .9, .9, 1.6); }
+        const hand = Pb.arms.map(q => jointAt(q.wr, 0, -.08, 0)).sort((p, q) => p.distanceTo(nk) - q.distanceTo(nk))[0];
+        if (!R.hit) { stake.visible = true; stake.position.copy(hand).addScaledVector(dir, .3); if (s > .22) { R.hit = true; AU?.mechanicalNoise(.09, 520, 2.2, .45, 0); AU?.mechanicalTone(84, 40, .45, 'sine', .3, 0); G.peril?.shake?.(.8); G.peril?.splat?.(.5); jets.burst(nk, V(-1, .5, -.5), 130, 3.2, .8, .55); } }
+        if (R.hit) { const q = Math.max(0, 1 - (s - .22) * 9) * .1; stake.position.copy(nk).addScaledVector(dir, .055 - q); }
+        stake.quaternion.setFromUnitVectors(V(0, -1, 0), dir);
+        if (R.hit) { R.beat += dt * (s < 3 ? 2 : 1.4); if (R.beat > 1) { R.beat = 0; jets.burst(nk, V(-.8, .55, -.75), 46, 2.6 - Math.min(1.2, s * .2),   .35, .6); AU?.mechanicalTone(60, 40, .12, 'sine', .1, 0); } red.userData.reach(Math.min(1, s * .035)); }
+        if (s < 1.5) { RITE.tilt = [.013, .55, .15, 0]; shot(V(ax - .3, .02, CZ - .22), V(ax + .02, -.22, CZ + 1.15), 44, { id: 'hit', hh: .01 }); }
+        else { const u = ss(s, 1.5, 6); RITE.tilt = [.012, .56, .14, 0]; shot(V(ax - .72 + u * .2, .1 - u * .28, CZ - .12 + u * .1), V(bx - .02, .3 - u * .5, CZ + 1.15), 44, { id: 'after' }); }
+        if (s > 1.7 && !R.w1) { R.w1 = true; ditchSay(b, '(Straightening up, politely.) Have I got something here?'); }
+        if (s > 3.9 && !R.w2) { R.w2 = true; if (!single) ditchSay(a, '(Bringing the lantern nearer.) A bit.'); else G.line('(Nobody answers him.)'); }
+        if (s > 6.2) { R.ph = 'drag'; R.t = 0; R.sit = true; if (RITE.ropeLine) RITE.ropeLine.visible = false; R.watch = false; stake.visible = true; AU?.mechanicalNoise(.6, 300, .6, .2, 0); narrator('The stake had been put in the bank by the Consorzio to measure the water. That night it measured something else: about a hand’s breadth of ' + B + '.', 6.5); }
         return;
       }
-      // 4. AFTER: the same picture as before, the lens letting go; one of them dragging the other up the bank by the collar
+      // AFTER: the same picture. Two of them sitting in the water, and one standing
       if (R.ph === 'drag') {
-        const s = R.t, k = Math.min(1, Math.max(0, (s - 2) / 8));
-        if (!single) {
-          if (s < 2) { { const u = Math.min(1, s / 2), e = u * u * (3 - 2 * u); na.object.position.lerpVectors(V(AX, groundAt(AX, AZ).h, AZ), V(bx + .3, groundAt(bx + .3, wz + 1.6).h, wz + 1.6), e); na.object.rotation.set(0, Math.atan2(bx + .3 - AX, wz + 1.6 - AZ), 0); } na.walking = true; if (s > 1.2 && !R.lanternDown) { R.lanternDown = true; lantern.position.set(ax + 1.1, groundAt(ax + 1.1, CZ + 2.3).h + .07, CZ + 2.3); } }
-          else { const zz = wz + 1.6 + k * 3.6; na.object.position.set(bx + .3, groundAt(bx + .3, zz).h, zz); na.object.rotation.set(0, 0, 0); na.walking = s < 10; na.armPose = dragCollar; if (!R.said) { R.said = true; ditchSay(a, `(Down the bank, into the water to the knee, not looking at you. ${pr3(a).He} takes ${B} by the collar and pulls.) Press on it. Press, I said. — No. Don’t you touch ${pr3(b).him}. You’ve done enough touching.`); } }
-        } else if (!R.lanternDown) R.lanternDown = true;
-        const zz = wz + .95 + k * 3.4; nb.object.position.set(bx + (single ? 0 : .1), groundAt(bx, zz).h + .05, zz - (single ? 0 : .7)); nb.object.rotation.set(single ? 1.2 : -1.45, single ? 0 : Math.PI, 0);
-        if (k > 0 && k < 1 && Math.random() < dt * 22) spray(neck(), V(0, -1, 0), 2, .4);
-        cloud.material.opacity = Math.min(.82, .82 * (1 - Math.max(0, s - 9) / 8));
-        // a low tracking shot up the bank in front of them, going backward as they come, the collar and the
-        // heels in the grass; from 8 s it lifts off them and lets go, and they are small against the poplar
-        { const zz2 = wz + .95 + k * 3.4, gp = V(bx + .9, groundAt(bx + .9, zz2 + 1.9).h + .42, zz2 + 1.9), lf = Math.max(0, (s - 8) / 4.5), e = lf * lf * (3 - 2 * lf);
-          operate(dt, gp.add(V(.6 * e, 1.6 * e, 1.8 * e)), V(bx + .1, groundAt(bx, zz2).h + .25 + .3 * (1 - e), zz2 - .35), 40 - e * 6, { hh: .016 - e * .008, roll: -.03 * (1 - e), k: 1.1 }); }
-        if (s > 12.5) drownEnd();
-        return;
+        const s = R.t, nk = neckB(), dir = V(-.9, .12, .1).normalize(); stake.position.copy(nk.add(V(.09, 0, 0))).addScaledVector(dir, .03); stake.quaternion.setFromUnitVectors(V(0, -1, 0), dir); RITE.tilt = [.012, .5, .2, 0]; tableau(ss(s, 0, 9) * .8); red.userData.reach(Math.min(.8, .22 + s * .07));
+        R.beat += dt * 1.1; if (R.beat > 1) { R.beat = 0; jets.burst(nk, V(.5, .35, -.8), 30, 1.6, .25, .5); }
+        if (s > 2.4 && !R.w3) { R.w3 = true; ditchSay(single ? b : a, single ? '(To the water.) Somebody will have to drive me.' : 'Somebody will have to drive him.'); } if (s > 5 && !R.w4) { R.w4 = true; if (!single) ditchSay(b, 'I can drive.'); }
+        if (s > 8.2 && !R.w5) { R.w5 = true; veilTo('#000', 1, .5); } if (s > 9) drownEnd();
       }
     } });
     R.key = (code) => {
       if (R.ph !== 'under') return R.ph === 'strike' || R.ph === 'drag' || R.ph === 'grab';
       const side = code === 'KeyA' || code === 'ArrowLeft' ? 'L' : code === 'KeyD' || code === 'ArrowRight' ? 'R' : '';
-      if (side && side !== R.last) { R.last = side; R.struggles++; R.lift = .45; G.peril?.shake?.(.25); splash(ax + (side === 'L' ? -.3 : .3), zT - 1.2, .45, 1); G.audio()?.mechanicalNoise(.15, 600, .8, .1, side === 'L' ? -.5 : .5); return true; }
+      if (side && side !== R.last) { R.last = side; R.struggles++; R.lift = .45; G.peril?.shake?.(.25); splash(ax + (side === 'L' ? -.3 : .3), CZ + .9, .45, 1); G.audio()?.mechanicalNoise(.15, 600, .8, .1, side === 'L' ? -.5 : .5); return true; }
       if ((code === 'KeyE' || code === 'Space') && R.found) { R.ph = 'strike'; R.t = 0; return true; }
       return !!side || code === 'KeyE' || code === 'Space';
     };
     // egt9: one way out of the water, for the one who comes up out of it and for the one who wakes on the porch
     function cleanup(struck) {
-      TP.shot = null; drownHud(false); G.audio()?.setMuffle?.(false, .4); RITE.drown = null;
+      TP.shot = null; drownHud(false); G.audio()?.setMuffle?.(false, .4); RITE.drown = null; RITE.tone = null; RITE.tilt = null; Pb.armStiff = 0; red.userData.reach(.42); veilTo('#000', 0, struck ? .9 : 0);
+      Pb.hips.position.x = Pb.hips.position.z = 0; Pb.legs.forEach(l => { l.th.rotation.order = 'XYZ'; l.th.rotation.set(0, 0, 0); });
       Pb.root.rotation.set(0, Pb.root.rotation.y, 0); Pb.root.rotation.order = 'XYZ';
-      drops.forEach(d => { if (!d.dead) Z.remove(d.m); }); Z.remove(stake); Z.remove(fill);
+      bub.forEach(q => Z.remove(q.o)); Z.remove(stake, jets.fly, fill, top);
       const dark = () => { lantern.userData.light.intensity = 0; Z.remove(lantern); };
-      if (struck) later(30, dark); else { dark(); Z.remove(cloud); blCard?.classList.remove('on'); }
+      if (struck) later(30, dark); else { dark(); Z.remove(red, jets.lie); blCard?.classList.remove('on'); }
       for (const n of new Set([na, nb])) {
-        n.object.rotation.set(0, n.object.rotation.y, 0); n.object.rotation.order = 'XYZ'; n.armPose = null; n.walking = false; G.peril?.pose?.(n, null);
+        n.object.rotation.set(0, n.object.rotation.y, 0); n.object.rotation.order = 'XYZ'; n.armPose = n.bodyPose = null; n.walking = false; if (n.rig) { n.rig.armStiff = 0; n.rig.legs.forEach(l => { l.th.rotation.order = 'XYZ'; l.th.rotation.set(0, 0, 0); }); } G.peril?.pose?.(n, null);
+        if (struck) { const o = n.object.position; o.set(ax + (n === na && !single ? -.4 : .9), 0, CZ + TOPH + .9); n.lookAt = null; }
         if (!struck) { const o = n.object.position; o.z = CZ + TOPH + 1; o.y = groundAt(o.x, o.z).h; n.lookAt = null; }
       }
     }
@@ -1293,7 +1255,7 @@ export function createEmptying(G) {
       G.flags?.()?.add('ditch-blood'); G.peril?.splat?.(.8); BODY.implicated += .5; raise(.18);
       X().affect(b, { f: 1.2, g: 1 }, 'At the ditch Tobia put the white stake into your neck.'); if (!single) X().affect(a, { f: .8, g: .6 }, `At the ditch Tobia put the stake into ${B}’s neck.`);
       X().truths().push(`At the ditch ${single ? B : A + ' and ' + B} tried to drown Tobia where Aurelio was found, so that Aurelio would have gone in by himself. Tobia put the surveyor’s stake into ${B}’s neck.`);
-      G.journal({ id: 'ditch-blood', title: 'The stake', description: `They put my face in the water where the rope was. ${single ? '' : A + ' held the lantern so there would be light to do it by. '}${B} said that if I went in too, then Aurelio went in by himself. My hand found the stake in the mud and I put it into the side of ${B}’s neck, under the ear. It did not bleed. It emptied. ${single ? pr3(b).He + ' crawled up the bank on ' + pr3(b).his + ' own' : A + ' dragged ' + pr3(b).him + ' up the bank by the collar'} and the water round my knees went the colour of the wine at the table.`, kind: 'what happened', zone: 'road' });
+      G.journal({ id: 'ditch-blood', title: 'The stake', description: `They put my face in the water where the rope was, with a boot. ${single ? '' : A + ' held the lantern so there would be light to do it by. '}${B} said that if I went in too, then Aurelio went in by himself. My hand found the stake in the mud and I put it into the side of ${B}’s neck, under the ear. It did not bleed. It emptied. ${single ? pr3(b).He + ' crawled up the bank on ' + pr3(b).his + ' own' : A + ' dragged ' + pr3(b).him + ' up the bank by the collar'} and the water round my knees went the colour of the wine at the table. Somebody asked whether he had something there.`, kind: 'what happened', zone: 'road' });
       D.who = who; ditchEnd('struck');
     }
   }
