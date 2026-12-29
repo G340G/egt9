@@ -6,6 +6,7 @@
 // Nothing here ever says what happened to him.
 //
 // Built inside emptying.js (it shares the held-shot camera, the drop-out and the house's hands).
+import { reachArm, poseHand } from './anatomy.js';
 export function createPrimoNight(G, H) {
   const THREE = G.THREE, NOTE = 24, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
   const { TP, RITE, X, soc, later, veilTo, dropOut, now, tobiaHead, headOf, npcKey } = H;
@@ -136,6 +137,7 @@ export function createPrimoNight(G, H) {
     }
     G.story({ type: 'v8', t: 0, i: 0, lines: [], quiet: true, skip: (st) => { finish(); }, update: (st, dt) => tick(dt) });
   }
+  function coatOff(S) { const n = S.n; S.slip?.L.forEach(o => { if (S.off) o.removeFromParent(); }); if (n) n.bodyPose = null; if (S.coat) { S.coat.removeFromParent(); S.coat = null; } if (S.hung && S.back && n) { n.object.position.copy(S.back[0]); n.object.rotation.y = S.back[1]; S.back = null; } if (P.jacket) P.jacket.rotation.z = 0; }
   const shot = (pos, look, fov, roll = 0) => { TP.shot = { pos, look, fov, roll, hide: true }; };
   // one thing at a time: what is said belongs to the picture it is said in
   const say = (S, key, at, text) => { if (S.pt >= at && !S.said.has(key)) { S.said.add(key); G.clearLines?.(); G.line(text); } };
@@ -149,8 +151,25 @@ export function createPrimoNight(G, H) {
       // at his end of the table, from across it: he stands, takes the jacket off and hangs it on his chair
       const h = head(); shot(V(tx + .35, 1.38, tz - .6), h.clone().add(V(0, -.18, 0)), 34);
       say(S, 'r1', .3, '(Il Primo folds his napkin. He stands.)');
-      if (S.pt > 2 && !S.off) { S.off = true; hangJacket(true); shirtsleeves(n); G.audio()?.mechanicalNoise(.5, 900, .6, .03, 0); }
-      if (S.pt > 4) next('walk');
+      // both hands to the lapels; it goes back over the shoulders, down the arms, and is caught by the collar before it lands.
+      // Then it is hung: squared on the chair, a shoulder at a time, and one palm down the back of it
+      const u = S.pt, ss = THREE.MathUtils.smoothstep, cut = u > 5.4;
+      if (n?.rig && !S.coat) { const T2 = T.north; S.coat = jacketMesh(false); S.coat.visible = false; S.coat.userData.noBatch = true; G.home().group.add(S.coat); S.north = V(T2[0], 0, T2[1]); G.audio()?.mechanicalNoise(.3, 500, .8, .03, 0);
+        n.bodyPose = (P) => { const q = S.pt; if (S.phase !== 'rise') return; const r = n.object.rotation.y, at = (x, y, z) => { const c = Math.cos(r), d = Math.sin(r), o = n.object.position; return V(o.x + x * c + z * d, y, o.z - x * d + z * c); }, H1 = (P.k || 1), put = (sd, p, pole, w, shape) => { const j = [0, 1].find(a => { const l = n.object.worldToLocal(P.arms[a].sh.getWorldPosition(V())); return Math.sign(l.x) === sd; }) ?? 0; reachArm(P, j, p, pole, w); poseHand(P.arms[j].H, shape, w, .2, P.arms[j].sd); };
+          const b = S.hangAt; if (q > 5.4 && b) { // at the chair, from behind it
+            for (const sd of [-1, 1]) { const w = sd > 0 && q > 6.9 ? ss(q, 6.9, 7.2) : 0, y = .99 - ss(q, 7.2, 8.6) * .3; put(sd, V(b.x + sd * .2 * (1 - w), w ? y : .99 + Math.sin(q * 3 + sd) * .008, b.z + .05 + w * .05), V(-sd * .8, -.2, -1), 1, w > .5 ? 'open' : 'grip'); } return; }
+          for (const sd of [-1, 1]) { const a = ss(q, .7, 1.5), op = ss(q, 1.6, 2.4), dn = ss(q, 2.3, 3.7), up = ss(q, 3.8, 4.6); let p = at(sd * .07, 1.36 * H1, .2).lerp(at(sd * .3, 1.4 * H1, .12), op), pole = V(sd * .9, -.6, 0); p.lerp(at(sd * .2, .9 * H1, -.24), dn); if (sd > 0) p.lerp(at(.34, 1.22 * H1, .3), up); else p.lerp(at(-.24, .84 * H1, .04), up); put(sd, p, dn > .3 && !(sd > 0 && up > .3) ? V(sd * .5, .2, -1) : pole.set(sd, -.5, -.4), a, q > .7 && q < 3.6 || sd > 0 ? 'grip' : 'relaxed'); }
+          P.chest.rotation.x -= .12 * ss(q, 2.2, 2.8) * (1 - ss(q, 3.5, 4)); P.head.rotation.x += .12 * ss(q, 4.2, 4.8); }; }
+      // the leather itself, let go from the collar downwards: what is above the line is off him already
+      if (n?.rig && !S.slip) { const cutY = { value: 9 }, L = (n.rig.garment || []).filter(o => /^open_/.test(o.name)); S.slip = { cutY, L, parent: L[0]?.parent }; for (const o of L) { const m = o.material.clone(), was = o.material.onBeforeCompile; m.side = THREE.DoubleSide; m.onBeforeCompile = (sh, r) => { was?.call(o.material, sh, r); sh.uniforms.cutY = cutY; sh.vertexShader = 'uniform float cutY; varying vec3 vSlip;\n' + sh.vertexShader.replace('#include <project_vertex>', 'vSlip = (modelMatrix * vec4(transformed, 1.)).xyz; { float b = (vSlip.y - cutY) / .07; transformed += normalize(objectNormal) * .022 * exp(-b * b); transformed.y -= .02 * exp(-b * b); }\n#include <project_vertex>'); sh.fragmentShader = 'uniform float cutY; varying vec3 vSlip;\n' + sh.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n if (vSlip.y > cutY + sin(vSlip.x * 31. + vSlip.z * 17.) * .012) discard;'); }; m.customProgramCacheKey = () => 'slip'; o.material = m; } }
+      const C = S.coat; if (C && n) {
+        if (u > 2.05 && !S.off) { S.off = true; const K = S.slip; shirtsleeves(n); K?.L.forEach(o => K.parent?.add(o)); G.audio()?.mechanicalNoise(.9, 900, .6, .05, 0); }
+        if (S.slip && S.off) { const k = n.rig.k || 1, w = ss(u, 2.05, 3.5); S.slip.cutY.value = (1.66 - .86 * w) * k; if (u > 3.45 && !S.slip.done) { S.slip.done = true; S.slip.L.forEach(o => o.removeFromParent()); C.visible = true; } }
+        if (S.off && !cut) { const dn = ss(u, 2.05, 3.4), up = ss(u, 3.7, 4.6), k = n.rig.k || 1, o = n.object; C.position.set(0, (1.41 - dn * .5) * k, -.03 - dn * .17).lerp(V(.34, 1.24 * k, .3), up); C.position.applyAxisAngle(V(0, 1, 0), o.rotation.y).add(o.position); C.rotation.set(-.16 * dn * (1 - up), o.rotation.y + up * -.7 + Math.sin(u * 5) * .08 * up, Math.sin(u * 6) * .05 * up); C.scale.set(1.06 - .12 * up, 1.02, (1.5 - dn * .7) * (1 - .45 * up)); }
+        if (cut) { if (!S.hung) { S.hung = true; hangJacket(true); C.visible = false; const w = P.jacket.getWorldPosition(V()); S.hangAt = w; S.back = [n.object.position.clone(), n.object.rotation.y]; n.object.position.set(w.x, 0, w.z - .42); n.object.rotation.y = 0; G.audio()?.mechanicalNoise(.35, 700, .8, .05, 0); } P.jacket.rotation.z = Math.sin((u - 5.4) * 7) * .05 * Math.exp(-(u - 5.4) * 2.2); const w = S.hangAt; shot(V(w.x + .62, 1.42, w.z + 2.0), V(w.x, 1.12, w.z), 40); say(S, 'r2', 6.2, '(He squares the shoulders. He does it the way one does it for somebody else.)'); }
+        else { const h2 = headOf(n); shot(V(tx - .1, 1.5, tz - .95), V(h2.x + .05, h2.y - .36, h2.z), 46); }
+      } else if (S.pt > 2 && !S.off) { S.off = true; hangJacket(true); }
+      if (S.pt > (n ? 8.9 : 4)) { coatOff(S); next('walk'); }
       return;
     }
     if (S.phase === 'walk') {
@@ -215,7 +234,7 @@ export function createPrimoNight(G, H) {
     }
   }
   function finish() {
-    const S = P.scene; if (!S) return; P.scene = null; G.closeScene('primo'); H.rise.stop(); if (S.drop) later(1.5, () => G.audio()?.duckMusic?.(1, 5)); else G.audio()?.duckMusic?.(1, 3);
+    const S = P.scene; if (!S) return; P.scene = null; coatOff(S); G.closeScene('primo'); H.rise.stop(); if (S.drop) later(1.5, () => G.audio()?.duckMusic?.(1, 5)); else G.audio()?.duckMusic?.(1, 3);
     const n = S.n, cam = H.cam;
     TP.shot = null; cam.position.copy(S.save.p); cam.quaternion.copy(S.save.q); cam.fov = S.save.fov; cam.updateProjectionMatrix();
     if (n) { H.release?.(n); if (n.rig) n.rig.stoopIn = 0; n.lookAt = null; G.mortality.remove('primo', 'smoke', { npc: n, fate: 'gone', body: 'hide' }); }

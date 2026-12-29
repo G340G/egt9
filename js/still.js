@@ -2,7 +2,7 @@
 // The worst of it is quiet. A red thread turning in a bowl of milk that nobody has touched; among the sides of beef,
 // one that somebody has dressed in an ironed shirt; and the room behind the plaster, of which a finger's width shows.
 import { createGore } from './gore.js';
-import { buildHand } from './anatomy.js';
+import { buildHand, poseHand } from './anatomy.js';
 export function createStill(G) {
   const { THREE } = G, V = (x, y, z) => new THREE.Vector3(x, y, z), S = { on: false, t: 0 }, gore = createGore(THREE);
   const canvas = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
@@ -59,8 +59,35 @@ export function createStill(G) {
   function links(u) { const s = S.sh, L = s.links; L.forEach((o, i) => { const k = Math.min(1, Math.max(0, u * 1.9 - i * .11)), y1 = s.bot + .42 - i * .128, y0 = s.bot + .5, e = 1 - Math.pow(1 - k, 2) + Math.sin(k * 9) * .03 * (1 - k); o.position.set(Math.sin(i * 1.9) * .035, y0 + (y1 - y0) * e, s.F + .05 + Math.sin(i * 1.2) * .02 + .05 * Math.sin(k * Math.PI)); o.visible = k > .02; }); }
   function face(R, k) { return canvas(96, 120, (c) => { c.fillStyle = '#b9ad94'; c.fillRect(0, 0, 96, 120); c.fillStyle = '#8f8570'; c.fillRect(5, 5, 86, 96); const h = 50 + R() * 5; c.fillStyle = '#2b2721'; c.beginPath(); c.ellipse(48, h - 8, 24 + R() * 5, 29, 0, 0, 7); c.fill(); c.fillStyle = '#1f1c18'; c.beginPath(); c.moveTo(10, 101); c.quadraticCurveTo(18, 78, 48, 77); c.quadraticCurveTo(78, 78, 86, 101); c.fill(); c.fillStyle = '#cbbd9f'; c.fillRect(41, 66, 14, 16); c.beginPath(); c.ellipse(48, h, 18 + R() * 3, 24, 0, 0, 7); c.fill(); c.fillStyle = '#3a3128'; for (const s of [-1, 1]) { c.fillRect(48 + s * 8 - 4, h - 4, 8, 3); c.fillRect(48 + s * 8 - 5, h - 9, 10, 2); } c.fillRect(42, h + 12, 12, 2); c.strokeStyle = '#8c100c'; c.lineWidth = 3; for (const s of [-1, 1]) { const x = 48 + s * 8, y = h - 2; c.beginPath(); c.moveTo(x - 6, y - 6); c.lineTo(x + 6, y + 6); c.moveTo(x + 6, y - 6); c.lineTo(x - 6, y + 6); c.stroke(); } }); }
   const SAY = ['(The top one is stiff. It has been starched.)', '(The second. Behind you a tap is running, and stops.)', null, '(It is warm, under the cotton.)', '(The hands have a workman’s nails. One of them has a mark where a ring was.)'];
+  // Six buttons, from very close, with his own two hands. It goes at the pace of the finger on the key; if he hesitates
+  // it goes on all the same, more slowly. What is behind each one is open by a finger's width before the next
+  let eDown = false; addEventListener('keydown', (e) => { if (e.code === 'KeyE') eDown = true; }, true); addEventListener('keyup', (e) => { if (e.code === 'KeyE') eDown = false; }, true); addEventListener('blur', () => { eDown = false; });
+  function hands() {
+    const s = S.sh; if (s.hands) return s.hands; const sk = new THREE.MeshStandardMaterial({ color: 0x4a382e, roughness: .7 }), cu = new THREE.MeshStandardMaterial({ color: 0x14100e, roughness: 1, side: THREE.DoubleSide });
+    s.hands = [-1, 1].map(sd => { const o = new THREE.Group(), w = new THREE.Group(); o.add(w); const H = buildHand(w, sk, 1, sd, false); poseHand(H, 'purse', 1, 1, sd); w.updateMatrixWorld(true); const M = w.worldToLocal(H.fingers[0].tip.localToWorld(V(0, -.02, -.004))).lerp(w.worldToLocal(H.thumb.tip.localToWorld(V(0, -.02, 0))), .4); w.position.copy(M).negate(); const c = new THREE.Mesh(new THREE.CylinderGeometry(.031, .044, .34, 22, 1, true), cu); c.position.y = .17; w.add(c); w.traverse(q => { if (q.isMesh) q.castShadow = true; }); o.userData.sd = sd; s.g.add(o); return { o, w, H, sd }; });
+    // the gap at each button: two lips of cotton, and between them what the shirt has been keeping
+    const inn = gore.wetMat({ color: 0x2a0202 }), lip = new THREE.MeshStandardMaterial({ color: 0xa8a294, roughness: .92 });
+    s.gaps = s.bts.map((b, i) => { const g = new THREE.Group(); g.position.set(0, b.position.y - .008, s.F + .046); s.g.add(g); const L = .092, sh = new THREE.Shape(); sh.moveTo(0, L); sh.bezierCurveTo(-1, L * .4, -1, -L * .4, 0, -L); sh.bezierCurveTo(1, -L * .4, 1, L * .4, 0, L); const m = new THREE.Mesh(new THREE.ShapeGeometry(sh, 18), inn); g.add(m); for (const k of [-1, 1]) { const c = new THREE.CubicBezierCurve3(V(0, L, 0), V(k, L * .4, .3), V(k, -L * .4, .3), V(0, -L, 0)), o = new THREE.Mesh(new THREE.TubeGeometry(c, 20, .004, 6), lip); o.scale.z = 1; o.castShadow = true; g.add(o); } g.userData.noBatch = true; g.visible = false; return g; });
+    return s.hands;
+  }
+  const _y = V(0, 0, 0), _z = V(0, 0, 0), _x = V(0, 0, 0), _m = new THREE.Matrix4();
   function undo() {
-    const s = S.sh; if (!G.free() || s.open) return; const b = s.bts[s.n]; if (b) b.visible = false; G.audio()?.mechanicalNoise(.05, 2400, 5, .06, 0); const l = SAY[s.n]; s.n++; if (s.n < 6) { if (l) G.line(l); return; }
+    const s = S.sh; if (!G.free() || s.open || s.run) return; hands(); const P = s.rig.getWorldPosition(V(0, 0, 0)), sc = s.rig.getWorldScale(V(0, 0, 0)).y; s.run = { k: s.n, t: 0, said: -1, sc, shot: { pos: V(P.x + .1, 1.6, P.z + 1.4), look: V(P.x, 1.6, P.z + s.F), fov: 40, hide: true }, y: null }; G.hold(true); G.shot(s.run.shot); G.hint?.('HOLD E');
+  }
+  function undoing(dt) {
+    const s = S.sh, Q = s?.run; if (!Q) return; Q.t += dt; const h = eDown || S.force; Q.rate = (Q.rate ?? .5) + ((h ? 1 : .42) - (Q.rate ?? .5)) * Math.min(1, dt * 5); if (Q.t > .7) Q.k = Math.min(6, Q.k + dt / 1.55 * Q.rate);
+    const i = Math.min(5, Math.floor(Q.k)), f = Q.k >= 6 ? 1 : Q.k - i, ss = THREE.MathUtils.smoothstep, b = s.bts[i], wy = b.getWorldPosition(V(0, 0, 0));
+    if (Q.said !== i && f > .1) { Q.said = i; if (SAY[i]) G.line(SAY[i]); }
+    if (f > .62 && s.n <= i) { s.n = i + 1; b.visible = false; G.audio()?.mechanicalNoise(.05, 2400, 5, .09, 0); G.audio()?.mechanicalNoise(.4, 700, 1, .05, 0); }
+    s.gaps.forEach((g, q) => { const u = q < i ? 1 : q === i ? ss(f, .6, .95) : 0; g.visible = u > .01; g.scale.set(u * (.024 + .006 * Math.min(3, Math.max(0, Q.k - q))), 1, .02); });
+    // two hands: the left one keeps the cloth still, the right one turns the button on its edge and puts it through
+    const go = ss(Q.t, 0, .7), by = i < 5 && f > .8 ? b.position.y + (s.bts[i + 1].position.y - b.position.y) * ss(f, .8, 1) : b.position.y, tw = Math.sin(ss(f, .2, .62) * Math.PI) * .5, apart = ss(f, .58, .74) * (1 - ss(f, .86, 1));
+    for (const { o, H, sd } of s.hands) { o.visible = true; _y.set(sd * .93, -.36, .16 + .1 * apart).normalize(); _z.set(-sd * .1, .75, .62); _x.crossVectors(_y, _z).normalize(); _z.crossVectors(_x, _y); _m.makeBasis(_x, _y, _z); o.quaternion.setFromRotationMatrix(_m); if (sd > 0) o.rotateY(tw); o.position.set(sd * (.021 + .03 * apart), by - .004 + (sd > 0 ? 0 : -.012) - (1 - go) * .3, s.F + .056 + (1 - go) * .3 + apart * .022); const pinch = f > .56 && f < .9 ? 'ring' : 'purse'; poseHand(H, pinch, 1, dt, sd); }
+    Q.y ??= wy.y; Q.y += (wy.y - Q.y) * Math.min(1, dt * 2.6); const P = Q.shot; P.pos.set(wy.x + .07, Q.y + .13, wy.z + 1.4 - .68 * go); P.look.set(wy.x + .005, Q.y - .012, wy.z); P.fov = 40 - 8 * go;
+    if (Q.k >= 6) { s.hands.forEach(q => { q.o.visible = false; }); s.gaps.forEach(g => { g.visible = false; }); G.unshot(Q.shot); s.run = null; opened(); }
+  }
+  function opened() {
+    const s = S.sh;
     // the last one comes off by itself
     const P = s.rig.getWorldPosition(V(0, 0, 0)), at = V(P.x, 1.5, P.z + s.F + .1), shot = { pos: V(P.x + .1, 1.55, P.z + 1.75), look: V(P.x, 1.36, P.z), fov: 50, hide: true }; G.hold(true); G.shot(shot);
     G.after(1.1, () => { const A = G.audio(), z = s.rig, grp = G.zones.abattoir.group; opening(.02); s.spray = gore.spray(grp, { max: 620 }); s.spray.burst(at, V(0, 1.6, 4.4), 260, 1, 2.0, 1.2); s.spray.burst(at.clone().setY(1.2), V(0, .4, 3.2), 160, 1, 1.8, 1.4); for (const [x, zz, q] of [[0, .9, 2.0], [-.5, 1.5, 1.2], [.6, 1.3, 1.3], [.1, 2.3, 1.5]]) gore.splash(grp, V(P.x + x, .014 + q * .001, P.z + zz), V(0, 1, 0), q); G.splat(2.2); G.shake(.8); A?.mechanicalNoise(.7, 260, .7, .45, 0); A?.mechanicalNoise(1.8, 1300, .6, .14, 0); A?.mechanicalTone(1150, 260, .9, 'sawtooth', .16, .1); A?.mechanicalTone(1420, 240, .7, 'square', .06, -.1);
@@ -107,7 +134,7 @@ export function createStill(G) {
   function tick(t, step) { const r = S.room; if (!S.on) return; const breath = Math.sin(t * 1.5) * .0035; S.look.pos.set(AT.x + Math.sin(t * .37) * .03 + breath, AT.y + 1.35 + breath, .02); S.look.look.set(AT.x - Math.sin(t * .37) * .2, AT.y + 1.34, -3); r.men[0].position.x = -.52 + Math.sin(t * .31) * .05; if (r.men[1].visible) r.men[1].position.x = .6 + Math.sin(t * .23 + 1) * .06; const x0 = r.men[1].visible ? 1.3 : .6; r.men[2].position.x = x0 + (.16 - x0) * step; r.men[2].position.y = 1.15 + .42 * THREE.MathUtils.smoothstep(step, .7, 1); }
   function close() { S.on = false; if (S.room) S.room.g.visible = false; S.look = null; }
 
-  function update(dt) { const b = S.bowl; if (!b) return; b.g.visible = !!G.bloodInMilk(); if (b.g.visible) { b.milk.rotation.z += dt * .21; const n = G.dead(); if (n !== b.n && G.away()) { b.n = n; const k = Math.min(1, n / 5); b.red.material.opacity = n < 2 ? 0 : .3 + .68 * k; const m = n < 2 ? 0 : Math.min(13, (n - 1) * 3); b.teeth.forEach((t, i) => { t.visible = i < m; });
+  function update(dt) { undoing(dt); const b = S.bowl; if (!b) return; b.g.visible = !!G.bloodInMilk(); if (b.g.visible) { b.milk.rotation.z += dt * .21; const n = G.dead(); if (n !== b.n && G.away()) { b.n = n; const k = Math.min(1, n / 5); b.red.material.opacity = n < 2 ? 0 : .3 + .68 * k; const m = n < 2 ? 0 : Math.min(13, (n - 1) * 3); b.teeth.forEach((t, i) => { t.visible = i < m; });
       if (m) b.look.text = m >= 13 ? 'It is not milk any more. Thirteen teeth are laid round it, roots outwards, all the same distance apart. There is room for one more. Your tongue goes round your mouth and counts.' : `The milk has turned. Somebody has laid ${['', '', '', 'three', '', '', 'six', '', '', 'nine', '', '', 'twelve'][m]} teeth on the cloth beside it, roots outwards, as if they were the beginning of a circle.`; } }
     if (S.sh?.spray) S.sh.spray.tick(dt); if (S.sh?.open > 0 && S.sh.open < 1) opening(Math.min(1, S.sh.open + dt * 1.7)); if (S.sh?.links && S.sh.fall < 1) { S.sh.fall = Math.min(1, S.sh.fall + dt * .9); links(S.sh.fall); } if (S.sh?.glow) S.sh.glow.intensity = 2.2 + Math.sin((S.t += dt) * 9) * .3 + Math.sin(S.t * 23) * .2; }
   return { S, reset, bowl, shirt, open, tick, close, update };

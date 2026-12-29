@@ -21,6 +21,7 @@ import { createAttention } from './attention.js';
 import { createGun } from './gun.js';
 import { createCarton } from './carton.js';
 import { createLoft } from './loft.js';
+import { createWoman } from './woman.js';
 import { createFigure } from './figure.js';
 import { createChair } from './chair.js';
 import { createNephew } from './nephew.js';
@@ -99,7 +100,7 @@ const CHOICE_EFFECTS = {
 };
 const camDir2 = new THREE.Vector3();
 let society = null, notebook = null, outings = null, zoneEntry = null, nbUI = null, discman = null;
-let still = null, white = null, belief = null, emptying = null, vanishing = null, deaths = null, sixth = null, dread70 = null, dialogueNpc = null, padania = null, attention = null, gun = null, confide = null, carton, loft = null, chair = null, figure = null, nephew = null;   // v41: the rites of emptying and the third-person view
+let still = null, white = null, belief = null, emptying = null, vanishing = null, deaths = null, sixth = null, dread70 = null, dialogueNpc = null, padania = null, attention = null, gun = null, confide = null, carton, loft = null, chair = null, figure = null, nephew = null, woman = null;   // v41: the rites of emptying and the third-person view
 let bokeh = null, zoomPulse = 0, presence = 0;
 let stalker = null, stalkerZone = null, digEntry = null, digProgress = 0, digDone = false, candlesLit = 0;
 let narrationTimer = null, rightMouse = false;
@@ -397,10 +398,10 @@ const PAPER_TEX = (() => {
   const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
 })();
 const FinalShader = {
-  uniforms: { tDiffuse: { value: null }, tPaper: { value: PAPER_TEX }, res: { value: new THREE.Vector2(1280, 720) }, time: { value: 0 }, strength: { value: .9 }, grade: { value: .6 }, smear: { value: 0 }, earth: { value: 0 }, inkGain: { value: 2.6 }, amount: { value: .1 }, scene: { value: 0 }, engrave: { value: 0 }, lift: { value: 1 }, bone: { value: 0 } },
+  uniforms: { tDiffuse: { value: null }, tPaper: { value: PAPER_TEX }, res: { value: new THREE.Vector2(1280, 720) }, time: { value: 0 }, strength: { value: .9 }, grade: { value: .6 }, smear: { value: 0 }, earth: { value: 0 }, inkGain: { value: 2.6 }, amount: { value: .1 }, scene: { value: 0 }, engrave: { value: 0 }, lift: { value: 1 }, bone: { value: 0 }, vivid: { value: 0 } },
   vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
   fragmentShader: `
-    varying vec2 vUv; uniform sampler2D tDiffuse; uniform sampler2D tPaper; uniform vec2 res; uniform float time; uniform float strength; uniform float grade; uniform float earth; uniform float amount; uniform float scene; uniform float engrave; uniform float inkGain; uniform float lift; uniform float bone;
+    varying vec2 vUv; uniform sampler2D tDiffuse; uniform sampler2D tPaper; uniform vec2 res; uniform float time; uniform float strength; uniform float grade; uniform float earth; uniform float amount; uniform float scene; uniform float engrave; uniform float inkGain; uniform float lift; uniform float bone; uniform float vivid;
     float lum(vec3 c){ return dot(c, vec3(0.299, 0.587, 0.114)); }
     float at(vec2 o){ return lum(texture2D(tDiffuse, vUv + o).rgb); }
     void main(){
@@ -419,6 +420,8 @@ const FinalShader = {
       vec3 lead = mix(vec3(l), col, 0.72) * mix(vec3(1.03, 1.0, 0.92), vec3(1.02, 1.0, 0.90), earth);
       col = mix(col, lead, grade * (1.0 - warm * 0.75));
       col += mix(vec3(0.009, 0.006, 0.003), vec3(0.010, 0.008, 0.005), earth) * (1.0 - smoothstep(0.0, 0.25, l)) * grade;
+      // out of doors the night has colours: a green-blue dark, and lamps that are orange because the dark is not
+      if (vivid > 0.004) { float v = lum(col), c = smoothstep(0.02, 0.2, raw.r - raw.b); vec3 q = mix(vec3(v), col, 1.55 + c * 0.35); q += vec3(-0.010, 0.006, 0.024) * (1.0 - smoothstep(0.02, 0.42, v)) * (1.0 - c); q = mix(q, q * vec3(0.80, 0.99, 1.16), (1.0 - c) * (1.0 - smoothstep(0.25, 0.75, v)) * 0.8); col = mix(col, max(q, vec3(0.0)), vivid); }
       // a little wash and paper in a scene, nothing in play. No line is drawn round anything: faces are not outlined (egt9)
       if (amount > 0.01) {
         float l2 = lum(col);
@@ -1630,7 +1633,7 @@ function buildRoad() {
   addClueMesh(z.group,new THREE.Vector3(-7.22,1.366,20),'The 1977 Newspaper','A local clipping reports thirteen people found dead in a country church during the winter of 1977. Beside the bodies, a tape recorder was still running. The newspaper does not name the record.','clipping','paper');
   // A wet-coated figure at the bridge, more like a stain than a person.
   const woman = makeNPC(z.group,-31,-3,'The Woman by the Canal',0x242a28,1);
-  woman.prompt = '[ E ] SPEAK — THE WOMAN BY THE CANAL';
+  z.woman = woman; woman.prompt = '[ E ] SPEAK — THE WOMAN BY THE CANAL';
   woman.dialogue = {
     line:'The water does not flow toward the sea. It flows toward the day it was poured.',
     choices:['What happened here?','I do not know you.'], 
@@ -1703,7 +1706,7 @@ function buildHome() {
     choices:['Then how do you listen?','Is the harpsichord in tune?'],
     replies:['(He puts your palm on the soundboard.) Wood cannot lie.','With itself. Not with your fork.']
   });
-  seatNPC(ottavio, 8.15, -3.35, -Math.PI / 2);
+  addWoodChair(z.group, 8.2, -3.35, -Math.PI / 2, .9); seatNPC(ottavio, 8.15, -3.35, -Math.PI / 2);
   const anna=addCultist(z,0,0,'Anna',0x4a4035,0,'Anna. (She fills a bowl at an empty place.) Not that one.',['Will he come back?','Why do you fill it?'],['No. So the bowl must be ready.','If I stop, the table will know.']);
   seatNPC(anna, T.west[2][0], T.west[2][1], Math.PI / 2);
   const dario=addCultist(z,0,0,'Dario',0x302d28,1,'I still believe in it. That is why they look at their plates.',['Who leads the rite?','You believe too much.'],['Nobody. He only shows us where to stand.','Yes. Sit closer.']);dario.isLeader=true;
@@ -2649,8 +2652,15 @@ function completeDarkroomIfReady(){
   ],17);
   updateProgress();   // v68: the chain comes off the slaughterhouse door now, not at the next clue
 }
+// the one place where he has to be told how much is left: it is dark, and the way out opens before the room is finished
+function darkCount(on, k) {
+  let el = $('dark-count'); if (!el) { if (!on) return; el = document.createElement('div'); el.id = 'dark-count'; el.innerHTML = '<span></span><b></b><em></em>'; $('hud').appendChild(el); }
+  el.classList.toggle('on', on); if (!on) return; const N = DARK_RECORDS.length, open = storyFlags.has('darkroom-cleared'), key = k + (open ? 'o' : ''); if (el._k === key) return; const grew = el._k != null && key !== el._k; el._k = key;
+  el.querySelector('span').innerHTML = Array.from({ length: N }, (_, i) => `<i class="${i < k ? 'got' : ''}"></i>`).join(''); el.querySelector('b').textContent = `HIS ARCHIVE  ${k} / ${N}`; el.querySelector('em').textContent = k >= N ? 'That is everything.' : open ? `The hatch is open. ${N - k} still in here.` : `${DARK_NEED - k} more and the hatch opens.`;
+  if (grew) { el.classList.remove('new'); void el.offsetWidth; el.classList.add('new'); }
+}
 function updateProgress() {
-  const n = collected.size, dark = currentZone === 'darkroom', k = darkroomFindCount();
+  const n = collected.size, dark = currentZone === 'darkroom', k = darkroomFindCount(); darkCount(dark, k);
   $('evidence-count').textContent = dark ? 'HIS ARCHIVE' : `${n} / ${clueCount} CLUES`;
   $('inventory-count').textContent = String(n);
   $('progress-fill').style.width = `${(dark ? Math.min(1, k / DARK_NEED) : n / clueCount) * 100}%`;
@@ -4765,7 +4775,7 @@ function loop() {
   glitchPulse = Math.max(0, glitchPulse - dt * 1.45);
   glitchPass.uniforms.time.value = t * .001;
   baconPass.uniforms.time.value = t * .001; baconPass.uniforms.grade.value = .42 + dread * .12; if (baconPass.uniforms.earth) baconPass.uniforms.earth.value = ({ road: .4, forest: .3, provinciale: .12, ruin: .35 })[currentZone] ?? 0; if (baconPass.uniforms.lift) { const u = baconPass.uniforms.lift, to = currentZone === 'road' ? 1.6 : 1; u.value += (to - u.value) * .05; }
-  if (baconPass.uniforms.bone) { const u = baconPass.uniforms.bone, to = nephew?.bone() ?? 0; u.value += (to - u.value) * (nephew?.cut() ? 1 : .025); }
+  if (baconPass.uniforms.bone) { const u = baconPass.uniforms.bone, dd = deaths?.tone, to = dd ?? (storyScene?.type === 'dario-eavesdrop' && storyScene.t > 1.6 ? .92 : still?.S?.sh?.run ? 1 : Math.max(nephew?.bone() ?? 0, woman?.tone() ?? 0)) ?? 0, sw = (dd == null) !== (loop.dd == null); loop.dd = dd; u.value += (to - u.value) * (nephew?.cut() || sw || dd != null && Math.abs(to - u.value) > .5 ? 1 : .025); const v = baconPass.uniforms.vivid, vt = currentZone === 'road' || currentZone === 'forest' ? 1 : 0; v.value += (vt - v.value) * .06; }
   glitchPass.uniforms.strength.value = .45 + dread * .3;
   { const cut = !!storyScene && storyScene.type !== 'hold', viol = !!PERIL.reflex || (society?._req?.scene === 'strike' || society?._req?.scene === 'dead');
     const want = viol ? .22 : cut ? .1 : 0; INK.v += (want - INK.v) * Math.min(1, (t - (INK.t ?? t)) * .0015); INK.t = t; INK.s = (INK.s ?? 0) + ((cut ? 1 : 0) - (INK.s ?? 0)) * .02;
@@ -5456,6 +5466,7 @@ function storyStage() {
 }
 function deadCount() { return cultRoster.filter(n => n.fate === 'dead').length; }
 function aliveP(name) { const n = cultist(name); return !!n && n.fate === 'present'; }
+const SHOWN = new Set(['walter', 'livia', 'dario']);   // these do not happen out of his sight: they wait for him to be there
 const TRAGEDY = {
   dario: { cast: [], victim: 'Dario', killer: 'franco', zone: 'church', near: ['road'],
     ripe: (st, d, m) => storyFlags.has('primo-gone') && !!storyRef.remo?.object && !storyFlags.has('station-remo') && (storyFlags.has('talked-remo') ? st >= 4 : st >= 6),
@@ -5491,13 +5502,13 @@ const TRAGEDY = {
     ripe: (st, d, m) => (storyFlags.has('station-marta') || d >= 3) && st >= 8,
     sign: ['Ottavio', 'Ottavio lays his palm on Livia’s back while she hums, and takes it away before the end, each time, and shakes his head.'],
     heard: ['(From the church: a woman singing an aria, and many voices answering a semitone too low. Then only the many.)', 'Tobia: I could walk to the door. I walk the other way.'],
-    after: ['church', 6.5, 1.2, -8.8, 'The confessional', 'Parcel tape all the way round the door, pressed flat with a thumbnail. Through the lattice it is dark, and still warm. It smells of gas and of hair lacquer. Something is leaning on the inside of the door.'],
-    missed: 'Not witnessed. Livia sang in the confessional until she stopped. You heard about it afterwards, from how quiet it was at the table.' },
+    after: ['church', 6.5, 1.2, -8.8, 'The confessional', 'The wood is black as far up as the arch, and still warm. Through the lattice somebody is looking out, very close, with her mouth open on a vowel. On the door there is the print of a hand. It is not ink.'],
+    missed: 'Not witnessed. The confessional burned with the door taped, and Livia sang in it until she stopped. You heard about it afterwards, from how quiet it was at the table.' },
   sergio: { cast: ['Ines'], victim: 'Sergio', killer: null, zone: 'road', near: ['home'],
     ripe: (st, d, m) => d >= 3 && aliveP('Ines') && st >= 8,
     sign: ['Ines', 'Sergio says he would like to sit in the sun once more, if the sun comes. Ines says it will come tomorrow. She says it as if she had arranged it.'],
     heard: ['(Through the window: Ines’s voice in the farmyard, low, saying stay a little longer. Then nothing for a long time.)', 'Tobia: I do not look out of the window. I could have. I do not.'],
-    after: ['road', -5.4, .8, -4.6, 'Sergio, in the yard', 'His eyes are shut and his hair has been combed. There is a thread of white cotton between his teeth.'],
+    after: ['road', -5.4, .8, -4.6, 'Sergio, in the yard', 'His eyes are shut and his hair has been combed. On his knees, folded in three, there is a napkin. One can see through the cloth that there is a face on it.'],
     missed: 'Not witnessed. They put a chair in the farmyard for Sergio. By the time you came back he had been sitting in it for a while.' },
 };
 // v70: who has to be alive for it, asked again at the last moment: nobody dead lifts a brick
@@ -5530,7 +5541,7 @@ function serviceEnter() {
 // what may still happen out of his sight: never so much that three are not left for him to see
 const tragedySpare = () => Object.keys(TRAGEDY).filter(id => stationAvailable(id) && tragedyCast(id)).length - 1 >= 4 - tragedy.witnessed;
 function tragedyTick(dt) {
-  if (deaths?.on && storyScene?.death !== deaths.on) deaths.abort();   // something cut into it: it is over all the same
+  if (deaths?.on && storyScene?.death !== deaths.on) { if (!gameEnded && gameStarted && (!storyScene || storyScene.type === 'hold')) { storyScene = deaths.scene; setCinema(true); } else deaths.abort(); }   // something cut into it: it is over all the same
   if (!gameStarted || gameEnded || white?.on) return;
   const owed = tragedyOwed(), st = storyStage(), d = deadCount(), m = society?.meta?.() || { gathers: 0, plots: 0 };
   // Deaths caused elsewhere (the table's own violence) count towards the pacing too.
@@ -5549,7 +5560,7 @@ function tragedyTick(dt) {
     // first the ones that happen where he is going anyway
     const go = new Set(missionSteps().filter(q => !q.done()).slice(0, 4).map(q => q.zone)); if (go.has('darkroom')) go.add('cellar');
     const X = crossedOut();   // egt9: of the deaths already due, first the names he has crossed out of his notebook. Nobody tells him
-    const next = Object.keys(TRAGEDY).filter(id => tragedy.ripeSince[id] != null && stationAvailable(id) && tragedyCast(id)).sort((a, b) => X.has(b) - X.has(a) || go.has(TRAGEDY[b].zone) - go.has(TRAGEDY[a].zone) || tragedy.ripeSince[a] - tragedy.ripeSince[b])[0];
+    const next = Object.keys(TRAGEDY).filter(id => tragedy.ripeSince[id] != null && !(elapsed - (tragedy.later?.[id] ?? -1e9) < 150 && !go.has(TRAGEDY[id].zone)) && stationAvailable(id) && tragedyCast(id)).sort((a, b) => X.has(b) - X.has(a) || go.has(TRAGEDY[b].zone) - go.has(TRAGEDY[a].zone) || tragedy.ripeSince[a] - tragedy.ripeSince[b])[0];
     if (next) { tragedy.armed = { id: next, at: elapsed, signed: storyFlags.has('spoke-up-' + next) || storyFlags.has('looked-away-' + next) }; tragedy.transit = null; tragedy.log.push(['armed', next, st]); }
     return;
   }
@@ -5568,10 +5579,12 @@ function tragedyTick(dt) {
   // The act: at the next place Tobia goes, a moment after he arrives.
   const tr = tragedy.transit;
   // (v70) the house waits a while for him to be in the right place: most of these are meant to be seen
-  if (tr && elapsed - tr.t > 1.2) { const T = TRAGEDY[A.id]; if (here0 || owed <= 0 && tragedySpare() && elapsed - A.at > (T.near.includes(tr.name) ? 170 : 230)) { tragedy.transit = null; resolveTragedy(here0 || A.id, tr.name); return; } tragedy.transit = null; }
+  if (tr && elapsed - tr.t > 1.2) { const T = TRAGEDY[A.id]; if (here0 || owed <= 0 && tragedySpare() && elapsed - A.at > (T.near.includes(tr.name) ? 170 : 230)) { tragedy.transit = null; if (!here0 && SHOWN.has(A.id)) waitFor(A.id); else resolveTragedy(here0 || A.id, tr.name); return; } tragedy.transit = null; }
   // Nobody waits for Tobia forever: if he stays put, it happens where it happens.
-  if (owed <= 0 && tragedySpare() && elapsed - A.at > 330) resolveTragedy(A.id, currentZone);
+  if (owed <= 0 && tragedySpare() && elapsed - A.at > 330) { if (SHOWN.has(A.id) && currentZone !== TRAGEDY[A.id].zone) waitFor(A.id); else resolveTragedy(A.id, currentZone); }
 }
+// put off, so that the others get their turn; it comes back
+function waitFor(id) { (tragedy.later ||= {})[id] = elapsed; tragedy.armed = null; }
 function showSign(id) {
   const T = TRAGEDY[id]; tragedy.asking = { id, t: 0 };
   storyLine('(' + T.sign[1] + ')');
@@ -5611,8 +5624,8 @@ const SEEN = {
   marta: 'Livia wrote it down as Marta said it, and there was only one place left to write. She lost the name of the dog. Livia waited for it, with the point still in.',
   walter: 'The delay was ten seconds, not eleven. He came out to tell us.',
   gabri: 'Ines let off the handbrake. He knocked seven times. The lights stayed on under the water for longer than I would have thought.',
-  livia: 'Ottavio taped the door from the outside, and put the stove in with her because her throat was cold. She got as far as the turn, four times. He had his palm on the wood. It takes about twenty minutes. He felt it stop before I heard it stop.',
-  sergio: 'She folded the napkin in three and then once more. He had his eyes shut because she had told him it was the sun.'
+  livia: 'Ottavio taped the door from the outside, and put the stove in with her because her throat was cold. It caught at the hem. She got as far as the turn, four times, burning. He had his palm on the wood the whole time, and when he took it away some of it stayed there.',
+  sergio: 'He had his eyes shut because she had told him it was the sun. They had all brought a napkin. Afterwards she held one up by the corners for me to see, and it was him.'
 };
 function offscreenDeath(id, mode, away = 0) {
   const T = TRAGEDY[id], def = stationDef(id), v = cultist(T.victim);
@@ -6116,10 +6129,17 @@ function startDarioEavesdrop() {
     [21, 'Tobia: I could knock on this wall. I do not.', 0]] };
   setCinema(true); storyScene.look = still.open(mortality.here('primo') ? [1, 2, 3] : [1, 3]);
 }
+// the whole picture out of focus, by so many pixels
+function focusPull(px) { const el = renderer.domElement, v = px < .2 ? '' : `blur(${px.toFixed(1)}px)`; if (el._f !== v) { el._f = v; el.style.filter = v; } }
 function updateDarioEavesdrop(s, dt) {
-  // egt9: there is a crack in the plaster. A finger's width of the other room: a chair, a beam, and whose shadows
-  if (s.t > 1.5 && s.t < s.dur - 1) { if (emptying.TP.shot !== s.look) emptying.TP.shot = s.look; still.tick(s.t, THREE.MathUtils.smoothstep(s.t, 18, 20.6)); } else if (emptying.TP.shot === s.look) { emptying.TP.shot = null; emptying.TP.snap = true; }
-  const lean = THREE.MathUtils.smoothstep(s.t, 0, 1.4) * (1 - THREE.MathUtils.smoothstep(s.t, s.dur - 1.2, s.dur));
+  // egt9: there is a crack in the plaster. A finger's width of the other room: a chair, a beam, and whose shadows.
+  // One movement: over his shoulder, to the wall, until the wall is too near to be seen; and then the eye finds what is behind it
+  const T = emptying.TP, ss = THREE.MathUtils.smoothstep, IN = 2.7, OUT = s.dur - 1.5, lean = ss(s.t, 0, 1.7) * (1 - ss(s.t, s.dur - 1.0, s.dur));
+  if (!s.near) { s.near = { hide: false }; s.from = T.on && T.mode !== 'fp' ? T.pos.clone() : camera.getWorldPosition(new THREE.Vector3()); s.to = new THREE.Vector3(-9.55, 1.56, -5.1); const d = T.on && T.mode !== 'fp' ? T.look.clone().sub(T.pos).normalize() : camera.getWorldDirection(new THREE.Vector3()); s.aim = s.from.clone().addScaledVector(d, 3); s.fov0 = camera.fov; }
+  const behind = s.t > IN && s.t < OUT;
+  if (behind) { if (T.shot !== s.look) T.shot = s.look; still.tick(s.t, ss(s.t, 18, 20.6)); s.look.fov = 62 - 14 * ss(s.t, IN, IN + 5); }
+  else { const k = s.t <= IN ? ss(s.t, 0, IN + .15) : 1 - ss(s.t, OUT - .4, s.dur + .3), e = k * k * (3 - 2 * k); s.near.pos = s.from.clone().lerp(s.to, e); s.near.look = s.aim.clone().lerp(new THREE.Vector3(-10.4, 1.55, -5.1), Math.min(1, e * 1.6)); s.near.fov = THREE.MathUtils.lerp(s.fov0, 34, e); s.near.hide = e > .3; if (T.shot !== s.near) T.shot = s.near; }
+  focusPull(s.t < IN ? 15 * ss(s.t, 1.35, IN) : s.t < OUT ? 15 * (1 - ss(s.t, IN + .15, IN + 2.1)) + 15 * ss(s.t, OUT - .8, OUT) : 15 * (1 - ss(s.t, OUT, s.dur - .1)));
   playerAnchor.position.lerpVectors(s.save.pos, new THREE.Vector3(-9.1, 0, -5.1), lean);
   camera.position.set(0, 1.63 - lean * .12, 0);
   camera.rotation.set(THREE.MathUtils.lerp(s.save.rx, -.08, lean), THREE.MathUtils.lerp(s.save.ry, Math.PI * .5 + .35, lean), lean * .2);
@@ -6133,7 +6153,7 @@ function updateDarioEavesdrop(s, dt) {
   if (s.t >= s.dur) endDarioEavesdrop();
 }
 function endDarioEavesdrop() {
-  const s = storyScene; if (s?.look && emptying.TP.shot === s.look) { emptying.TP.shot = null; emptying.TP.snap = true; } still.close();
+  const s = storyScene; focusPull(0); if (s?.look && (emptying.TP.shot === s.look || emptying.TP.shot === s.near)) { emptying.TP.shot = null; emptying.TP.snap = true; } still.close();
   storyFlags.add('heard-dario-plan'); storyFlags.add('complicit');
   journal.push({ id: 'dario-plan', title: 'The Words Through the Wall', description: 'Through a crack no wider than a finger: a lamp, a chair under a beam, shadows. Behind the plaster Dario asked Don Remo for a Mass. His own. Under the beam in the church. He asked where to stand. I could have knocked on the wall. I did not.', kind: 'witness account', zone: 'home' });
   updateJournalCount(); storyScene = null; setCinema(false); $('subtitle-wrap').classList.remove('visible'); $('speaker').classList.remove('through-wall'); $('subtitle').classList.remove('muffled');
@@ -8658,7 +8678,7 @@ function lookThrough(i, group, dt) {
   const P = works?.S.panes?.[i]; if (!P) return; const T = emptying?.TP, held = T?.dbgShot || T?.shot; if (held) viewEye.copy(held.pos); else if (T?.on) viewEye.copy(T.pos); else camera.getWorldPosition(viewEye); P.U.torch.value = flashlightOn ? 1 : 0;
   P.look({ room: (cam, rt) => { cam.position.set(-3.3, 1.72, 0); cam.lookAt(1.2, 1.5, -.12); drawAside(cam, rt, group, { bg: ROOM_DARK }); }, yard: (cam, rt) => drawAside(cam, rt, zones.road.group, { rig: true, before: () => emptying.mirrored?.(true), after: () => emptying.mirrored?.(false) }) }, viewEye, dt);
 }
-still = createStill({ THREE, zones, dead: () => ['ines', 'ottavio', 'anna', 'dario', 'sergio', 'marta', 'pino', 'gabri', 'walter', 'livia', 'franco'].filter(k => !mortality.here(k)).length, away: () => currentZone !== 'home', act: (e) => zones.abattoir.group.userData.interactables.push(e), where: () => new THREE.Vector3(2.2, 1.5, -1.0), free: () => ctx.canAct(), audio: () => audio, line: (t) => ctx.line(t), after: (s, f) => ctx.after(s, f, 'still'), hold: (on) => ctx.block('still', on), shot: (o) => { emptying.TP.shot = o; }, unshot: (o) => { if (emptying.TP.shot === o) { emptying.TP.shot = null; emptying.TP.snap = true; } }, splat: (k) => bloodSplat(k), shake: (k) => shake(k),
+still = createStill({ THREE, hint: (t) => showToast(t), zones, dead: () => ['ines', 'ottavio', 'anna', 'dario', 'sergio', 'marta', 'pino', 'gabri', 'walter', 'livia', 'franco'].filter(k => !mortality.here(k)).length, away: () => currentZone !== 'home', act: (e) => zones.abattoir.group.userData.interactables.push(e), where: () => new THREE.Vector3(2.2, 1.5, -1.0), free: () => ctx.canAct(), audio: () => audio, line: (t) => ctx.line(t), after: (s, f) => ctx.after(s, f, 'still'), hold: (on) => ctx.block('still', on), shot: (o) => { emptying.TP.shot = o; }, unshot: (o) => { if (emptying.TP.shot === o) { emptying.TP.shot = null; emptying.TP.snap = true; } }, splat: (k) => bloodSplat(k), shake: (k) => shake(k),
   found: () => { storyFlags.add('shirt-open'); ctx.journal({ id: 'dressed', title: 'The one in the shirt', description: 'Six buttons. Under them, ribs, a grave-light, and thirteen photographs off identity cards with the eyes sewn shut in red. The hands in the cuffs were a man’s hands. Whoever did the sausages has done them every winter of their life.', kind: 'evidence', zone: 'abattoir' }); ctx.truth('In the slaughterhouse you undid the shirt.'); }, look: (g, ...a) => addLook(g, ...a), bloodInMilk: () => { if (!storyFlags.has('milk-thread') && storyFlags.has('primo-gone') && currentZone !== 'home') storyFlags.add('milk-thread'); return storyFlags.has('milk-thread'); } });
 kernel.use('still', { tick: (dt) => still.update(dt), comeTo: () => { ctx.cancel('still'); ctx.block('still', false); still.close(); still.reset(); }, onEnterZone: () => still.S.sh?.stop?.() });
 still.bowl(zones.home.group, storyRef.sideTable[0] + .1, storyRef.sideTableY - .024, storyRef.sideTable[1] - .07); still.shirt(storyRef.dressed.userData.rig, storyRef.dressed.userData.side);
@@ -8670,7 +8690,11 @@ chair = kernel.use('chair', createChair(ctx, { calm: (a, b) => { delete confide.
 nephew = kernel.use('nephew', createNephew(ctx, { person: makePerson, step: (P, dt) => updatePerson(P, dt, elapsed, camera.position), reach: reachArm, pose: poseHand, wood: TEX.wood, door: [9.79, .5, -Math.PI / 2], test: TEST_MODE && !WARM_TEST, engrave: (k) => engrave(k, true, 2.4),
   facing: () => { controls.getDirection(forward); return new THREE.Vector3(forward.x, 0, forward.z).normalize(); }, look: (yaw, pitch) => { resetLook(); camera.rotation.set(pitch, yaw, 0); }, warm: (g, z) => lamps.now(z, g), mySeat: () => storyRef.tableSeats?.south,
   fade: (v, sec = .6) => { const d = $('intro-dark'); d.style.transition = `opacity ${sec}s linear`; d.style.opacity = String(v); }, running: (on, vol = .3) => audio?.water?.(on ? vol : 0) }));
-if (TEST_MODE) window.__epi = { nephew: () => nephew, lamps, nbHazard, works: () => works, inTalk: () => inTalk(), crollo, confide: () => confide, loft: () => loft, still: () => still, carton: () => carton, chair: () => chair, figure: () => figure, gun: () => gun, attention: () => attention, white: () => white, belief: () => belief, sceneNow: () => storyScene, kernel, mortality, ctx, mended: CANVAS_MENDED, triggerDeath: (a, b) => triggerDeath(a, b), deaths: () => deaths, sixth: () => sixth, dread: () => dread70, tragedy, playDeath: (id) => { tragedy.armed = null; resolveTragedy(id, TRAGEDY[id].zone); }, batcher, pacer, engrave, INK, clearLines, vanishing: () => vanishing, padania: () => padania, roadAgain, primoNight: () => emptying?.primo, wieldT: (n, k) => wield(n, k), poseT: (n, a, b, k) => setAttackPose(n, a, b, k), bloodTick: (dt) => updateBlood(dt), discman: () => discman, notebook: () => notebook, nbUI: () => nbUI, outings: () => outings, currentStep: () => currentStep(), WARD, DARK, wardrobeIn: () => wardrobeIn(), wardrobeKey: () => wardrobeKey(), wardHidden: () => wardHidden(), toggleFlashlight: () => toggleFlashlight(), get torch() { return flashlightOn; }, emptying: () => emptying, mosh, MOSH, startGraveScene: () => startGraveScene(), keys: () => keys, deathFall, LOW_STRAIN, passNote, ES, LINES, attend, beginInteraction, ambient: (t) => ambientLine(t), bloodSplat, markConsequence, vanCut, tools, dig: () => ({ entry: digEntry, progress: digProgress, done: digDone, target: activeTarget?.id }), inspectTarget, grave, skullKiss, skullState, liftSkull, reburySkull, completeDig, endGraveScene, coverTexture, openDocument, closeDocument, docOpen: () => docOpen, renderer, scene3: scene, peril: PERIL, vio: () => society.violence(), reflexKey, talk: (n) => openDialogue(n), people: socialPeople, society: () => society, fastLines: (k) => { LINE_SPEED = k; }, tick: (sec, step = .1) => { for (let t = 0; t < sec; t += step) { elapsed += step; society.update(step); tragedyTick(step); if (gameEnded) break; } }, welcome, zones, storyFlags, collected, tragedy, TRAGEDY, tragedyBusy: () => ({ scene: !!storyScene, dlg: dialogueOpen, door: doorTransitioning, fate: !!cultFateActive, idle: society?.idle?.(), lines: linesPending(), input: playerInputEnabled(), q: LINES.queue.length, held: convoHeld() }), storyStage, resolveTragedy, tragedyTick, findTarget, walkNPC, stepWorld: (dt) => { elapsed += dt; society.update(dt); (attachRig.list || []).forEach(n => { if (!n.object.visible || !n.object.parent) return; n.rig._frame = -1; driveRig(n, elapsed * 1000, dt); }); }, journal, cultRoster, storyRef, enterZone, startStation, queueStation, camera, playerAnchor, SETTINGS, startDrive, startDarioEavesdrop, startChoirEgg, beginListening, collectClue, get scene() { return storyScene; }, set scene(v) { storyScene = v; }, skip: () => skipStoryScene(), startGame: () => startGame(), makeSmoker, SMOKE_POSE: () => SMOKE_POSE, setSmokePose: (o) => Object.assign(SMOKE_POSE, o), tension, audio, storyLineTest: (t) => storyLine(t), beginListening, att, blood, attendantHeard, placeStalker, tickPorch: (dt) => updatePorchPrimo(dt), jobState, openBench, startCrollo, startGraveScene, porch, look, house, makeNPC, THREE, openDialogue, setJournalTab, openJournal, people: () => cultRoster.map(n => ({ name: n.name, persona: !!n.persona, pivot: !!n.headPivot })) };
+// js/woman.js: out of focus, at the edge of the picture, saying one thing at a time
+woman = kernel.use('woman', createWoman(ctx, { npc: () => zones.road.woman, bank: [-23.9, 0, 7], bankYaw: -Math.PI / 2, busy: () => !!emptying?.TP?.shot || !!deaths?.scene,
+  facing: () => { controls.getDirection(forward); return new THREE.Vector3(forward.x, 0, forward.z).normalize(); }, look: (yaw, pitch) => { resetLook(); camera.rotation.set(pitch, yaw, 0); }, shot: (o) => { emptying.TP.shot = o; emptying.TP.snap = true; }, unshot: (o) => { if (emptying.TP.shot === o) { emptying.TP.shot = null; emptying.TP.snap = true; } }, snap: () => { emptying.TP.snap = true; },
+  black: () => { const d = $('intro-dark'); d.style.transition = 'none'; d.style.opacity = '1'; ctx.after(1.1, () => { d.style.transition = 'opacity 1.4s linear'; d.style.opacity = '0'; }); } }));
+if (TEST_MODE) window.__epi = { woman: () => woman, nephew: () => nephew, lamps, nbHazard, works: () => works, inTalk: () => inTalk(), crollo, confide: () => confide, loft: () => loft, still: () => still, carton: () => carton, chair: () => chair, figure: () => figure, gun: () => gun, attention: () => attention, white: () => white, belief: () => belief, sceneNow: () => storyScene, kernel, mortality, ctx, mended: CANVAS_MENDED, triggerDeath: (a, b) => triggerDeath(a, b), deaths: () => deaths, sixth: () => sixth, dread: () => dread70, tragedy, playDeath: (id) => { tragedy.armed = null; resolveTragedy(id, TRAGEDY[id].zone); }, batcher, pacer, engrave, INK, clearLines, vanishing: () => vanishing, padania: () => padania, roadAgain, primoNight: () => emptying?.primo, wieldT: (n, k) => wield(n, k), poseT: (n, a, b, k) => setAttackPose(n, a, b, k), bloodTick: (dt) => updateBlood(dt), discman: () => discman, notebook: () => notebook, nbUI: () => nbUI, outings: () => outings, currentStep: () => currentStep(), WARD, DARK, wardrobeIn: () => wardrobeIn(), wardrobeKey: () => wardrobeKey(), wardHidden: () => wardHidden(), toggleFlashlight: () => toggleFlashlight(), get torch() { return flashlightOn; }, emptying: () => emptying, mosh, MOSH, startGraveScene: () => startGraveScene(), keys: () => keys, deathFall, LOW_STRAIN, passNote, ES, LINES, attend, beginInteraction, ambient: (t) => ambientLine(t), bloodSplat, markConsequence, vanCut, tools, dig: () => ({ entry: digEntry, progress: digProgress, done: digDone, target: activeTarget?.id }), inspectTarget, grave, skullKiss, skullState, liftSkull, reburySkull, completeDig, endGraveScene, coverTexture, openDocument, closeDocument, docOpen: () => docOpen, renderer, scene3: scene, peril: PERIL, vio: () => society.violence(), reflexKey, talk: (n) => openDialogue(n), people: socialPeople, society: () => society, fastLines: (k) => { LINE_SPEED = k; }, tick: (sec, step = .1) => { for (let t = 0; t < sec; t += step) { elapsed += step; society.update(step); tragedyTick(step); if (gameEnded) break; } }, welcome, zones, storyFlags, collected, tragedy, TRAGEDY, tragedyBusy: () => ({ scene: !!storyScene, dlg: dialogueOpen, door: doorTransitioning, fate: !!cultFateActive, idle: society?.idle?.(), lines: linesPending(), input: playerInputEnabled(), q: LINES.queue.length, held: convoHeld() }), storyStage, resolveTragedy, tragedyTick, findTarget, walkNPC, stepWorld: (dt) => { elapsed += dt; society.update(dt); (attachRig.list || []).forEach(n => { if (!n.object.visible || !n.object.parent) return; n.rig._frame = -1; driveRig(n, elapsed * 1000, dt); }); }, journal, cultRoster, storyRef, enterZone, startStation, queueStation, camera, playerAnchor, SETTINGS, startDrive, startDarioEavesdrop, startChoirEgg, beginListening, collectClue, get scene() { return storyScene; }, set scene(v) { storyScene = v; }, skip: () => skipStoryScene(), startGame: () => startGame(), makeSmoker, SMOKE_POSE: () => SMOKE_POSE, setSmokePose: (o) => Object.assign(SMOKE_POSE, o), tension, audio, storyLineTest: (t) => storyLine(t), beginListening, att, blood, attendantHeard, placeStalker, tickPorch: (dt) => updatePorchPrimo(dt), jobState, openBench, startCrollo, startGraveScene, porch, look, house, makeNPC, THREE, openDialogue, setJournalTab, openJournal, people: () => cultRoster.map(n => ({ name: n.name, persona: !!n.persona, pivot: !!n.headPivot })) };
 
 updateProgress();
 if (!TEST_MODE || WARM_TEST) { loft.ready(); nephew.ready(); }

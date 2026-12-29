@@ -12,6 +12,7 @@
 // =============================================================================
 const CR = { w: .8, h: .62 }, EYE = 1.63, WALL = 21.7, ANSWER = 'The wind.';
 import { createGore } from './gore.js';
+import { buildHand, poseHand } from './anatomy.js';
 export function createLoft(ctx, G) {
   const { THREE } = ctx, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), F = ctx.flags, A = () => ctx.audio;
   const S = { crates: [], hold: null, near: 0, tries: 0, dark: 0, door: 0, open: false, asked: false, breath: 1, t: 0, seen: false };
@@ -196,6 +197,44 @@ export function createLoft(ctx, G) {
     ctx.line('(Cotton wool, and one gramophone needle. It has been used once.)'); ctx.journal({ id: 'needle', title: 'The needle', description: 'In a matchbox, by the fourteenth opening. Steel, the old kind, played once. The arm over the platter in the cellar has nothing on the end of it. I had thought it was a silence they were listening to.', kind: 'evidence', zone: 'loft' }); ctx.truth('You took the needle from the round room over the works.');
     ctx.after(4.6, () => ctx.canAct() && peer(false), 'loft'); if (shirt) shirt.visible = false; const c = chairs[13]; if (c) { c.position.set(-.2, 0, .2); c.rotation.y = Math.PI / 2; Z.solids.push({ minX: -.4, maxX: 0, minZ: 0, maxZ: .4 }); }   // when he goes back through, the hook is bare and one chair has been set out under the bulb
   }
+  // ---- the same thing, from in there --------------------------------------------------------------------------------------------------
+  // Built a long way under the room. Boards, a hole with light in it, and somebody sitting with his back to us whose hair has just been
+  // combed. An arm comes in through the light. He has been expecting it. His own hands are a joint too long
+  const IN = V(-70, -46, 0); let inn = null;
+  function inside() {
+    if (inn) return inn; const g = new THREE.Group(); g.position.copy(IN); g.userData.noBatch = true; ctx.zones.loft.group.add(g);
+    const bone = new THREE.MeshStandardMaterial({ color: 0xcfc6b6, roughness: .55 }), his = new THREE.MeshStandardMaterial({ color: 0xb98f76, roughness: .6 }), wool = new THREE.MeshStandardMaterial({ color: 0x15120f, roughness: 1 }), cuff = new THREE.MeshStandardMaterial({ color: 0xd8d2c4, roughness: .9, side: THREE.DoubleSide }), wall = new THREE.MeshStandardMaterial({ color: 0x24211e, roughness: .95 });
+    { const s = new THREE.Shape(); s.moveTo(-1.6, -.32); s.lineTo(1.6, -.32); s.lineTo(1.6, 1.6); s.lineTo(-1.6, 1.6); s.closePath(); const h = new THREE.Path(); h.absellipse(0, 0, .2, .155, 0, Math.PI * 2); s.holes.push(h); mesh(g, new THREE.ExtrudeGeometry(s, { depth: .05, bevelEnabled: false, curveSegments: 40 }), wall, 0, 0, -.05); }
+    for (let i = 0; i < 9; i++) mesh(g, new THREE.BoxGeometry(.31, .02, 2.4), wall, -1.3 + i * .325, -.33 + (i % 3) * .004, 1.1);
+    const lit = mesh(g, new THREE.CircleGeometry(.6, 32), new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false }), 0, 0, -.5); lit.material.color.setRGB(2.2, 2.15, 2); lit.castShadow = false;
+    const haze = mesh(g, new THREE.PlaneGeometry(1.1, .9), new THREE.MeshBasicMaterial({ map: ctx.softTex(), color: 0xe8e4da, transparent: true, opacity: .34, depthWrite: false, fog: false }), 0, 0, .04); haze.castShadow = false;
+    const l1 = new THREE.PointLight(0xf2ece0, 3.4, 2.6, 1.7), l2 = new THREE.PointLight(0xd6dde2, .8, 2.2, 1.8); l1.position.set(.1, .24, .16); l2.position.set(.5, .62, .95); g.add(l1, l2);
+    // his arm, coming in
+    const arm = new THREE.Group(); g.add(arm); const roll = new THREE.Group(); arm.add(roll); const wr = new THREE.Group(); wr.rotation.x = -Math.PI / 2; roll.add(wr); const H = buildHand(wr, his, 1, 1, false); { const c = new THREE.CylinderGeometry(.036, .056, .7, 24, 26, true), q = c.attributes.position; for (let i = 0; i < q.count; i++) { const y = q.getY(i), a = Math.atan2(q.getZ(i), q.getX(i)), f = 1 + Math.sin(y * 60 + a * 2) * .035 + Math.sin(y * 23 + a * 3) * .04; q.setX(i, q.getX(i) * f); q.setZ(i, q.getZ(i) * f); } c.computeVertexNormals(); mesh(wr, c, std(0x1a1715, 1, { side: THREE.DoubleSide }), 0, .37, 0); }
+    // and the other two, from this side: white, and a joint too long
+    const long = (sd) => { const o = new THREE.Group(), w = new THREE.Group(); o.add(w); g.add(o); const h = buildHand(w, bone, 1, sd, false); h.fingers.forEach(f => { f.base.scale.set(.86, 1.34, .86); f.tip.scale.set(.9, 1.22, .9); }); h.thumb.base.scale.set(.9, 1.2, .9); mesh(w, new THREE.CylinderGeometry(.034, .037, .05, 24, 1, true), cuff, 0, .03, 0); mesh(w, new THREE.CylinderGeometry(.044, .066, .6, 24, 1, true), wool, 0, .34, 0); return { o, w, H: h, sd }; }, A = long(1), B = long(-1);
+    const box = new THREE.Group(); g.add(box); mesh(box, new THREE.BoxGeometry(.062, .015, .04), std(0x8a1c12, .9)); mesh(box, new THREE.BoxGeometry(.044, .001, .028), std(0xe8dcc0, 1), 0, .0081, 0); mesh(box, new THREE.BoxGeometry(.012, .012, .036), std(0xe6d9b8, 1), .034, 0, 0);
+    // the back of a head, too near to be sharp
+    const hd = tex(512, 640, (c, w, h) => { c.filter = 'blur(13px)'; c.fillStyle = '#050404'; c.beginPath(); c.ellipse(256, 250, 138, 178, 0, 0, 7); c.fill(); c.fillRect(196, 380, 120, 130); c.beginPath(); c.moveTo(-40, 660); c.quadraticCurveTo(-10, 500, 190, 470); c.lineTo(322, 470); c.quadraticCurveTo(520, 500, 560, 660); c.fill(); c.fillStyle = '#b8b0a2'; c.fillRect(206, 432, 100, 34); c.fillStyle = '#cfc8ba'; c.fillRect(188, 472, 136, 14); for (const s of [-1, 1]) { c.beginPath(); c.ellipse(256 + s * 140, 290, 13, 34, s * .15, 0, 7); c.fill(); } c.filter = 'blur(5px)'; c.lineWidth = 3; for (let i = 0; i < 26; i++) { c.strokeStyle = `rgba(150,146,138,${.05 + rnd() * .2})`; const x = 150 + i * 8.6; c.beginPath(); c.moveTo(290 + (x - 256) * .25, 82); c.quadraticCurveTo(x, 170, x + (x - 256) * .12, 400); c.stroke(); } });
+    const head = mesh(g, new THREE.PlaneGeometry(.38, .475), new THREE.MeshBasicMaterial({ map: hd, transparent: true, depthWrite: false, fog: false }), .2, .1, .86); head.castShadow = false; head.renderOrder = 5;
+    g.visible = true; return (inn = { g, arm, roll, H, A, B, box, l1, head, shot: { pos: IN.clone().add(V(.0, .2, 1.32)), look: IN.clone().add(V(0, 0, 0)), fov: 34, hide: true } });
+  }
+  const Yv = V(), Zv = V(), Xv = V(), Mv = new THREE.Matrix4(), aim = (o, y, z) => { Yv.copy(y).normalize(); Xv.crossVectors(Yv, z).normalize(); Zv.crossVectors(Xv, Yv); Mv.makeBasis(Xv, Yv, Zv); o.quaternion.setFromRotationMatrix(Mv); };
+  // u: how far in he is. q: seconds since it was taken
+  function within(Q, dt) {
+    const I = inside(), ss = THREE.MathUtils.smoothstep, q = Q.took ? Q.t - Q.took : -1, u = ss(Q.k, .1, 1), t = Q.t; if (Q.took) Q.qi = (Q.qi || 0);
+    const turn = ss(q, 1.9, 3.1), z = -.2 + u * .42 + ss(q, .9, 1.5) * .05, y = -.045 + Math.sin(t * 2.1) * .003 + Math.sin(t * 17) * .0009 * (q > 0 ? 2.4 : 1); I.arm.position.set(Math.sin(t * .9) * .006, y, z); I.roll.rotation.z = turn * Math.PI; I.roll.rotation.x = .1 * (1 - turn);
+    const palm = V(I.arm.position.x, y + .004, z + .075);
+    // the hand feels about; then it is held; then it is open, and full, and shut for him, one finger at a time
+    if (q < 0) poseHand(I.H, Math.sin(t * 1.3) > .2 ? 'spread' : 'open', 1, dt, 1); else if (q < 5.0) poseHand(I.H, 'open', 1, dt, 1); I.H.fingers.forEach((f, i) => { if (q > 5.0) { const c = ss(q, 5.05 + (3 - i) * .55, 5.5 + (3 - i) * .55), a = Math.min(1, dt * 14); f.base.rotation.x += (.08 + 1.0 * c - f.base.rotation.x) * a; f.mid.rotation.x += (.06 + 1.35 * c - f.mid.rotation.x) * a; f.tip.rotation.x += (.05 + .8 * c - f.tip.rotation.x) * a; } });
+    // the one that holds: from below and the left, round the wrist
+    { const k = q < 0 ? 0 : ss(q, 0, .16), wait = V(-.34, -.2, .5), at = V(I.arm.position.x - .05, y - .062, z + .055); I.A.o.position.copy(wait).lerp(at, k); aim(I.A.o, V(-.55, -.45, .72), V(-.35, -.85, -.3)); poseHand(I.A.H, k > .7 ? 'grip' : 'spread', 1, dt, 1); }
+    // the one that gives: from the right, with the box between finger and thumb
+    { const c = ss(q, 3.1, 4.0), lay = ss(q, 4.0, 4.5), press = q > 5 ? Math.min(3, Math.floor((q - 5.0) / .55)) : -1, off = ss(q, 7.3, 7.9), base = V(.42, .2, .6).lerp(V(palm.x + .085, palm.y + .105 - lay * .02, palm.z + .085), c); if (press >= 0) { const f = I.H.fingers[3 - press], tp = I.g.worldToLocal(f.tip.getWorldPosition(V())); base.lerp(V(tp.x + .075, tp.y + .115, tp.z + .075), ss(q, 4.8, 5.1)); } base.lerp(V(.42, .24, .7), off); I.B.o.position.lerp(base, q < 3.2 ? 1 : Math.min(1, dt * 9)); aim(I.B.o, V(.62, .62, .5), V(-.1, .55, -.8)); poseHand(I.B.H, press >= 0 ? 'point' : lay > .8 ? 'open' : 'purse', 1, dt, -1);
+      I.box.visible = q > 2.6; if (lay < 1) { const w = I.g.worldToLocal(I.B.H.fingers[0].tip.getWorldPosition(V())); I.box.position.copy(w).add(V(-.012, -.016, -.006)).lerp(V(palm.x, palm.y + .021, palm.z), lay); I.box.rotation.set(.3 * (1 - lay), .5, .2 * (1 - lay)); } else I.box.position.set(palm.x, palm.y + .021, palm.z); }
+    I.head.position.x = .2 + Math.sin(t * .4) * .006; I.head.rotation.z = -.05 * ss(q, 2, 3.4) - .03; I.l1.intensity = 3.4 * (.94 + .06 * Math.sin(t * 5));
+    const near = ss(q, 1.7, 3.4), P = I.shot; P.pos.copy(IN).add(V(-.04 - near * .1, .21 + near * .13, 1.34 - near * .5)); P.look.copy(IN).add(V(near * .01, -.02 - near * .02, .1 + near * .18)); P.fov = 34 - near * 4; I.head.material.opacity = 1 - near;
+  }
   // ---- the hand in the hole ---------------------------------------------------------------------------------------------------------
   // the fourteenth has no glass in it. As long as E is held the arm goes on in. Somebody takes the hand. He may take it back
   // the finger itself: taking the controls away empties the game's own list of keys, and he is still holding this one
@@ -215,9 +254,11 @@ export function createLoft(ctx, G) {
     if (Q.k > .5 && !Q.hush) { Q.hush = true; S.stop = ctx.elapsed; ctx.line('A VOICE: Is that you, or him?'); }
     if (Q.k >= 1 && !Q.took && Q.t > 4.6) { Q.took = Q.t; ctx.shake?.(.5); A()?.mechanicalTone(70, 44, .3, 'sine', .3, 0); A()?.mechanicalNoise(.12, 240, 1.4, .3, 0); if (S.arms) ctx.after(1.2, () => ctx.line('A VOICE: This one’s loose.'), 'loft'); }
     if (Q.idle > .45) { const t = !!Q.took; S.arms = (S.arms || 0) + 1; if (S.arms > 1) { needle.visible = true; } handOut(false); if (t) { ctx.wound?.(); ctx.line('(Four red marks across the back of your hand, and the fifth on the palm. They are longer than fingers.)'); } else ctx.line('(Your sleeve is wet to the elbow. It is warm.)'); if (needle.visible) ctx.after(3.4, () => ctx.line('(Something is pushed out over the lip. A matchbox.)'), 'loft'); return; }
-    if (Q.took && Q.t - Q.took > 5.2) { F.add('hand-given'); handOut(false); ctx.line('(It turned your hand over. It put something in it, and closed your fingers one at a time.)'); ctx.after(.3, take, 'loft'); }
+    // where it is looked at from: this side, until the sleeve is in; that side; this side again when it is taken, for as long as a start lasts
+    { const T = ctx.emptying?._tp?.(), q = Q.took ? Q.t - Q.took : -1, far = q < 0 ? Q.k > .56 && Q.t > 1.7 : q > .75; within(Q, dt); if (T && (T.shot === Q.shot || T.shot === inn.shot)) { const w = far ? inn.shot : Q.shot; if (T.shot !== w) { T.shot = w; T.snap = true; } } }
+    if (Q.took && Q.t - Q.took > 8.1) { F.add('hand-given'); handOut(false); ctx.line('(It turned your hand over. It put something in it, and closed your fingers one at a time.)'); ctx.after(.3, take, 'loft'); }
   }
-  function handOut(cut) { const Q = S.arm; if (!Q) return; Q.out = true; S.arm = null; const T = ctx.emptying?._tp?.(); if (T && T.shot === Q.shot) { T.shot = null; T.snap = true; } if (ctx.emptying?.RITE?.pose === armPose) ctx.emptying.RITE.pose = null; ctx.close('loft-hand'); ctx.block('loft', false); A()?.setMuffle?.(false, .5); if (cut) S.force = false; }
+  function handOut(cut) { const Q = S.arm; if (!Q) return; Q.out = true; S.arm = null; const T = ctx.emptying?._tp?.(); if (T && (T.shot === Q.shot || inn && T.shot === inn.shot)) { T.shot = null; T.snap = true; } if (ctx.emptying?.RITE?.pose === armPose) ctx.emptying.RITE.pose = null; ctx.close('loft-hand'); ctx.block('loft', false); A()?.setMuffle?.(false, .5); if (cut) S.force = false; }
   // the platter has an arm, and nothing on it
   function intercept(item) {
     if (S.hold) { put(); return true; }
@@ -228,7 +269,7 @@ export function createLoft(ctx, G) {
   // ---- every frame ------------------------------------------------------------------------------------------------------------------
   let slow = 0, pic = false, made = false;
   // the room takes a second to paint: it is done while the game loads (game.js), not while he is on his way up to it
-  function ready() { if (pic) return; pic = true; build(); G.warm(Z.group).then(() => { made = true; }); }
+  function ready() { if (pic) return; pic = true; build(); inside(); G.warm(Z.group).then(() => { made = true; }); }
   function tick(dt) {
     S.t += dt; const r = ctx.emptying?.RITE; if (r && S.hold) r.carry = hug;
     if (ctx.zone === 'road') {

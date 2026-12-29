@@ -86,8 +86,22 @@ Everybody in the house speaks of him as one speaks of a shy relative, and each s
 - **The bath** (Act II, optional): water running behind a door that was a wall. Somebody kneels and washes his hair; his knees are three metres away at the other end. She asks for a towel. Then the milk is red. The second time the tub is dry and dusty.
 - **The photograph**: all thirteen have a hand on one cheek, because he was cold and they took turns.
 - **The legs** (after the hospital): a calf on the road, somebody on his hands and one knee trying its legs, Walter measuring. With a hand on his face (hold E) Tobia is left alone. Without it he comes and compares. In the house, from the door to Tobia's chair: a hoof, a foot, a hoof, a foot.
-- **The hand** (the round room): the fourteenth opening has no glass. The arm goes in, something takes the hand. If he leaves it there he is given the needle. If he takes it back twice, a matchbox is pushed out over the lip.
+- **The hand** (the round room): the fourteenth opening has no glass. The arm goes in, something takes the hand. It is also seen from the other side: boards, a lit hole, somebody sitting with his back to us, and an arm coming in. If he leaves it there it is turned over, a matchbox is put in the palm, and his fingers are closed for him, one at a time. If he takes it back twice, a matchbox is pushed out over the lip.
 - **Good evening** (before the hatch, if he has been in the washroom): all of them hold a cheek, and in Il Primo's chair he turns round. If he ever saw Tobia's face, he has it, a finger too low. If he never did, there is no front.
+
+## The woman by the canal
+
+By the canal she can be spoken to. Everywhere else she is out of focus: on the road, in the nave, at the end of a room, ten metres away, at the edge of what he is looking at. Walking up to her does not make her clearer. She gets less clear, and then there is a wet place with two bare feet in it, the toes towards him. If he stands still and looks at her she says one thing, and colour goes out of the picture while she says it. There are seven, in this order, a couple of minutes apart (`js/woman.js`):
+
+1. They were thirteen when they went in. I counted them from the bank. I counted again when it was light.
+2. The one who goes out to smoke has never had a match.
+3. The heater was carried in by somebody who did not stay.
+4. Nobody drowned here. They were put here to get clean.
+5. When she sings, do not give her the note.
+6. Your coat was here before you. It was wet then as well.
+7. I have been standing here since your mother telephoned.
+
+After the seventh she is no longer at the canal. On the bank there are fourteen pairs of shoes, the toes to the water. Thirteen are dry. The last pair is wet, and warm, and worn on the outside of the left heel, like the pair he saw through the fourteenth opening. Who she is, is not said. All of it is optional.
 
 ## The lit window
 
@@ -102,7 +116,7 @@ Walter's shed is made of boards with the light coming out between them. He count
 Nobody is attacked in the middle of being talked to. Whoever is speaking stops and looks past him, and he has the time to turn round.
 
 - Killings **happen**, and they leave bodies. A death is either seen, or found afterwards where it happened. Nobody vanishes off the map without trace, and the house goes on eating with them.
-- **Seven of them die in front of him**, if he is near: Dario on the altar, Anna walled into a bay of the cellar, Marta with her own memoirs worked on her in red cross-stitch, Walter in the shed, Gabri in his car in the canal, Livia in the confessional with a gas stove, Sergio in a chair in the light of a lamp. The scene is not cut short and it is not explained. The people who do it are gentle, and tidy up.
+- **Seven of them die in front of him**, if he is near: Dario on the altar, Anna walled into a bay of the cellar, Marta with her own memoirs worked on her in red cross-stitch, Walter in the shed, Gabri in his car in the canal, Livia burning in the taped confessional with a gas stove, going back to the turn of the aria each time she misses it, Sergio in a chair in the light of a lamp, under a napkin that takes the print of his face while the others stand in a row, each with one of their own. The scene is not cut short and it is not explained. The people who do it are gentle, and tidy up.
 - **At least three are seen in any playthrough.** The house waits for him to be there. He can look at the floor (hold E); the sound does not stop, and the journal writes down that he looked away.
 - **When Tobia is killed he can open his eyes.** He is on the porch, there is no mark on him, his nose has bled down his front. Everything he found is still in his pockets, everybody dead is still dead, and the killer asks whether he slept. Whether he died is not said.
 - At the worst moment the picture becomes an engraving: black, white, and the red of the blood. It is used for nothing else.

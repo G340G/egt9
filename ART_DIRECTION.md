@@ -123,4 +123,6 @@ The lamps in the Bassa are orange, and an orange picture is a comfortable one. A
 - **The foreground is in the way.** A fence, branches, a shoulder, his own fingers: a quarter of the picture or more, and out of focus.
 - **A long lens and nothing written.** 24 to 36 degrees; the interface goes away (`#hud.pic`); one thing moves, slowly.
 - **The round room** is boards of bone and boards of black all the way up, with holes at the level of the floor that are black and not lit, and light only from the top.
-
+- **Out of doors it is still the world.** Walking about on the road or in the forest he has colours: a green fog and orange lamps. They go at the cut to a scene and come back at the cut out of it (`tone(t)` in `js/deaths.js`).
+- **Fire is white.** The flames are bone and the people in front of them are black; what is red is what is burning.
+- **Out of focus is a place.** The woman from the canal is painted three times, each blurrier than the last, and is nearest to being clear when she is furthest away. The way into the crack in the wall is one move of the camera and a lens that loses the plaster and finds the lamp behind it.

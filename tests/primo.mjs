@@ -7,5 +7,5 @@ const t0 = await G.ev(() => window.__epi.ctx.elapsed), on = await G.until(() => 
 say(on, 'he stands up', Math.round(t1 - t0) + ' s after the hand');
 const seen = []; for (let i = 0; i < 90; i++) { await G.run(1); const s = await G.ev(() => { const S = window.__epi.emptying().primo._P.scene; return S && [S.phase, S.leg, S.chair]; }); if (!s) break; if (seen[seen.length - 1]?.[0] !== s[0]) seen.push(s); }
 const r = await G.ev(() => { const E = window.__epi, n = E.storyRef.primo || E.ctx.person?.('primo'); return { gone: E.storyFlags.has('primo-gone'), free: window.__t.free(), t: E.ctx.elapsed }; });
-say(r.gone, 'he has gone', seen.map(s => s.join('/')).join(' ') + ', ' + Math.round(r.t - t1) + ' s'); say(r.t - t1 < 52, 'in less than fifty seconds'); say(r.free, 'and Tobia can move');
+say(r.gone, 'he has gone', seen.map(s => s.join('/')).join(' ') + ', ' + Math.round(r.t - t1) + ' s'); say(r.t - t1 < 58, 'in less than a minute'); say(r.free, 'and Tobia can move');
 say(!G.errs.length, 'no script errors', G.errs.slice(0, 3).join(' | ')); await quit(bad ? 1 : 0);

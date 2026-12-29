@@ -296,7 +296,7 @@ export function createNephew(ctx, G) {
 
   // ---- how much colour there is left ------------------------------------------------------------------------------------------------------
   function bone() {
-    if (S.full) return 1; const z = ctx.zone, R = ctx.emptying?.RITE || {}; if (z === 'washroom') return 1; if (z === 'loft') return ctx.anchor.position.x > 3.6 ? 1 : .55; let k = .1; if (F.has('visited-home')) k = .16; if (F.has('primo-gone')) k = .46; if (F.has('darkroom-cleared')) k = .58; if (R.canalDone) k = .68; if (R.hospitalDone) k = .8; if (F.has('listened-to-white')) k = .9; if (z === 'road') k = Math.max(k, (B.vis || 0) * .85);
+    if (S.full) return 1; const z = ctx.zone, R = ctx.emptying?.RITE || {}; if (z === 'washroom') return 1; if (z === 'loft') return ctx.anchor.position.x > 3.6 ? 1 : .55; let k = .1; if (F.has('visited-home')) k = .16; if (F.has('primo-gone')) k = .46; if (F.has('darkroom-cleared')) k = .58; if (R.canalDone) k = .68; if (R.hospitalDone) k = .8; if (F.has('listened-to-white')) k = .9; if (z === 'road' || z === 'forest') return Math.max(.06, (B.vis || 0) * .85); // out of doors it is still the world, and the world has colours
     if (z === 'home') k *= .8; if (z === 'abattoir') k = Math.max(k, .74); if (z === 'darkroom') k = Math.max(k, .7); return k;
   }
 

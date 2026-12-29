@@ -427,3 +427,7 @@ body.aiming #prompt{opacity:0!important}
 /* egt9: when there is something to look at, nothing is written over it (js/nephew.js) */
 #hud.pic .topbar,#hud.pic .objective,#hud.pic .bottom-left,#hud.pic .bottom-right,#hud.pic .center-mark{opacity:0;pointer-events:none;transition:opacity .5s}
 #hud.pic .subtitle-wrap{background:none;border:0;text-align:center;text-shadow:0 0 6px #000,0 1px 2px #000}
+
+#dark-count{position:fixed;top:74px;right:34px;text-align:right;font:400 12px "IBM Plex Mono",monospace;letter-spacing:.2em;color:#d8d2c2;opacity:0;transition:opacity .6s;pointer-events:none;text-shadow:0 0 8px #000,0 1px 2px #000}
+#dark-count.on{opacity:.92}#dark-count b{display:block;font-weight:400;margin-top:8px}#dark-count em{display:block;margin-top:5px;font:italic 400 16px "IM Fell English",Georgia,serif;letter-spacing:.02em;opacity:.75}
+#dark-count i{display:inline-block;width:3px;height:17px;margin:0 6px;background:rgba(216,210,194,.22);transform:rotate(4deg)}#dark-count i.got{background:#b01712}#dark-count.new i.got:last-of-type,#dark-count.new b{animation:dc 1.4s}@keyframes dc{0%{color:#fff;letter-spacing:.34em}}#hud.pic #dark-count{opacity:0}
