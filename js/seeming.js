@@ -10,6 +10,7 @@
 //   the bank    seven slips; then a row of shoes by the water
 // =============================================================================
 import { createGore } from './gore.js';
+import { hang } from './crows.js';
 const SAID = [
   'They were thirteen when they went in. I counted them from the bank. I counted again when it was light.',
   'The one who goes out to smoke has never had a match.',
@@ -22,14 +23,8 @@ export function createSeeming(ctx, G) {
   const { THREE } = ctx, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), F = ctx.flags, A = () => ctx.audio, ss = THREE.MathUtils.smoothstep, lerp = THREE.MathUtils.lerp;
   const S = { n: 0, k: 0, tone: 0, seen: 0, bank: null }, rnd = ((s) => () => ((s = (s * 9301 + 49297) % 233280) / 233280))(1977);
   const std = (color, roughness = .95, o = {}) => new THREE.MeshStandardMaterial({ color, roughness, ...o }), mesh = (g, geo, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; o.userData.noBatch = true; g.add(o); return o; };
-  // cloth that hangs from something: rings down a height, each [y, half width, half depth, forward], with folds that deepen as they fall
-  function hang(rings, folds = 9, deep = .1, seed = 1, seg = 60, open = 0) {
-    const P = [], I = [], n = rings.length * 5; const at = (u) => { const f = u * (rings.length - 1), i = Math.min(rings.length - 2, Math.floor(f)), k = f - i, q = k * k * (3 - 2 * k); return rings[i].map((a, j) => a + (rings[i + 1][j] - a) * q); };
-    for (let j = 0; j <= n; j++) { const u = j / n, [y, w, d, z] = at(u); for (let i = 0; i <= seg; i++) { const a = (open + (1 - open * 2) * i / seg) * Math.PI * 2 + Math.PI / 2, f = 1 + Math.sin(a * folds + seed + Math.sin(a * 2 + seed) * 1.3) * deep * u + Math.sin(a * (folds * 2 + 1) + seed * 3 + u * 3) * deep * .35 * u; P.push(Math.cos(a) * w * f, y + Math.sin(a * folds + seed) * .012 * u, z + Math.sin(a) * d * f); if (i < seg && j < n) { const k = j * (seg + 1) + i; I.push(k, k + 1, k + seg + 1, k + 1, k + seg + 2, k + seg + 1); } } }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); return g;
-  }
   const wool = std(0x1b1c1c, 1, { side: THREE.DoubleSide }), linen = std(0x9a968a, .95, { side: THREE.DoubleSide }), wood = std(0x3a3026), cord = std(0x6b6048);
-  const slip = (g, x, y, z, ry = 0) => { const o = mesh(g, new THREE.PlaneGeometry(.075, .05), std(0xcfc6ac, .95, { side: THREE.DoubleSide, emissive: 0x15140f }), x, y, z); o.rotation.set(-.1, ry, .14); return o; };
+  const slip = (g, x, y, z, ry = 0) => { const o = mesh(g, new THREE.PlaneGeometry(.075, .05), std(0xcfc6ac, .95, { side: THREE.DoubleSide, emissive: 0x15140f }), x, y, z); o.rotation.set(-.1, ry, .14); o.name = 'slip'; o.visible = pencil(); return o; };
 
   // ---- the things ------------------------------------------------------------------------------------------------------
   function coat() {   // a coat on a stake, and an enamel basin put over the top of it to dry
@@ -68,8 +63,11 @@ export function createSeeming(ctx, G) {
   const need = (o) => { const Z = ctx.zones[o.zone]; if (o.g || !Z) return; o.g = o.make(); o.g.position.set(...o.at); o.g.rotation.y = o.yaw || 0; o.g.userData.noBatch = true; Z.group.add(o.g); if (o.solid) { o.box = { minX: o.at[0] - o.solid, maxX: o.at[0] + o.solid, minZ: o.at[2] - o.solid, maxZ: o.at[2] + o.solid }; Z.solids.push(o.box); }
     const it = { id: 'seem-' + o.id, type: 'social', object: o.g, get point() { return V(o.g.position.x, 1.2, o.g.position.z); }, radius: 2.5, prompt: '[ E ] LOOK CLOSER', run: () => read(o) }; ctx.zones[o.zone].interactables.push(it); };
   const TWICE = new Set(['coat', 'saint']);
+  // the pencil comes later. At the beginning it is only a coat
+  const pencil = () => F.has('primo-gone'), NOSLIP = / [^.]*\bslip\b[^.]*\.$/;
   function read(o) {
-    const again = !!o.moved, more = !o.read || again && TWICE.has(o.id) && !o.read2; ctx.line('(' + (again ? o.then : o.first) + ')'); if (!more) return; if (again) o.read2 = true; else o.read = true; const i = S.n++; F.add('slip-' + S.n); A()?.mechanicalNoise(.14, 2400, 1.4, .05, 0); ctx.line('(On the slip, in pencil: “' + SAID[i] + '”)');
+    if (!pencil()) { ctx.line('(' + (o.moved ? o.then : o.first).replace(NOSLIP, '') + ')'); return; }
+    const again = !!o.moved, more = !o.read || again && TWICE.has(o.id) && !o.read2; ctx.line('(' + (again ? o.then : o.first) + ')'); if (!more) return; if (o.read) o.read2 = true; else o.read = true; const i = S.n++; F.add('slip-' + S.n); A()?.mechanicalNoise(.14, 2400, 1.4, .05, 0); ctx.line('(On the slip, in pencil: “' + SAID[i] + '”)');
     ctx.journal({ id: 'the-slips', title: 'Slips of paper', kind: 'evidence', zone: o.zone, description: 'Pinned to things that I had taken, from a way off, for somebody. The same pencil every time. ' + SAID.slice(0, S.n).map((t, j) => `${j + 1}. “${t}”`).join(' ') + (S.n === SAID.length ? ' I have compared the hand with my own. I should not have. I should go and look at the canal.' : '') });
     if (S.n === 1) ctx.truth('There was nobody by the canal. There was a coat on a stake.'); if (S.n === SAID.length) ready();
   }
@@ -114,7 +112,7 @@ export function createSeeming(ctx, G) {
   // ---- every frame -----------------------------------------------------------------------------------------------------
   const _e = V(), _d = V(); let slow = 1;
   function tick(dt) {
-    if (!ctx.running) return; if (S.scene) { bank(dt); return; } if ((slow += dt) > .5) { slow = 0; for (const o of L) if (o.zone === ctx.zone && (!o.when || F.has(o.when))) need(o); }
+    if (!ctx.running) return; if (S.scene) { bank(dt); return; } if ((slow += dt) > .5) { slow = 0; for (const o of L) if (o.zone === ctx.zone && (!o.when || F.has(o.when))) { need(o); const q = o.g && (o.slip ||= o.g.getObjectByName('slip')); if (q) q.visible = pencil(); } }
     ctx.camera.getWorldPosition(_e); ctx.camera.getWorldDirection(_d); let k = 0;
     for (const o of L) { if (!o.g || o.zone !== ctx.zone) continue; const p = o.g.position, dx = p.x - _e.x, dz = p.z - _e.z, d = Math.hypot(dx, dz), at = (dx * _d.x + dz * _d.z) / Math.max(.1, d); if (d < o.near) { o.known = true; o.off = 0; continue; }
       if (!o.known && d < o.from && at > .93 && !G.busy()) { o.look = (o.look || 0) + dt; k = Math.max(k, ss(o.look, .15, 1.6)); if (o.look > .5 && !o.met) { o.met = true; A()?.setMuffle?.(true, 1.4); S.muf = true; ctx.scare(.05); } }

@@ -4,8 +4,6 @@
 // one of the eleven and nobody counts him. He is never the same size twice. From every side what one sees of him is the back
 // of his head, combed, with a parting; and when he is about, one keeps a hand on one's face. Nobody says why.
 //
-//   the parting   over a fence that no man could see over, the back of a head as wide as a cart. It moves when it is not looked at.
-//                 Later it is behind the church, and later behind the house, and it has grown
 //   the watching  on the road at night Tobia sees himself, from behind some branches. Then he does not
 //   the bath      water running behind a door that was a wall. Somebody is being washed
 //   the legs      on the road, under a lamp: a calf, and somebody trying its legs
@@ -23,7 +21,7 @@ import { createWhisper } from './whisper.js';
 
 export function createNephew(ctx, G) {
   const { THREE } = ctx, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), F = ctx.flags, A = () => ctx.audio, TP = () => ctx.emptying?._tp?.();
-  const S = { t: 0, palm: 0, want: 0, danger: false, bone: 0, full: 0, cut: false }, gore = createGore(THREE), W0 = createWhisper(ctx, G), ss = THREE.MathUtils.smoothstep, lerp = THREE.MathUtils.lerp;
+  const S = { t: 0, palm: 0, want: 0, danger: false, bone: 0, full: 0, cut: false }, gore = createGore(THREE), W0 = createWhisper(ctx, { ...G, awake: () => awake() }), ss = THREE.MathUtils.smoothstep, lerp = THREE.MathUtils.lerp;
   const rnd = ((s) => () => ((s = (s * 9301 + 49297) % 233280) / 233280))(1303);
   const std = (color, roughness = .9, o = {}) => new THREE.MeshStandardMaterial({ color, roughness, ...o }), mesh = (g, geo, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
   // he has Tobia's hair. It is the first thing one could notice, and nobody says it
@@ -73,34 +71,7 @@ export function createNephew(ctx, G) {
   const _t = V(), _o = V();
   function cheek(P, i, w, dt = .016) { const s = P.arms[i].sd; P.root.updateMatrixWorld(true); P.head.localToWorld(_t.set(s * .098, .025, .035)); P.chest.localToWorld(_o.set(s * .5, -.4, .32)); _o.sub(_t); G.reach(P, i, _t, _o, w); G.pose(P.arms[i].H, 'open', w, dt, s); const wr = P.arms[i].wr; wr.rotation.set(lerp(wr.rotation.x, -.25, w), lerp(wr.rotation.y, s * 1.5, w), lerp(wr.rotation.z, 0, w)); }
 
-  // ---- the parting --------------------------------------------------------------------------------------------------------
-  const road = ctx.zones.road, BIG = [
-    { id: 'fence', when: () => !F.has('visited-home'), k: 11, x: -21, z: 1.2, y: 2.05, run: 6, near: 13, from: 46 },
-    { id: 'church', when: () => F.has('primo-gone') && F.has('nephew-bath') && !F.has('altar-lit'), k: 20, x: 45, z: -31, y: 7, run: 5, near: 20, from: 70 },
-    { id: 'house', when: () => !!ctx.emptying?.RITE?.canalDone && !F.has('nephew-legs'), k: 30, x: 2, z: -25, y: 7, run: 9, near: 15, from: 90 } ];
-  const B = { P: null, at: null, step: 0, sink: 0, seen: 0, gone: new Set(), off: 0 };
-  function fence() {   // a board fence across the field on the left, where nothing needs fencing
-    const g = new THREE.Group(); g.position.set(-19.6, 0, 2.9); g.rotation.y = .08; road.group.add(g); const N = 62, im = new THREE.InstancedMesh(new THREE.BoxGeometry(.285, 1, .03), std(0xffffff, .95, { map: G.wood }), N), o = new THREE.Object3D(), c = new THREE.Color(); im.castShadow = im.receiveShadow = true; im.userData.noBatch = true;
-    for (let i = 0; i < N; i++) { const h = 2.75 + (rnd() - .5) * .42 - (rnd() < .1 ? .7 : 0); o.position.set((i - N / 2) * .3, h / 2 - .05, (rnd() - .5) * .04); o.rotation.set((rnd() - .5) * .03, 0, (rnd() - .5) * (rnd() < .14 ? .26 : .05)); o.scale.set(.86 + rnd() * .16, h, 1); o.updateMatrix(); im.setMatrixAt(i, o.matrix); im.setColorAt(i, c.setHex(0x8a8780).multiplyScalar(.42 + rnd() * .5)); } g.add(im);
-    for (const y of [.55, 1.6]) mesh(g, new THREE.BoxGeometry(N * .3, .07, .05), std(0x3a3632), -.15, y, -.05).userData.noBatch = true; road.solids.push({ minX: -29, maxX: -10.3, minZ: 1.9, maxZ: 3.9 }); return g;
-  }
-  fence();
-  function giant() {
-    if (B.P) return B.P; const P = B.P = make(road.group); (P.garment || []).forEach(o => { o.visible = o.name === 'neck'; }); P.legs.forEach(l => { l.th.visible = false; }); P.arms.forEach(a => { a.sh.visible = false; }); if (P.belt) P.belt.visible = false;
-    P.root.traverse(o => { if (!o.isMesh) return; o.frustumCulled = false; o.castShadow = o.receiveShadow = false; o.material = [].concat(o.material).map(m => { const q = m.clone(); q.fog = false; if (q.map && q === m) return q; if (q.emissive) { q.emissive.setHex(0xffffff); q.emissiveMap = q.map; q.emissiveIntensity = .22; } if (q.color) q.color.multiplyScalar(.55); return q; }); if (o.material.length === 1) o.material = o.material[0]; }); P.root.visible = false; return P;
-  }
-  function parting(dt) {
-    if (ctx.zone !== 'road') { if (B.P) B.P.root.visible = false; return; } const D = BIG.find(d => d.when() && !B.gone.has(d.id)); if (!D) { if (B.P) B.P.root.visible = false; return; }
-    const P = giant(), p = ctx.anchor.position; if (B.at !== D) { B.at = D; B.step = 0; B.sink = 0; B.seen = 0; P.root.scale.setScalar(D.k); }
-    const x = D.x + B.step * D.k * .085, c = V(x, D.y + D.k * .12, D.z), d = Math.hypot(p.x - x, p.z - D.z), on = sees(c, .8) && d < D.from; B.vis = on ? Math.min(1, (B.vis || 0) + dt * .5) : Math.max(0, (B.vis || 0) - dt * .3); P.root.visible = d < D.from + 20;
-    if (on) { B.seen += dt; B.off = 0; if (B.seen > .7) { F.add('nephew-seen'); if (B.seen > 2.2) W0.first('big-' + D.id, { fence: 'behind · is where · the front · is kept', church: 'he kneels · so that · nobody asks · how tall', house: 'the house · fits · if it is · folded' }[D.id]); if (D.id === 'fence' && !B.told) { B.told = true; A()?.setMuffle?.(true, 1.2); ctx.after(3.5, () => A()?.setMuffle?.(false, 2), 'nephew-big'); } } }
-    else { B.off += dt; if (B.off > 1.1 && B.seen > .7 && B.step < D.run) { B.step++; B.off = .2; } }
-    // he goes down as a lift goes down. Nobody ducks like that
-    if (B.sink || B.seen > 11 || d < D.near && B.seen > .3) { if (!B.sink) A()?.mechanicalTone(41, 34, 5, 'sine', .1, 0); B.sink += dt * .055 * D.k; if (B.sink > D.k * .34) { B.gone.add(D.id); B.at = null; P.root.visible = false; if (D.id === 'fence') left(x); return; } }
-    P.root.position.set(x, D.y - 1.56 * D.k - B.sink, D.z); away(P, .04 + Math.sin(S.t * .23) * .015);
-  }
-  function left(x) { if (B.comb) return; B.comb = true; comb('road', Math.max(-27, Math.min(-15, x)), .02, 4.9); ctx.look(road.group, Math.max(-27, Math.min(-15, x)), .1, 4.9, 'A comb', 'A man’s comb, two teeth missing. The hairs in it are the length of your arm.', 2.2); }
-
+  const road = ctx.zones.road;
   // ---- the watching ----------------------------------------------------------------------------------------------------------
   // between two places he has gone to look, he is seen looking. The branches are out of focus because whoever it is, is not
   // interested in the branches
@@ -114,7 +85,9 @@ export function createNephew(ctx, G) {
   const cloth = (c, w, h, r) => { for (const [x, d] of [[0, 1], [w, -1]]) { let e = x + d * 330; c.fillStyle = '#0b0b0a'; c.beginPath(); c.moveTo(x - d * 20, -20); c.lineTo(e + d * 60, -20); for (let y = 0; y <= h + 40; y += 60) { e += r(-22, 20); c.lineTo(e, y); } c.lineTo(x - d * 20, h + 40); c.fill(); for (let i = 0; i < 6; i++) { c.strokeStyle = 'rgba(120,118,110,.13)'; c.lineWidth = r(8, 24); c.beginPath(); c.moveTo(x + d * r(20, 290), -20); c.lineTo(x + d * r(20, 290), h + 20); c.stroke(); } } };
   const link = (c, w, h, r) => { c.strokeStyle = '#15120f'; c.lineWidth = 15; const s = 150; for (let x = -h; x < w + h; x += s) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x + h, h); c.moveTo(x + h, 0); c.lineTo(x, h); c.stroke(); } c.globalCompositeOperation = 'destination-out'; c.beginPath(); for (let i = 0; i < 22; i++) { const a = i / 22 * 6.283, q = r(.8, 1.2); c.lineTo(w * .5 + Math.cos(a) * 270 * q, h * .5 + Math.sin(a) * 205 * q); } c.fill(); c.globalCompositeOperation = 'source-over'; c.fillStyle = '#11130d'; for (let i = 0; i < 60; i++) { c.beginPath(); c.ellipse(r(0, w), rnd() < .5 ? r(-20, 120) : r(h - 90, h + 20), r(20, 54), r(14, 30), r(0, 3), 0, 7); c.fill(); } };
   // from where. Nobody is ever found there. There is always one small thing that is not where it was, and it does not say who
+  const weave = (c, w, h, r) => { c.fillStyle = '#080706'; c.fillRect(0, 0, w, h); c.globalCompositeOperation = 'destination-out'; const s = 46; for (let y = -1; y < h / s + 1; y++) for (let x = -1; x < w / s + 1; x++) { const d = Math.hypot((x * s - w / 2) / 430, (y * s - h / 2) / 250), k = Math.max(0, 1.12 - d * .8); if (k <= 0) continue; c.globalAlpha = Math.min(1, k); const a = s * (.62 + r(-.1, .16)) * Math.min(1, .55 + k * .5); c.fillRect(x * s + r(-4, 4), y * s + r(-4, 4), a, a); } c.globalAlpha = 1; c.beginPath(); for (let i = 0; i <= 26; i++) { const a = i / 26 * 6.283, q = r(.86, 1.14); c.lineTo(w * .5 + Math.cos(a) * 120 * q, h * .5 + Math.sin(a) * 190 * q); } c.fill(); };   // and one place where it has worn through
   const SPOTS = [
+    { id: 'sack', zone: 'road', paint: weave, blur: 6, y: 1.62, fov: 17, dur: 5, at: (p) => G.crow?.(p, (q) => !blocked(q.clone().lerp(p, .8 / q.distanceTo(p)), p)), when: () => ctx.elapsed > 70 },   // the first one, and the only one before Il Primo goes out
     { id: 'twigs', zone: 'road', tex: twig, y: 1.12, fov: 24, dur: 6.4, when: () => F.has('primo-gone') && (F.has('talked-remo') || F.has('talked-widow') || F.has('visited-church')), say: 'very small · from in here', mark: ['Flattened grass', 'Two hollows, side by side, where somebody has been kneeling. They are dry. A comb.'], comb: true },
     { id: 'home', zone: 'home', paint: crack, y: 1.34, fov: 30, dur: 5.6, when: () => F.has('primo-gone'), mark: ['The plaster', 'A crack in the plaster. It has always been there. Somebody has combed it.'] },
     { id: 'church', zone: 'church', paint: lattice, y: 1.7, fov: 30, dur: 6, when: () => F.has('nephew-watched') || F.has('listened-to-white'), mark: ['The floor', 'A patch on the brick, no larger than a hand, that is warm.'] },
@@ -132,15 +105,15 @@ export function createNephew(ctx, G) {
   function watching(dt, force) {
     if (!W.on) {
       const D = SPOTS.find(d => d.zone === ctx.zone && !W.gone.has(d.id) && (force === d.id || !force && d.when())); if (!D || !free() || !force && (!ctx.quiet() || S.full || S.shot || ctx.elapsed < W.next)) { W.still = 0; return; }
-      const p = ctx.anchor.position; if (!force) { if (D.zone === 'road' && Math.hypot(p.x, p.z + 4) < 9) return; W.still += dt; if (W.still < (D.zone === 'road' ? 5 : 14)) return; } const at = place(D, p); if (!at) { W.still = 2; return; }
-      W.on = true; W.D = D; W.gone.add(D.id); W.t = 0; W.b = 0; W.at = at; W.still = 0; A()?.setMuffle?.(true, .05); S.full = 1; S.cut = true; card.material.map = D.tex ||= ink(D.paint); ctx.zones[D.zone].group.add(card); card.visible = true;
+      const p = ctx.anchor.position; if (!force) { if (D.zone === 'road' && Math.hypot(p.x, p.z + 4) < 9) return; W.still += dt; if (W.still < (D.id === 'sack' ? 9 : D.zone === 'road' ? 5 : 14)) return; } const at = D.at ? D.at(p)?.clone() : place(D, p); if (!at) { W.still = 2; return; }
+      W.on = true; W.D = D; W.gone.add(D.id); W.t = 0; W.b = 0; W.at = at; W.still = 0; A()?.setMuffle?.(true, .05); S.full = 1; S.cut = true; card.material.map = D.tex ||= ink(D.paint, D.blur); ctx.zones[D.zone].group.add(card); card.visible = true;
       if (D.say) ctx.after(1.6, () => W.on && W0.first('w-' + D.id, D.say, { hold: 1.8 }), 'nephew-big');
     }
     W.t += dt; const D = W.D, p = ctx.anchor.position, e = W.at.clone().setY(D.y + Math.sin(W.t * 1.5) * .006), at = V(p.x, 1.28, p.z); W.o = { pos: e, look: at, fov: D.fov, hide: false }; shot(W.o);
     const d = at.clone().sub(e).normalize(); card.position.copy(e).addScaledVector(d, .3); card.lookAt(e); const h = 2 * .3 * Math.tan(D.fov / 2 * Math.PI / 180) * 1.12; card.scale.set(h * 16 / 9 * 1.35, h, 1); card.position.x += Math.sin(W.t * .7) * .0014;
     { const q = (W.t + .9) % 2.9, k = q > 2.62 ? Math.sin((q - 2.62) / .28 * Math.PI) : 0; lid(Math.max(k, 1 - ss(W.t, 0, .16), ss(W.t, D.dur - .14, D.dur))); }   // it has eyelids
     if (!W.b || W.t - W.b > 2.1) { W.b = W.t; A()?.mechanicalNoise(1.0, 520, .8, .05, 0); }
-    if (W.t > D.dur || !free()) { const D1 = W.D; W.on = false; card.visible = false; lid(0); unshot(); S.full = 0; S.cut = true; A()?.setMuffle?.(false, .3); W.next = ctx.elapsed + 170; if (W.t > 3) { F.add('nephew-watched'); const g = ctx.zones[D1.zone].group; if (D1.comb) comb('road', W.at.x, .02, W.at.z, 2); ctx.look(g, W.at.x, D1.zone === 'road' ? .15 : 1, W.at.z, ...D1.mark, 2.2); } }
+    if (W.t > D.dur || !free()) { const D1 = W.D; W.on = false; card.visible = false; lid(0); unshot(); S.full = 0; S.cut = true; A()?.setMuffle?.(false, .3); W.next = ctx.elapsed + 170; if (W.t > 3 && D1.mark) { F.add('nephew-watched'); const g = ctx.zones[D1.zone].group; if (D1.comb) comb('road', W.at.x, .02, W.at.z, 2); ctx.look(g, W.at.x, D1.zone === 'road' ? .15 : 1, W.at.z, ...D1.mark, 2.2); } }
   }
   const blocked = (q, p) => { const b = road.bounds; if (q.x < b.minX + 2 || q.x > b.maxX - 2 || q.z < b.minZ + 2 || q.z > b.maxZ - 2) return true; for (let k = 0; k <= 1; k += .1) { const x = lerp(q.x, p.x, k), z = lerp(q.z, p.z, k); if (k < .93 && road.solids.some(s => x > s.minX - .4 && x < s.maxX + .4 && z > s.minZ - .4 && z < s.maxZ + .4)) return true; } return false; };
 
@@ -341,14 +314,14 @@ export function createNephew(ctx, G) {
 
   // ---- how much colour there is left ------------------------------------------------------------------------------------------------------
   function bone() {
-    if (S.full) return 1; const z = ctx.zone, R = ctx.emptying?.RITE || {}; if (z === 'washroom') return 1; if (z === 'loft') return ctx.anchor.position.x > 3.6 ? 1 : .55; let k = .1; if (F.has('visited-home')) k = .16; if (F.has('primo-gone')) k = .46; if (F.has('darkroom-cleared')) k = .58; if (R.canalDone) k = .68; if (R.hospitalDone) k = .8; if (F.has('listened-to-white')) k = .9; if (z === 'road' || z === 'forest') return Math.max(.06, (B.vis || 0) * .85); // out of doors it is still the world, and the world has colours
+    if (S.full) return 1; const z = ctx.zone, R = ctx.emptying?.RITE || {}; if (z === 'washroom') return 1; if (z === 'loft') return ctx.anchor.position.x > 3.6 ? .06 : .4; let k = .1; if (F.has('visited-home')) k = .16; if (F.has('primo-gone')) k = .46; if (F.has('darkroom-cleared')) k = .58; if (R.canalDone) k = .68; if (R.hospitalDone) k = .8; if (F.has('listened-to-white')) k = .9; if (z === 'road' || z === 'forest') k = Math.min(.5, k * .6);
     if (z === 'home') k *= .8; if (z === 'abattoir') k = Math.max(k, .74); if (z === 'darkroom') k = Math.max(k, .7); return k;
   }
 
   // ---- every frame ---------------------------------------------------------------------------------------------------------------------------
   let slow = 0;
   function tick(dt) {
-    S.t += dt; if (!ctx.running) return; hand(dt); parting(dt); watching(dt); bath(dt); legs(dt); table(dt); cheeks(dt); if (S.ink !== undefined) { G.engrave(S.ink); if (!S.ink) S.ink = undefined; }
+    S.t += dt; if (!ctx.running) return; hand(dt); watching(dt); bath(dt); legs(dt); table(dt); cheeks(dt); if (S.ink !== undefined) { G.engrave(S.ink); if (!S.ink) S.ink = undefined; }
     { const h = S.full > 0 || !!S.shot || ctx.zone === 'washroom' && K.phase < 4 || S.palm > .3; if (h !== S.hud) { S.hud = h; ctx.el('hud')?.classList.toggle('pic', h); } }
     slow += dt; if (slow < .5) return; slow = 0; const p = ctx.anchor.position; dg.visible = F.has('primo-gone') && F.has('visited-porch-after') || K.phase > 0;
     if (F.has('primo-gone') && ctx.zone === 'road') F.add('visited-porch-after'); if (dg.visible && !K.phase && ctx.zone === 'home') { const d = Math.hypot(p.x - DOOR[0], p.z - DOOR[1]); G.running(d < 11, .35 / (1 + d * .25)); if (!K.heard && d < 9 && ctx.quiet()) { K.heard = true; ctx.attend?.(V(DOOR[0], .6, DOOR[1]), { dur: 2.2, strength: .4, tag: 'nephew' }); say('(Somebody is running a bath.)'); } } else if (ctx.zone !== 'washroom') G.running(false);
@@ -356,13 +329,15 @@ export function createNephew(ctx, G) {
     // the Widow was there when it was taken
     if (ctx.zone === 'ruin' && ctx.collected.has('photo') && ctx.quiet() && ctx.canAct() && ctx.widow?.object?.visible !== false) { if (!S.photo) { S.photo = ctx.elapsed; } else if (!S.w1 && ctx.elapsed - S.photo > 2) { S.w1 = ctx.elapsed; say('WIDOW: He was cold. We all took turns.'); } else if (S.w1 && !S.w2 && ctx.elapsed - S.w1 > 16) { S.w2 = 1; say('WIDOW: He’s got my husband’s ears.'); } }
     // he plants it, whether Tobia has seen anything over the fence or not
-    if (!S.primo && ctx.zone === 'road' && !F.has('visited-home') && ctx.primo && ctx.primo.object.position.distanceTo(p) < 7 && ctx.quiet()) { S.primo = true; const seen = F.has('nephew-seen'); if (seen) W0.first('shy', 'he will say · shy'); ctx.after(seen ? 2.2 : 0, () => { if (seen) say('IL PRIMO: You saw the nephew. He’s shy.'); say('IL PRIMO: If he turns round, keep a hand on your face.'); }, 'nephew-big'); }
+    if (!S.primo && ctx.zone === 'road' && !F.has('visited-home') && ctx.primo && ctx.primo.object.position.distanceTo(p) < 7 && ctx.quiet()) { S.primo = true; say('IL PRIMO: There’s a nephew. He’s shy.'); say('IL PRIMO: If he turns round, keep a hand on your face.'); }
   }
-  // now and then, when it is quiet. Whatever Il Primo has just been too polite to say
-  const STRAY = [['primo-gone', 'road', 'he went out · this · went out of him'], ['visited-church', 'church', 'thirteen · is what is left · when it is counted · properly'], ['nephew-bath', 'home', 'they laugh · before · it is funny'], ['nephew-watched', 'forest', 'when it is found · it will be · looked for'], ['darkroom-cleared', 'home', 'he is sorry · after that · he will do it'], ['nephew-legs', 'road', 'whose they were · walks · badly now'], ['nephew-table', 'home', 'the empty chair · is the one · that is sat in']];
-  function stray(p) { const go = (S.strayAt ??= ctx.elapsed + 50) < ctx.elapsed && !S.full && !S.shot && ctx.quiet() && free(); if (!go) return; const q = STRAY.find(([f, z, t]) => z === ctx.zone && F.has(f) && !W0.once.has(t)); if (!q || Math.random() > .06) return; if (W0.first(q[2], q[2])) S.strayAt = ctx.elapsed + 150; }
+  // the words do not come at the beginning. For the first part of the night there is only the plain, and what it looks like. Then Il Primo has
+  // gone out, and some time after that the house begins to say things: not one of them, all of them, and it tells him what they would not
+  const awake = () => F.has('nephew-bath') || F.has('barrow-seen') || S.gone0 !== undefined && ctx.elapsed - S.gone0 > 150;
+  const STRAY = [['road', 'we have been · very quiet · so that · you would come in'], ['home', 'this table · was a door · look · where the hinges were'], ['church', 'they were not · praying · they were · being counted'], ['ruin', 'she was given one back · she knows · it is not · the same one'], ['home', 'your place · was kept warm · ask · by whom'], ['road', 'somebody carried in · the heater · somebody · carried out · the key'], ['cellar', 'it is not silence · it is · all of us · listening'], ['abattoir', 'nothing here · was ever · an animal'], ['road', 'the one · who went out · is holding · the door shut'], ['home', 'there were never · thirteen · there was one · and he was · afraid'], ['road', 'when it is found · it will be · looked for'], ['church', 'the fourteenth · is not · a chair']];
+  function stray(p) { if (F.has('primo-gone')) S.gone0 ??= ctx.elapsed; if (!awake()) return; const go = (S.strayAt ??= ctx.elapsed) <= ctx.elapsed && !S.full && !S.shot && ctx.quiet() && free(); if (!go) return; const q = STRAY.find(([z, t], i) => (i === 0 || W0.once.has(STRAY[0][1])) && z === ctx.zone && !W0.once.has(t)); if (!q || Math.random() > .08) return; if (W0.first(q[1], q[1])) S.strayAt = ctx.elapsed + 130; }
   function reset() { W0.clear(); ctx.cancel('nephew'); ctx.cancel('nephew-legs'); ctx.cancel('nephew-big'); unshot(); W.on = false; card.visible = false; lid(0); S.full = 0; S.danger = false; S.ink = 0; K.going = false; if (K.phase === 1 || K.phase === 2 || K.phase === 3) { K.phase = 4; } if (Q.on) finishLegs(false); if (E.on) close(true); ctx.block('nephew', false); G.running(false); A()?.setMuffle?.(false, .2); }
   // everything he needs is made while the game loads: his head of hair alone takes a second to comb
-  function ready() { giant(); washroom(); buildLegs(); E.N = make(ctx.zones.home.group); drip(E.N); E.N.root.visible = false; palm(); for (const D of SPOTS) if (D.zone !== 'road') D.tex = ink(D.paint); G.warm(Q.g, 'road'); G.warm(E.N.root, 'home'); G.warm(B.P.root, 'road'); }
-  return { S, B, W, W0, K, Q, E, BIG, SPOTS, watching, ready, tick, bone, cut: () => { const c = S.cut; S.cut = false; return c; }, evening, cheek, away, make, go, washroom, startLegs, finishLegs, buildLegs, say, comeTo: reset, onGone(k) { H.list = H.list.filter(o => { if (ctx.keyOf(o.n) !== k) return true; o.out = true; return false; }); if (k === 'walter' && Q.w) Q.w = null; }, onEnterZone(z) { if (z !== 'home') drop(); if (W.on && z !== W.D.zone) { W.on = false; card.visible = false; lid(0); unshot(); S.full = 0; } } };
+  function ready() { washroom(); buildLegs(); E.N = make(ctx.zones.home.group); drip(E.N); E.N.root.visible = false; palm(); for (const D of SPOTS) if (D.paint) D.tex = ink(D.paint, D.blur); G.warm(Q.g, 'road'); G.warm(E.N.root, 'home'); }
+  return { S, W, W0, K, Q, E, SPOTS, watching, ready, tick, bone, cut: () => { const c = S.cut; S.cut = false; return c; }, evening, cheek, away, make, go, washroom, startLegs, finishLegs, buildLegs, say, comeTo: reset, onGone(k) { H.list = H.list.filter(o => { if (ctx.keyOf(o.n) !== k) return true; o.out = true; return false; }); if (k === 'walter' && Q.w) Q.w = null; }, onEnterZone(z) { if (z !== 'home') drop(); if (W.on && z !== W.D.zone) { W.on = false; card.visible = false; lid(0); unshot(); S.full = 0; } } };
 }

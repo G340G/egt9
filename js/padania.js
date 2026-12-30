@@ -127,17 +127,6 @@ export function createPadania(G) {
       hand((3 + 17 / 60) * 30, 58, 15); hand(17 * 6, 92, 9); });   // 03:17
     const clock = new THREE.Mesh(new THREE.CircleGeometry(1.15, 40), new THREE.MeshBasicMaterial({ map: face, color: 0xb09a68, transparent: true, fog: false })); clock.position.set(0, H - 2.3, W / 2 + .12); tower.add(clock); S.clock = clock;
     halo(0, H - 2.3, -35 + W / 2 + .7, 0xd9b878, 9, .13); }
-  // the barchessa: five arches, a lamp in the middle one, across the field on the left: the santella stands in front of its middle arch
-  { const g = new THREE.Group(); g.position.set(-31.5, 0, 13); g.rotation.y = Math.PI / 2; root.add(g); const W = 18, H = 4.6, sh = new THREE.Shape([[-W / 2, 0], [W / 2, 0], [W / 2, H], [-W / 2, H]].map(p => new THREE.Vector2(...p)));
-    for (let i = -2; i <= 2; i++) { const x = i * 3.45, r = 1.2, h = new THREE.Path(); h.moveTo(x - r, .02); h.lineTo(x - r, 2.3); h.absarc(x, 2.3, r, Math.PI, 0, true); h.lineTo(x + r, .02); h.closePath(); sh.holes.push(h); }
-    const geo = new THREE.ExtrudeGeometry(sh, { depth: .5, bevelEnabled: false, curveSegments: 14 }), uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 2.2, uv.getY(i) / 2.2);
-    const front = new THREE.Mesh(geo, M.brick); front.castShadow = front.receiveShadow = true; g.add(front);
-    addBox(g, 0, H / 2, -5.4, W, H, .4, M.darkWall); for (const s of [-1, 1]) addBox(g, s * (W / 2 - .2), H / 2, -2.6, .4, H, 5.4, M.darkWall);
-    const roof = new THREE.Mesh(new THREE.BoxGeometry(W + 1.2, .22, 7.6), M.rust); roof.position.set(0, H + .75, -2.45); roof.rotation.x = .2; roof.castShadow = true; g.add(roof);
-    const gel = canvasTex(256, 384, (c, w, h) => { c.clearRect(0, 0, w, h); const s = 32; for (let y = 0; y < h / s; y++) for (let x = 0; x < w / s; x++) if ((x + y) % 2 || y % 4 === 3) { c.fillStyle = ['#6d5346', '#624a3e', '#745a4a'][(x * 7 + y * 3) % 3]; c.fillRect(x * s + 1, y * s + 1, s - 2, s - 2); } });
-    for (const i of [-2, 2]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(2.42, 3.55), new THREE.MeshStandardMaterial({ map: gel, alphaTest: .5, roughness: 1, side: THREE.DoubleSide })); p.position.set(i * 3.45, 1.76, .1); g.add(p); }
-    addLamp(g, 0, 3.0, -2.6, { style: 'pendant', color: 0xffa250, intensity: 5, distance: 11, flicker: .05 }); pool(-32.5, 13, 16, 0xf0924a, .14); halo(-32.9, 2.5, 13, 0xf4a65c, 7, .3);
-    solid(Z, -34.1, 13, 6.0, 18.4); }
   // crows on the crossarms
   { const cr = mergeGeometries([new THREE.SphereGeometry(.1, 8, 6).scale(.8, .85, 1.7), new THREE.SphereGeometry(.062, 8, 6).translate(0, .1, .13), new THREE.ConeGeometry(.02, .09, 5).rotateX(Math.PI / 2).translate(0, .095, .22), new THREE.BoxGeometry(.07, .02, .2).translate(0, -.02, -.22)].map(x => x.toNonIndexed()));
     const at = [[10.0, 42], [10.35, 42], [11.9, 42], [14.8, 25], [16.4, 25], [16.8, 25], [10.6, 8]], im = new THREE.InstancedMesh(cr, M.black, at.length); at.forEach(([x, z], i) => im.setMatrixAt(i, new THREE.Matrix4().compose(V(x, 9.86, z), new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), -.5 - (i % 3) * .4), V(1, 1, 1)))); root.add(im); }

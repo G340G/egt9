@@ -78,10 +78,15 @@ Il Primo's absence is the engine of Act II. It is not a cutscene: it changes who
 - **What Tobia finds can be told or kept.** When he has followed the footprints to where they stop, someone in the house asks where they go. The truth reassures the carers and enrages the faithful. A lie is safe until two people compare notes.
 - **Suspicion is a body, not a bar.** No meter is shown. Suspicion shows in who stops talking when Tobia comes in, who stands between him and the door, and who takes the knife off the board.
 
+## The fields
+Nothing is sown, and there are scarecrows (`js/crows.js`): five on the road, a long way apart, in good coats, with their heads down. When Tobia arrives they have their backs to the road. Each time he has looked at one and then away it has turned a little towards him; once Il Primo has gone it turns the whole way, and one of them is pointing. After the dark room one is only a stake. They are never seen to move, nobody mentions them, and nothing comes of them.
+
+On the way to the ditch there are two bare trees with mistletoe in them. One of the balls hangs too low, by a thread, and has roots, and two white berries. If he looks at it and then away, it is hanging in the other tree.
+
 ## The nephew
 Everybody in the house speaks of him as one speaks of a shy relative, and each says he is somebody else's: ask Dario, ask Walter, ask Livia, and it comes back round to Tobia ("Yours, we thought"). He is never the same size twice. From every side what one sees is the back of his head, combed, with the parting going all the way down. When he is about, one keeps a hand on one's face. Nobody says why, and neither does this document: no note, line or ending accounts for him (`js/nephew.js`).
 
-- **Over the fence** (Act I, optional): a board fence in the field on the left, higher than a man, and behind it the back of a head as wide as a cart. It moves when it is not looked at, goes down like a lift, and leaves a comb. Later it is behind the church, and later behind the house, and it has grown.
+- **The beginning** (Act I): nothing of him but one sentence of Il Primo's (*there's a nephew; he's shy; if he turns round, keep a hand on your face*). No words on the picture and no head anywhere.
 - **The watching** (Act II): see *Something is looking*. The first time, on the road, there is a comb.
 - **The bath** (Act II, optional): water running behind a door that was a wall. Somebody kneels and washes his hair; his knees are three metres away at the other end. She asks for a towel. Then the milk is red. The second time the tub is dry and dusty.
 - **The photograph**: all thirteen have a hand on one cheek, because he was cold and they took turns.
@@ -89,7 +94,7 @@ Everybody in the house speaks of him as one speaks of a shy relative, and each s
 - **The hand** (the round room): the fourteenth opening has no glass. The arm goes in, something takes the hand. It is also seen from the other side: boards, a lit hole, somebody sitting with his back to us, and an arm coming in. If he leaves it there it is turned over, a matchbox is put in the palm, and his fingers are closed for him, one at a time. If he takes it back twice, a matchbox is pushed out over the lip.
 - **Good evening** (before the hatch, if he has been in the washroom): all of them hold a cheek, and in Il Primo's chair he turns round. If he ever saw Tobia's face, he has it, a finger too low. If he never did, there is no front.
 
-**How he speaks.** Not in the line at the bottom of the picture, where everybody else speaks. He is breath, a word at a time, on one side of the head and then on the other, and the words are written on the picture, crooked (`js/whisper.js`). He never says *I*, he never says a name, and he puts what comes after before what came first.
+**How it speaks.** Not in the line at the bottom of the picture, where everybody else speaks. A breath, a word at a time, on one side of the head and then on the other, and the words are written on the picture, crooked (`js/whisper.js`). **Not at the beginning.** For the first part of the night there is only the plain and what it looks like. Il Primo goes out, a few minutes pass, and then the house itself begins to say things: not one of them but all of them, and it tells Tobia what none of them would (*there were never thirteen; there was one, and he was afraid*). It never says *I*, it never says a name, and it puts what comes after before what came first. Around the nephew it is about the nephew.
 
 **The rule** (never stated in the game): Il Primo is called the First, and nobody has ever asked him of how many. The nephew is the one who was not counted. He is made of the same stuff and wants nothing. He says what Il Primo thinks and would never be so rude as to say: *he never asks; this is how he asks.* So he is usually heard just before or just after Il Primo has been polite. He is no rival to him and has no plan.
 
@@ -111,7 +116,7 @@ After the seventh there are fourteen pairs of shoes on the bank, the toes to the
 
 ## Something is looking
 
-Six times in a night, never close together, Tobia is seen: from behind some branches, through torn wire, between hanging cloths, through a lattice, a keyhole, a crack with hair growing along it. It has eyelids. He can go on walking while it looks. If he goes to where it was there is one small mark (two dry hollows in the grass, a warm patch on the brick, seven cigarette ends in order of length), and the mark does not say who. It may be the house, Il Primo, Il Bianco, or the nephew. **It is never settled, and no later scene may settle it.**
+Seven times in a night, never close together, Tobia is seen: from inside a sack with a hat on it, early on and before anything has happened; then from behind some branches, through torn wire, between hanging cloths, through a lattice, a keyhole, a crack with hair growing along it. It has eyelids. He can go on walking while it looks. If he goes to where it was there is one small mark (two dry hollows in the grass, a warm patch on the brick, seven cigarette ends in order of length), and the mark does not say who. It may be the house, Il Primo, Il Bianco, or the nephew. **It is never settled, and no later scene may settle it.**
 
 ## The barrow, and what is behind it
 
@@ -120,7 +125,7 @@ Through the tear in the works fence, once Il Primo has gone out: two men in apro
 Behind the barrow there is a door with a light under it (`js/fondo.js`). It is open once.
 
 - **The corridor**: the same on the left as on the right. At the end a man in a paper hat, sitting with his back turned. The lamps go out behind Tobia one at a time. When they come on the hat is on the chair and the man is at the other end, and it is still his back.
-- **The square**: noon, or it has been; the clock says seventeen minutes past three. The plain with the fog taken off it. Three figures made of sacks and darning mushrooms, who look round when they are not looked at. Whoever goes out by one arch comes in by the opposite one. Everything has a shadow but Tobia, and one shadow has nobody at the foot of it. He has to go and stand there. It fits, and then it does something he has not done.
+- **The yard**: noon, or it has been. A threshing floor between two barns, which are the same barn; some washing on a line, and one of the sheets will have to be boiled again; then a field, and scarecrows in rows as far as there is any field, with their backs to him. The ones in the first row look round when they are not looked at, and their shadows do not. Whoever goes out on one side comes in on the other. Everything has a shadow but Tobia, and in the first row there is a place, with a shadow and nobody at the foot of it. He has to go and stand there. It fits, and then it does something he has not done.
 - **The dark**: a pale head explains, gently, about a house where the sheets were boiled on Mondays. It is the nearest the game comes to saying what the thirteen believe: *people will tell you it is hatred. Hatred is dirty. It is hot water, and people who do not like waste.* Then the light goes on, and it is a celeriac on a shelf. It says one more thing.
 
 ## The lit window
@@ -159,7 +164,7 @@ The land outside is composed like a church. The road is the nave.
 
 - **The axis.** Lamps and pollarded mulberries stand in pairs down both sides of the road, the farmhouse closes it, and behind its roof, on the same line, stands a bell tower with no church under it. Its clock is lit. It says 03:17 all night.
 - **The fog** lies on the fields in sheets, waist high. It opens round whoever stands in it, and it takes the colour of whatever lamp is over it. It rises with fear, and it rises for good when Il Primo has gone.
-- **The santelle.** Three votive shrines, each at the end of its own axis, each holding one thing back. By the road, between two mulberries and in front of the barn's middle arch, the Madonna's face has been scraped off, among thirteen tin hearts. By the ditch, she has bled from the nose; *it is the iron in the wall*. In the graveyard there is no Madonna, only her pale shape and a reel of tape. Tobia has to light the one on the road, and can light the others. When Il Primo goes out, the lamps go out too, and there are fourteen hearts.
+- **The santelle.** Three votive shrines, each at the end of its own axis, each holding one thing back. By the road, between two mulberries with nothing behind it but the field, the Madonna's face has been scraped off, among thirteen tin hearts. By the ditch, she has bled from the nose; *it is the iron in the wall*. In the graveyard there is no Madonna, only her pale shape and a reel of tape. Tobia has to light the one on the road, and can light the others. When Il Primo goes out, the lamps go out too, and there are fourteen hearts.
 - Only the lamp on the road is needed to go on. Nothing here is explained.
 
 ## Tone and rules

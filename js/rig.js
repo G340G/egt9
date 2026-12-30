@@ -16,7 +16,7 @@ const bx = (w, h, d, m) => { const mesh = new THREE.Mesh(new THREE.BoxGeometry(w
 const M = (c, r = 0.85, extra = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: r, ...extra });
 
 export const CAST = {
-  first:  { label: 'THE FIRST', h: 1.78, w: 0.95, skin: 0xc9b29c, hair: ['short', 0x2a2420], top: [0x23262b, 'jacket', 0xcfccc2], legs: 0x2c2c30, shoes: 0x0e0e0f, f0: 108 },
+  first:  { label: 'THE FIRST', h: 1.78, w: 0.95, skin: 0xc9b29c, hair: ['short', 0x2a2420], top: [0x23262b, 'jacket', 0x5b5852], legs: 0x2c2c30, shoes: 0x0e0e0f, f0: 108 },
   mano:   { label: 'MANO', h: 1.6, w: 1.08, skin: 0xc8a68a, hair: ['knot', 0x1e1714], top: [0x6e2a26, 'cardigan', 0x9a9a92], legs: 0x24242a, shoes: 0x2a2a2a, f0: 205 },
   bardo:  { label: 'BARDO', h: 1.76, w: 1.0, skin: 0xd2b49a, hair: ['curls', 0x1a1410], top: [0x5a4c3e, 'cardigan', 0x6c7f94], legs: 0x3a3a3c, shoes: 0x5a4636, f0: 118 },
   filo:   { label: 'FILO', h: 1.8, w: 1.18, skin: 0xd0aa8e, hair: ['crop', 0x2a221c], top: [0x6a6f72, 'apron', 0xe6e4dc], legs: 0x1a1a1c, shoes: 0x111111, f0: 112, stubble: true },

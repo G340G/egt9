@@ -3,7 +3,7 @@
 import { open, quit } from './harness.mjs';
 const G = await open(); let bad = 0; const say = (ok, what, more = '') => { console.log(`${ok ? '✓' : '✗'} ${what}${ok ? '' : ' ' + more}`); if (!ok) bad++; };
 const W = (f, a) => G.ev(f, a), free = () => G.until(() => window.__t.free() && window.__epi.ctx.quiet(), { max: 60 }), into = (z, p) => G.ev(([z, p]) => window.__epi.enterZone(z, p), [z, p]);
-await W(() => { const E = window.__epi; E.enterZone('road', [0, 0, 14]); E.storyFlags.add('visited-home'); }); await free();
+await W(() => { const E = window.__epi; E.enterZone('road', [0, 0, 14]); E.storyFlags.add('visited-home'); E.storyFlags.add('primo-gone'); }); await free();
 await W(() => { const E = window.__epi; E.playerAnchor.position.set(-20, 0, 1); E.camera.rotation.set(0, Math.atan2(11, 4), 0); });
 say(await G.until(() => { const s = window.__epi.seeming(); return s.L[0].met && s.grain() > .2; }, { max: 20 }), 'from the road the coat is somebody');
 await W(() => { window.__epi.playerAnchor.position.set(-29.6, 0, -1.6); }); await G.run(2.5); say(await W(() => window.__epi.seeming().L[0].known && window.__epi.seeming().grain() < .1), 'from near it is a coat');

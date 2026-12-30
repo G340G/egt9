@@ -201,7 +201,7 @@ export function createCarton(ctx, G) {
     const r = rite(); if (S.field || !r.ropeSpot) return; S.field = true; const P = r.ropeSpot, Z = ctx.zones.road, g = new THREE.Group(); Z.group.add(g); let s = 11; const rnd = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
     // twelve along the bank among the reeds, sunk to the neck, and one pushed down over the top of the stake
     for (let i = 0; i < 12; i++) { const m = build(true); m.position.set(P.x - 1.6 - (i % 6) * .56 - rnd() * .26, -.012 + rnd() * .022, P.z + .42 + (i > 5 ? .55 : 0) + rnd() * .2); m.rotation.set((rnd() - .5) * .3, rnd() * 6, (rnd() - .5) * .3); g.add(m); S.planted.push(m); }
-    if (r.ropeCap) { const m = build(true); m.position.copy(r.ropeCap.position).y += .03; m.rotation.copy(r.ropeCap.rotation); g.add(m); r.ropeCap.visible = false; S.planted.push(m); }
+    if (r.ropeCap) { const m = build(true); r.ropeCap.updateWorldMatrix(true, false); r.ropeCap.getWorldPosition(m.position).y += .03; r.ropeCap.getWorldQuaternion(m.quaternion); g.add(m); r.ropeCap.visible = false; S.planted.push(m); }
     const at = V(P.x - 2.9, .1, P.z + 1.2), o = new THREE.Object3D(); o.position.copy(at); g.add(o); S.hole = V(P.x - 2.5, 0, P.z + 1.55);
     const it = { id: 'milk-earth', type: 'social', object: o, point: at, radius: 2.6, get prompt() { return S.at === 'tobia' ? '[ E ] THE EARTH' : '[ E ] THE WHITE ONES'; }, run: () => S.at === 'tobia' ? stake() : line(F.has('milk-staked') ? '(Fourteen. Yours is the clean one.)' : S.done ? '(They are not markers. BIANCO, and BIANCO, and BIANCO, up to the neck in the bank, with their straws up.)' : '(Field markers, white-topped. Somebody has used a great many of them, and all in one place.)') };
     Z.interactables.push(it);

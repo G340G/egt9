@@ -122,12 +122,13 @@ The lamps in the Bassa are orange, and an orange picture is a comfortable one. A
 - **Three things are left**: black as a shape and not as a shadow, the white of an old shirt, and one red, joined up, which is always wet.
 - **The foreground is in the way.** A fence, branches, a shoulder, his own fingers: a quarter of the picture or more, and out of focus.
 - **A long lens and nothing written.** 24 to 36 degrees; the interface goes away (`#hud.pic`); one thing moves, slowly.
-- **The round room** is boards of bone and boards of black all the way up, with holes at the level of the floor that are black and not lit, and light only from the top.
-- **Out of doors it is still the world.** Walking about on the road or in the forest he has colours: a green fog and orange lamps. They go at the cut to a scene and come back at the cut out of it (`tone(t)` in `js/deaths.js`).
+- **The round room** is boards all the way up into the dark, lit from the level of the floor: fourteen clouded panes, a little orange on the wood next to them, the straw, and what has run to the drain. Dim. It is the only warm room in the night, and that is what is wrong with it.
+- **Out of doors it is still the world.** Walking about he has colours, but tired ones: brown fog and lamps that are nearly brown. Nothing outside is brighter than the light over the arch. They go at the cut to a scene and come back at the cut out of it (`tone(t)` in `js/deaths.js`).
 - **Fire is white.** The flames are bone and the people in front of them are black; what is red is what is burning.
 - **What seems.** No apparitions. The picture is poor enough (grain, low light, distance) for a coat to be a man, and the game uses that instead of a monster. From near it must be plainly a thing, and well made. The way into the crack in the wall is one move of the camera and a lens that loses the plaster and finds the lamp behind it.
 - **Framed by whoever is looking.** Branches, wire, a lattice, a keyhole, cloth, a crack with hair on it: black, soft, taking up more than half the picture, with Tobia small and in focus in what is left. Never show what is behind the frame.
 - **Symmetry is a threat.** One vanishing point, the same on the left as on the right, and one thing in the middle that should not be there. The corridor, the bath, the two men at the barrow.
 - **Tilt-shift is for being shut in.** A narrow band is sharp and the rest swims: small rooms, and scenes watched from above. Never on the road.
-- **One place in full colour.** The square: ochre, teal, hard black shadows, no grain to hide in. It frightens because everything can be seen.
+- **One place with no dark in it.** The yard: a drained sky, pale earth, long shadows that are only flat shapes. It frightens because everything can be seen and it goes on. The mood of an empty noon, and no quotation of anybody's picture.
+- **One thing at a time in a field.** On the left of the road there is a shrine, a willow, and then fog, with somebody small standing in it. No building and no fence.
 - **Walls go up into black.** Where a room is tall one does not see where it stops.

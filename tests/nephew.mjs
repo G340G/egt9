@@ -1,13 +1,13 @@
-// EPISTASSI — the nephew: the fence, the watching, the bath, the legs, the table (egt9).   node tests/nephew.mjs [--part=1|2]
+// EPISTASSI — the nephew: the fields, the watching, the bath, the legs, the table (egt9).   node tests/nephew.mjs [--part=1|2]
 import { open, quit, args } from './harness.mjs';
 let bad = 0; const say = (ok, t, d = '') => { if (!ok) bad++; console.log(`  ${ok ? '✓' : '✗'} ${t}${d !== '' ? '  ' + d : ''}`); };
 const G = await open(), face = (x, z, tx, tz) => G.ev(([x, z, tx, tz]) => { const E = window.__epi, p = E.playerAnchor.position; p.set(x, 0, z); E.ctx.camera.rotation.set(0, Math.atan2(-(tx - x), -(tz - z)), 0); }, [x, z, tx, tz]);
 const free = () => G.until(() => window.__t.free() && !window.__epi.ctx.linesBusy(), { max: 40 }), has = (f) => G.ev((f) => window.__epi.storyFlags.has(f), f);
 const act = (z, id) => G.ev(([z, id]) => { const i = window.__epi.zones[z].interactables.find(i => i.id === id), ok = !!i && !(i.off?.()); if (ok) i.run(); return ok; }, [z, id]);
 if (args.part !== '2') {
-  await G.ev(() => window.__epi.enterZone('road', [-1, 0, 16])); await face(-1, 16, -21, 1); await G.run(5); say(await has('nephew-seen'), 'a head over the fence');
-  const s0 = await G.ev(() => window.__epi.nephew().B.step); await face(-1, 16, 20, 30); await G.run(4); const s1 = await G.ev(() => window.__epi.nephew().B.step); say(s1 > s0, 'it moves when he looks away', `${s0} → ${s1}`);
-  await face(-9.5, 5.5, -20, 1); await G.run(14); say(await G.ev(() => window.__epi.nephew().B.gone.has('fence') && !!window.__epi.nephew().B.comb), 'close to, it goes down, and leaves a comb');
+  await G.ev(() => window.__epi.enterZone('road', [-1, 0, 16])); await free(); say(!await G.ev(() => window.__epi.nephew().W0.first('t', 'too soon')), 'nobody writes on the picture at the beginning');
+  const yaw = () => G.ev(() => window.__epi.crows().S.list.map(c => c.yaw)); await face(-1, 16, -21, 10); await G.run(3); const y0 = await yaw(); await face(-1, 16, 20, 20); await G.run(4); const y1 = await yaw(); say(y1.some((y, i) => Math.abs(y - y0[i]) > .02), 'a scarecrow has turned while he looked away');
+  await face(-20, -27, -24.4, -32); await G.run(2); await face(-20, -27, 0, -10); await G.run(5); say(await G.ev(() => window.__epi.crows().B.at === 1), 'and the mistletoe is in another tree');
   await G.ev(() => { window.__t.jump('without'); window.__epi.enterZone('road', [-14, 0, -24]); }); await free(); say(await G.until(() => window.__epi.nephew().W.on, { max: 60 }), 'he is seen from behind some branches'); await G.run(9); say(await G.ev(() => !window.__epi.nephew().W.on && !window.__epi.emptying()._tp().shot) && await has('nephew-watched'), 'and is himself again');
   await G.ev(() => window.__epi.enterZone('home', [6.5, 0, .5])); await free(); await G.run(2); say(await act('home', 'nephew-door'), 'the door that was a wall'); await G.run(3); say(await G.ev(() => window.__t.zone()) === 'washroom', 'a washroom');
   say(await G.until(() => window.__epi.nephew().K.phase === 1 && window.__t.free(), { max: 20 }), 'he has the controls again'); say(!await G.ev(() => window.__epi.zones.washroom.interactables.find(i => i.id === 'washroom-out').off()) === false, 'no way out yet');

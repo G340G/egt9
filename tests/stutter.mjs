@@ -47,7 +47,7 @@ for (const z of ['road', 'home', 'church', 'cellar', 'darkroom', 'abattoir'].fil
       M.find(it, () => {}); const r = await window.__run(14); M.drop?.(); M._dropFind?.(); await window.__run(4); return r; }, [z, id, third])); }
 }
 if (!args.only || args.only.includes('nephew')) {   // his scenes, at the moment they begin
-  await say('nephew: the head over the fence', await run(async () => { const E = window.__epi; E.ctx.flags.delete('visited-home'); E.enterZone('road', [-1, 0, 16]); E.camera.rotation.set(0, .9, 0); await window.__run(12); return window.__run(20); }));
+  await say('nephew: out of a sack', await run(async () => { const E = window.__epi; E.enterZone('road', [-1, 0, 16]); E.camera.rotation.set(0, .9, 0); await window.__run(20); E.nephew().watching(.01, 'sack'); return window.__run(30); }), false);
   await say('nephew: the calf on the road', await run(async () => { const E = window.__epi; for (const f of ['visited-home', 'primo-gone']) E.ctx.flags.add(f); E.playerAnchor.position.set(3, 0, 17); E.camera.rotation.set(0, .3, 0); await window.__run(8); E.nephew().startLegs(); return window.__run(24); }));
   await say('nephew: the washroom', await run(async () => { const E = window.__epi; E.nephew().finishLegs(true); E.enterZone('home', [6, 0, 1]); await window.__run(10); E.nephew().washroom(); E.enterZone('washroom', [-2.3, 0, 2.2]); return window.__run(20); }), false);
   await say('nephew: his bath', await run(async () => window.__run(24)));
