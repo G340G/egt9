@@ -216,8 +216,15 @@ export function createViolence(C) {
     if (!sc.res || sc.res === 'none') G.aim(attackerAim(sc, k === 'grip' ? 1.75 : 1.3), Math.min(1, dt * (sc.behind ? 7 : 5)));
     n.lookAt = G.camera.getWorldPosition(v3());
     const fwd = (dist) => { const dx = p.x - sc.base.x, dz = p.z - sc.base.z, d = Math.hypot(dx, dz) || 1; n.object.position.x = sc.base.x + dx / d * dist; n.object.position.z = sc.base.z + dz / d * dist; };
-    const t = sc.t, r = sc.res, rt = sc.rt;
-    if (k === 'knife' || k === 'thrust') {
+    const t = sc.t, r = sc.res, rt = sc.rt, held = !r && Rf?.chain;
+    // he has hold of the arm: from here until it is settled two people push at the same thing, slowly, and neither of them lets go
+    if (held) {
+      if (sc.held == null) { sc.held = t; sc.won = 0; } sc.won += ((held.i - held.miss * .8) / Math.max(1, held.steps.length) - sc.won) * Math.min(1, dt * 5);
+      const u = t - sc.held, in_ = ease(u / .22), push = .5 + .5 * Math.sin(u * 2.3), k2 = clamp(.86 - sc.won * .42 + push * .1, 0, 1);
+      if (k === 'knife' || k === 'thrust') { G.peril.pose(n, 'knifeCock', 'knifeThrust', k2); fwd(.4 * in_ - .2 * sc.won + push * .03); }
+      else if (k === 'wrench') { G.peril.pose(n, 'wrenchBack', 'wrenchThrough', k2 * .62); n.object.rotation.y = sc.base.r + .28 - push * .05; fwd(.2 * in_ - .15 * sc.won); }
+      else if (k === 'grip') { G.peril.pose(n, 'gripBehind', 'reachOut', clamp(sc.won * .4 + (1 - push) * .06, 0, 1)); G.peril.PERIL.off.y = -.04; }
+    } else if (k === 'knife' || k === 'thrust') {
       if (!r) {
         if (t < open * .48) G.peril.pose(n, fromPose || 'knifeHold', 'knifeRaise', t / (open * .48));
         else if (t < open) { G.peril.pose(n, 'knifeRaise', 'knifeCock', (t - open * .48) / (open * .52)); fwd(-.12 * ease((t - open * .48) / (open * .52))); }

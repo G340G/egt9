@@ -14,6 +14,7 @@ import { pillMesh, amberVial, scatter as scatterPills } from './pills.js';
 import * as TREES from './trees.js';
 import { easeParam } from './pace.js';
 import { createPrimoNight } from './primo.js';
+import { looseJacket } from './garments.js';
 import { createRise } from './rise.js';
 import { createGore } from './gore.js';
 import { hipsAt, bend, leg, headAt, jointAt } from './pose.js';
@@ -214,7 +215,7 @@ export function createEmptying(G) {
     torchArm(Pb, dt);
     findHands(dt, Pb);
     if (RITE.drown?.pose) RITE.drown.pose(Pb, dt);
-    if (RITE.carry) RITE.carry(Pb, dt);   // egt9: carton.js, the milk in his left hand
+    if (RITE.carry) RITE.carry(Pb, dt);   // egt9: whatever his left hand is doing
     if (RITE.pose) RITE.pose(Pb, dt);   // egt9: white.js, on his hands and knees
     if (drv) driveArms(Pb, drv);
     if (BODY.sickT > 0) { const k = Math.sin(Math.min(1, (6 - BODY.sickT) / 1.2) * Math.PI / 2) * (BODY.sickT < 1 ? BODY.sickT : 1); Pb.spine.rotation.x += .95 * k; Pb.head.rotation.x = Pb.head.rotation.x * (1 - k) + .35 * k; }
@@ -506,15 +507,11 @@ export function createEmptying(G) {
     const add = (o, x, y, z, rx = 0, ry = 0, rz = 0, par = g) => { o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.castShadow = true; par.add(o); return o; };
     // the chair: a kitchen chair, not one of the plastic ones
     const wood = new THREE.MeshStandardMaterial({ color: 0x4a3324, roughness: .9 });
-    add(new THREE.Mesh(new THREE.BoxGeometry(.44, .04, .42), wood), 0, .45, 0); add(new THREE.Mesh(new THREE.BoxGeometry(.44, .5, .03), wood), 0, .72, -.2);
+    add(new THREE.Mesh(new THREE.BoxGeometry(.44, .04, .42), wood), 0, .45, 0); for (const sx of [-1, 1]) add(cyl(.014, .019, .5, wood), sx * .2, .72, -.2); for (const [y, h] of [[.93, .075], [.79, .05], [.65, .05]]) add(new THREE.Mesh(new THREE.BoxGeometry(.39, h, .018), wood), 0, y, -.2);
     for (const sx of [-.19, .19]) for (const sz of [-.18, .18]) add(cyl(.018, .018, .45, wood), sx, .225, sz);
-    // egt9: nobody in it, and no bones either. His jacket over the back, worn to the shape of him, and a hollow in the cushion
-    const jk = new THREE.MeshStandardMaterial({ color: 0x5a5240, roughness: 1, side: THREE.DoubleSide }), spine = new THREE.Group(); spine.position.set(0, .54, -.2); g.add(spine);
-    const panel = (w0, w1, h, bulge) => { const q = new THREE.PlaneGeometry(1, h, 12, 10), p = q.attributes.position; for (let i = 0; i < p.count; i++) { const v = p.getY(i) / h + .5, u = p.getX(i); p.setXYZ(i, u * (w0 + (w1 - w0) * v), p.getY(i) - Math.abs(u) ** 2 * v * .12, bulge * (1 - u * u * 4) + Math.sin(u * 19 + v * 3) * .006 * (1 - v)); } q.computeVertexNormals(); return new THREE.Mesh(q, jk); };
-    const back = add(panel(.5, .44, .56, -.03), 0, .17, -.035, 0, 0, 0, spine); add(panel(.5, .44, .5, .03), 0, .2, .04, 0, 0, 0, spine);
-    { const sh = add(new THREE.Mesh(new THREE.CapsuleGeometry(.042, .34, 5, 12), jk), 0, .435, 0, 0, 0, Math.PI / 2, spine); sh.scale.set(.8, 1, 1.15); }
-    for (const sd of [-1, 1]) add(new THREE.Mesh(new THREE.CapsuleGeometry(.047, .42, 5, 10), jk), sd * .235, .19, .005, .05, 0, sd * .06, spine).scale.set(1, 1, .7);
-    add(new THREE.Mesh(new THREE.TorusGeometry(.07, .018, 6, 16, Math.PI * 1.5), jk), 0, .475, .005, Math.PI / 2 - .3, 0, Math.PI * .75, spine);
+    // egt9: nobody in it, and no bones either. His jacket over the back of it, a real one, let fall there, and a hollow in the cushion
+    const hide = G.primoNpc?.()?.rig?.garment?.find(o => o.name === 'open_chest')?.material, jk = hide?.color ? hide.clone() : new THREE.MeshStandardMaterial({ roughness: .7 }); jk.color.set(0x4c3524); jk.roughness = .62; jk.metalness = 0; jk.side = THREE.DoubleSide; const edge = jk.clone(); edge.color.set(0x3c291c);
+    const zip = new THREE.MeshStandardMaterial({ color: 0x8f8468, roughness: .4, metalness: .8 }), coat = looseJacket('wood', (k) => k === 'zip' ? zip : ['lapel', 'collar', 'belt'].includes(k) ? edge : jk); coat.name = 'aurelio-jacket'; g.add(coat);
     { const cu = add(new THREE.Mesh(new THREE.SphereGeometry(.2, 18, 10), new THREE.MeshStandardMaterial({ color: 0x7a3a28, roughness: 1 })), 0, .485, .01); cu.scale.set(1.02, .16, .95); const p = cu.geometry.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) > 0) p.setY(i, p.getY(i) * (.35 + 14 * Math.min(.047, p.getX(i) ** 2 + p.getZ(i) ** 2))); cu.geometry.computeVertexNormals(); }
     const neck = add(new THREE.Object3D(), 0, .4, .02);   // where Dario sets down what he is given: on the cushion
     // his bowl, full, and a spoon nobody has moved
@@ -523,7 +520,7 @@ export function createEmptying(G) {
     const soup = new THREE.Mesh(new THREE.CircleGeometry(.078, 16), new THREE.MeshStandardMaterial({ color: 0x8a6a3a, roughness: .25 })); soup.rotation.x = -Math.PI / 2; soup.position.copy(bw).add(V(0, .02, 0)); Z.group.add(soup);
     Z.solids.push({ minX: g.position.x - .3, maxX: g.position.x + .3, minZ: g.position.z - .3, maxZ: g.position.z + .3 });
     g.updateMatrixWorld(true);
-    const entry = { id: 'aurelio', type: 'social', object: back, point: g.position.clone().setY(.9), radius: 1.6,
+    const entry = { id: 'aurelio', type: 'social', object: coat, point: g.position.clone().setY(.9), radius: 1.6,
       get prompt() { return RITE.aurelio?.whole ? '[ E ] AURELIO' : '[ E ] THE CHAIR AT THE CORNER'; },
       run: () => { G.attend?.(neck.getWorldPosition(V()), { dur: 2.6, fov: 36, tag: 'aurelio' }); G.line(RITE.aurelio.whole ? '(The head is on the cushion. It has been turned toward the stove.)' : '(A chair at the corner. A jacket on it. The bowl is full. It is still warm.)'); raise(.02); } };
     Z.interactables.push(entry);
@@ -946,7 +943,7 @@ export function createEmptying(G) {
   // he says decides whether they walk back up, or come at him: the knife first, then the hands,
   // to put him in the water where the rope was. The ditch ends here; the hospital follows.
   // ---------------------------------------------------------------------------------------------
-  const POEM = ['I sunk', 'As I levitate', 'Thanks to the friend', 'Stone I reconcile:', 'The milk of mine, water sundered!'];
+  const POEM = ['I sunk', 'As I levitate', 'Thanks to the friend', 'Stone I reconcile:', 'The breath of mine, water sundered!'];
   function ditchPair() {
     const ok = (k) => X()?.alive(k) && X().npcOf(k) && !X().dead?.()?.has?.(k);
     const a = ['dario', 'walter', 'franco', 'sergio', 'pino'].find(ok);
@@ -1027,7 +1024,7 @@ export function createEmptying(G) {
       if (RITE.ditch !== D || D.phase !== 'ask') return;
       soc().offerExt('THE DITCH', `${A}${b ? ' and ' + X().nm(b) : ''}, at the top of the bank. They are looking at the rope.`, [
         ['“It’s nothing. A rope. I’ll put it back where it was.”', () => ditchCalm(D, 'back')],
-        ['“‘The milk of mine, water sundered.’ He went in by himself.”', () => ditchCalm(D, 'faith')],
+        ['“‘The breath of mine, water sundered.’ He went in by himself.”', () => ditchCalm(D, 'faith')],
         ['“Somebody held him under. There’s hair in the knot.”', () => ditchWrong(D, 'accuse')],
         ['“I’m taking this to the carabinieri.”', () => ditchWrong(D, 'police')]
       ], { timeout: 16, onTimeout: () => ditchCalm(D, 'silent'), leave: () => ditchWrong(D, 'walked'), lost: false });   // lost behind something else: ditchTick hears the silence and answers it
@@ -1323,6 +1320,7 @@ export function createEmptying(G) {
     const bad = new Set(['primo']);
     const ok = (k) => !bad.has(k) && X()?.alive(k) && X().npcOf(k) && G.people().some(q => q.key === k);
     if (RITE.ditchVictim && ok(RITE.ditchVictim)) return [RITE.ditchVictim, 'neck'];   // v62: the stake goes bad first
+    if (RITE.named && ok(RITE.named)) return [RITE.named, 'glass'];   // egt9: Tobia said the name, at the table (place.js)
     const k = ['ottavio', 'pino', 'livia', 'sergio', 'marta', 'dario', 'franco', 'walter'].find(ok); if (k) return [k, 'glass'];
     // v48: the hospital cannot be skipped, so if the usual ones are gone it is whoever is left at the table
     const any = (k) => k !== 'primo' && X()?.alive(k) && X().npcOf(k) && G.people().some(q => q.key === k);
@@ -1955,7 +1953,7 @@ export function createEmptying(G) {
   // v45: these are not optional. The record in the cellar will not play until each has happened; asking for it
   // early only brings the next one closer. A mission that can no longer happen (too few left alive) is passed.
   const MISSIONS = [
-    ['game', () => !!RITE.gameDone, 'THE TABLE — SIT WITH THEM. SOMETHING IS GOING ROUND.'],
+    ['game', () => !!RITE.gameDone, 'THE TABLE — SIT WITH THEM. A PLACE HAS BEEN LAID.'],
     ['canal', () => !!RITE.canalDone, 'THE DITCH — BEHIND THE FARMHOUSE, ACROSS THE FIELD TO THE SOUTH-WEST: THE DITCH UNDER THE BIG POPLAR. LOOK DOWN INTO THE WATER BY THE WHITE STAKE (E).'],
     ['hospital', () => RITE.hospitalDone && RITE.hospital?.driven && RITE.hospital?.phase !== 'report-due', 'THE HOSPITAL — GO BACK TO THE HOUSE. SOMEBODY IS NOT WELL. TAKE THEM IN THE CAR.'],
     ['plugs', () => !!RITE.plugsDone, 'THE EARPLUGS — GO BACK TO THE TABLE. LISTEN TO THE ROOM.']
@@ -1997,7 +1995,7 @@ export function createEmptying(G) {
     if (RITE.gameDone && !RITE.hemoDone && !RITE.hemoPending && G.flags?.()?.has('station-dario') && G.zoneName() === 'home') { RITE.darioAt ??= now(); if (now() - RITE.darioAt > 90) RITE.hemoPending = 'self'; }
     if (RITE.gameDone) return;
     const round = G.round;
-    if (RITE.round === 'busy') { if (round() !== 'done') return; RITE.round = 'done'; RITE.gameDone = 'milk'; RITE.gameDoneAt = now(); return; }   // the milk has stopped on somebody: that is the whole of the evening's business
+    if (RITE.round === 'busy') { if (round() !== 'done') return; RITE.round = 'done'; RITE.gameDone = 'place'; RITE.gameDoneAt = now(); return; }   // somebody has been told something: that is the whole of the evening's business
     if (!G.introDone() || G.zoneName() !== 'home' || !G.canAct() || X()?.busy()) return;
     if (G.gameReady && !G.gameReady()) return;
     if (armedAt === null) { armedAt = now() + 8; return; }

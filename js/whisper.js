@@ -9,6 +9,7 @@
 // =============================================================================
 export function createWhisper(ctx, G = {}) {
   let el = null; const st = { until: 0, n: 0, heard: [] };
+  // `straight`: what he says when it is not true. Nothing in it leans
   const box = () => { if (!el) { el = document.createElement('div'); el.id = 'whisper'; document.body.appendChild(el); } return el; };
   // one word, breathed: noise through two mouths that do not agree, no voice in it at all
   function breath(word, pan, at) {
@@ -20,10 +21,10 @@ export function createWhisper(ctx, G = {}) {
     seq.forEach((c, i) => { const s0 = t + i / seq.length * d; out.gain.exponentialRampToValueAtTime(.62, s0 + .04); out.gain.exponentialRampToValueAtTime(.16, s0 + d / seq.length * .9); }); out.gain.exponentialRampToValueAtTime(.0001, t + d + .18); src.start(t); src.stop(t + d + .28);
   }
   // `text`: words, with · for where the breath is taken. `at`: where on the picture, [x, y] in hundredths
-  function say(text, { at = null, hold = 3.4, pace = .42 } = {}) {
-    if (G.awake && !G.awake()) return false; const E = box(), side = st.n++ % 2 ? 1 : -1, now = ctx.elapsed; if (now < st.until - 1.2) return false; const parts = text.split(' '), P = at || [side < 0 ? 9 + Math.random() * 6 : 60 + Math.random() * 6, 16 + Math.random() * 26], line = document.createElement('p'); line.style.left = P[0] + '%'; line.style.top = P[1] + '%'; line.style.transform = `rotate(${(side * -(2 + Math.random() * 5)).toFixed(1)}deg)`; line.setAttribute('aria-label', text.replaceAll(' · ', ' '));
+  function say(text, { at = null, hold = 3.4, pace = .42, force = false, straight = false } = {}) {
+    if (!force && G.awake && !G.awake()) return false; const E = box(), side = st.n++ % 2 ? 1 : -1, now = ctx.elapsed; if (now < st.until - 1.2) return false; const parts = text.split(' '), P = at || [side < 0 ? 9 + Math.random() * 6 : 60 + Math.random() * 6, 16 + Math.random() * 26], line = document.createElement('p'); line.style.left = P[0] + '%'; line.style.top = P[1] + '%'; line.style.transform = `rotate(${straight ? 0 : (side * -(2 + Math.random() * 5)).toFixed(1)}deg)`; line.setAttribute('aria-label', text.replaceAll(' · ', ' '));
     let t = 0, y = 0; for (const w of parts) { if (w === '·') { t += pace * 1.5; y += .35; const b = document.createElement('br'); line.appendChild(b); continue; } const s = document.createElement('span'); s.className = 'w'; s.style.animationDelay = t.toFixed(2) + 's'; s.style.marginLeft = (Math.random() * .9).toFixed(2) + 'em';
-      for (const c of w) { const l = document.createElement('i'); l.textContent = c; const odd = Math.random(), flip = odd < .1; l.style.transform = `translateY(${((Math.random() - .5) * .3).toFixed(2)}em) rotate(${((Math.random() - .5) * 26).toFixed(0)}deg) scale(${flip ? '-1,1' : `1,${(.85 + Math.random() * .4).toFixed(2)}`})`; s.appendChild(l); } line.appendChild(s); breath(w, side * (.95 - (t * .3) % 1.1), t + .03); t += pace * (.7 + w.length * .07); }
+      for (const c of w) { const l = document.createElement('i'); l.textContent = c; const odd = Math.random(), flip = odd < .1; if (!straight) l.style.transform = `translateY(${((Math.random() - .5) * .3).toFixed(2)}em) rotate(${((Math.random() - .5) * 26).toFixed(0)}deg) scale(${flip ? '-1,1' : `1,${(.85 + Math.random() * .4).toFixed(2)}`})`; s.appendChild(l); } line.appendChild(s); breath(w, side * (.95 - (t * .3) % 1.1), t + .03); t += pace * (.7 + w.length * .07); }
     line.style.animationDelay = (t + hold - .9).toFixed(2) + 's'; E.appendChild(line); st.until = now + t + hold; setTimeout(() => line.remove(), (t + hold + .4) * 1000); st.heard.push(text); return true;
   }
   const once = new Set(); const first = (id, text, o) => { if (once.has(id)) return false; if (!say(text, o)) return false; once.add(id); return true; };

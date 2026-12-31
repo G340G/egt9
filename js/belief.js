@@ -5,7 +5,7 @@
 // and how the night can end. A sceptic writes measurements; a man who has been taken writes conclusions.
 const ACTS = {
   // towards him                          primo  bianco
-  'drank-his-tea':                        [.14, .02], 'sat-his-chair': [.16, 0], 'seated-them': [.08, 0], 'seated-them-2': [.07, 0], 'chair-unasked': [.10, .02], 'milk-blood': [0, .05], 'milk-staked': [.03, .08], 'asked-whisper': [.05, .01], 'asked-whisper-3': [.09, .02], 'asked-whisper-5': [.10, .04],
+  'drank-his-tea':                        [.14, .02], 'sat-his-chair': [.16, 0], 'seated-them': [.08, 0], 'seated-them-2': [.07, 0], 'chair-unasked': [.10, .02], 'nephew-kept': [.08, .02], 'nephew-told': [0, .06], 'nephew-named': [.04, .08], 'asked-whisper': [.05, .01], 'asked-whisper-3': [.09, .02], 'asked-whisper-5': [.10, .04],
   'prints-end':                           [.05, .02], 'told-prints': [-.04, 0], 'kept-prints': [.08, .02], 'jacket-on': [.24, .04], 'host-spoke': [.14, .02], 'collar-read': [.06, 0], 'collar-tape': [.10, .03], 'jacket-hung': [-.12, -.04], 'saw-the-bridge': [.07, .02],
   // towards it
   'santella-ditch':                       [0, .05], 'santella-graves': [0, .05], 'voicemail': [0, .08], 'marta-mouth': [.03, .04],
@@ -35,7 +35,7 @@ export function createBelief(ctx, G = {}) {
   // the acts are read from what the night already remembers: nothing has to call this file
   function read() {
     const F = ctx.flags, R = ctx.emptying?.RITE || {}, P = ctx.emptying?.primo?._P, T = G.tragedy?.() || {};
-    for (const f of ['drank-his-tea', 'sat-his-chair', 'seated-them', 'seated-them-2', 'chair-unasked', 'milk-blood', 'milk-staked', 'host-spoke', 'prints-end', 'told-prints', 'kept-prints', 'jacket-on', 'collar-read', 'collar-tape', 'jacket-hung', 'marta-mouth', 'ditch-blood', 'sergio-truth', 'gun-killed', 'gun-asked', 'gun-given', 'gun-refused']) if (F.has(f)) act(f);
+    for (const f of ['drank-his-tea', 'sat-his-chair', 'seated-them', 'seated-them-2', 'chair-unasked', 'nephew-kept', 'nephew-told', 'nephew-named', 'host-spoke', 'prints-end', 'told-prints', 'kept-prints', 'jacket-on', 'collar-read', 'collar-tape', 'jacket-hung', 'marta-mouth', 'ditch-blood', 'sergio-truth', 'gun-killed', 'gun-asked', 'gun-given', 'gun-refused']) if (F.has(f)) act(f);
     const n = P?.asked?.size || 0; if (n >= 1) act('asked-whisper'); if (n >= 3) act('asked-whisper-3'); if (n >= 5) act('asked-whisper-5'); if (P?.bridgeSeen) act('saw-the-bridge');
     if (F.has('santella-ditch')) act('santella-ditch'); if (F.has('santella-graves')) act('santella-graves');
     if (ctx.collected.has('voicemail')) act('voicemail'); if (ctx.collected.has('butcher-ledger')) act('ledger-read'); if (F.has('dark-heater')) act('heater');

@@ -45,8 +45,8 @@ Three acts in one night and the morning after. Each mission follows from the one
 
 1. **The road and the porch.** In the mailbox, the first thing on the way in, a newspaper from 1977: thirteen dead in a country church, a tape recorder still running. A few steps on, on the same verge, a santella with her face scraped off and thirteen tin hearts, her lamp going out. Tobia has to light it. If he walks past her, Il Primo sends him back: *nobody comes into this house past her in the dark.* Il Primo waits under the yard lamp with a book and a cigarette. He is kind. He knew Tobia's name before Tobia said it. He walks him in.
 2. **The table.** Il Primo introduces the eleven. Ines feeds Tobia before she asks his name. Ottavio taps the table and waits for the answer through the wood. The house's three objects say what this place is: the *seating list* (fourteen places, the fourteenth line scratched out), the *tuning fork* (Ottavio's proof that there was a sound) and the *carved beam* (Marta's memories, cut until they are no longer true).
-3. **The milk.** One carton goes round the table, a mouthful each, and it is found to be empty in somebody's hand. Il Primo watches and writes in a ledger. The house takes its time: two introductions and one question before it, nothing more. The strangeness comes in waves, with quiet between them, and not all at once.
-4. **He went out for a smoke.** Il Primo gets up, hangs his jacket on his chair and walks the length of the table, touching every chair back. He sets his orange earplugs beside Tobia's plate, bends to his ear and says something, and every sound in the house stops while he says it. *Vado a fumare.* He goes out in his shirt. He does not come back. After one cigarette's worth of time Dario says it: *it was you he spoke to. Where is he?*
+3. **A place has been laid.** The back of a choir stall stands behind Il Primo's plastic chair, and at his right hand there is a small wooden chair with a bowl under a saucer and a comb where the knife should be. After dinner he stands up, opens his arms, counts them, and gets to fourteen. He bends down to the small chair, listens, and passes on what he has been told. For Tobia there is something too, and that is not passed on. Everybody wants to know what it was. The house takes its time: two introductions and one question before it, nothing more. The strangeness comes in waves, with quiet between them, and not all at once.
+4. **He went out for a smoke.** Il Primo is standing at the end of the table and one after the other they put down what they are holding. He takes his jacket off, which nobody at that table has ever seen, and hangs it on his chair. He goes down behind them with one hand on the chair backs, and where the hand goes by a head goes down. He sets his orange earplugs beside Tobia's plate, bends to his ear and says something, and every sound in the house stops while he says it. *Vado a fumare.* The front door opens before he has reached it. What is outside is not the yard: it is white, with no lamp in it. He goes and stands there. His steps go away over the gravel, and he is still in the door, and the white eats him from the feet up. It is the one time Il Bianco is ever seen. After one cigarette's worth of time Dario says it: *it was you he spoke to. Where is he?*
 
 ### Act II — The house without him
 
@@ -88,7 +88,7 @@ Everybody in the house speaks of him as one speaks of a shy relative, and each s
 
 - **The beginning** (Act I): nothing of him but one sentence of Il Primo's (*there's a nephew; he's shy; if he turns round, keep a hand on your face*). No words on the picture and no head anywhere.
 - **The watching** (Act II): see *Something is looking*. The first time, on the road, there is a comb.
-- **The bath** (Act II, optional): water running behind a door that was a wall. Somebody kneels and washes his hair; his knees are three metres away at the other end. She asks for a towel. Then the milk is red. The second time the tub is dry and dusty.
+- **The bath** (Act II, optional): water running behind a door that was a wall. Somebody kneels and washes his hair; his knees are three metres away at the other end. She asks for a towel. Then the water is red. The second time the tub is dry and dusty.
 - **The photograph**: all thirteen have a hand on one cheek, because he was cold and they took turns.
 - **The legs** (after the hospital): a calf on the road, somebody on his hands and one knee trying its legs, Walter measuring. With a hand on his face (hold E) Tobia is left alone. Without it he comes and compares. In the house, from the door to Tobia's chair: a hoof, a foot, a hoof, a foot.
 - **The hand** (the round room): the fourteenth opening has no glass. The arm goes in, something takes the hand. It is also seen from the other side: boards, a lit hole, somebody sitting with his back to us, and an arm coming in. If he leaves it there it is turned over, a matchbox is put in the palm, and his fingers are closed for him, one at a time. If he takes it back twice, a matchbox is pushed out over the lip.
@@ -193,13 +193,24 @@ Tobia tunes instruments: he leaves the note hanging and waits. With people it wo
 
 He can carry that sentence across a kitchen. The house does the rest.
 
-## The milk
+## What he says comes true
 
-BIANCO is a brand of milk. The box has a point where its bottom should be, a maze on its lid with only one way to go, and a straw in the middle of the maze. It cannot be put down, so it goes round the table before the knife does; whoever it runs out on puts his hand on the cloth first. Every mouthful raises the note of the straw by a semitone, and an octave up it is empty. Tobia is the only one at the table who can hear how much is left, and who has only pretended.
+The nephew used to be one more strange thing in a strange house. Now he is the thread. What he says in the second half of the night is said before it happens (`js/place.js`).
 
-The first time it comes to him a drop from his nose falls on the edge of the lid. It takes every turn there is, and goes down the straw, and they watch it go.
+At the table everybody asks Tobia what the small chair told him, and the answer is kept until the end:
+- **He tells them.** They trust him more. From then on he only ever hears the first half of it.
+- **He keeps it.** They trust him less, and he hears all of it.
+- **He says that a name was named.** That one falls ill, and is the first the hospital road is for. And the nephew, who never names anybody, starts to lie to him. When he lies the letters stand up straight.
 
-If it runs out on him nobody will take it from him, and there is nowhere in the house where it will stand. It stands up in the earth. By the rope in the ditch there are thirteen already, and what looked like a painted stake is one of them. They have been out in the fog for years, and the date on all of them is tonight's.
+Before one of them dies he hears how it will go, in an order that only makes sense afterwards (*there will be · a rope · nobody was holding it*). If he understands who it is and speaks to them, they do not go. Somebody else does.
+
+## From where he is seen
+
+Now and then, on the way into a place, the picture is taken from somewhere else: through the pierced wood behind Il Primo's chair, from under a bench across a row of candle ends, from a cupboard with no door, from the gallery that has no ladder, between two trunks, through a shelf of tools (`js/framing.js`). There is one rule for where, and the game does not state it: each of them is a place where a child would fit, and the covered bowl is there too, near the glass. He was there before Tobia. Tobia keeps walking through the picture with his own legs. If he turns round and looks straight at where it is coming from, it is shut in his face and he is told something. If he walks on he is not told.
+
+**The tool room**, partitioned off inside the slaughterhouse, is red. Every tool has its outline in white paint, and for each of them that is dead there is one outline with nothing in it. The trunk is the boot of a car, cut off with care; what is in it has been packed the way one packs for somebody else, and only the hands are iron. In the shaving mirror something stands in the door behind him. It has as many pairs of eyes as there are people left in the house, and one pair closes before the others: that one is next.
+
+**The round room** can be seen now. Cold daylight comes down past a slow fan onto a riveted drum with fourteen ribbed pipes going into it, one from every opening, and nothing coming out except at the bottom, where it drips. It moves with the breathing.
 
 ## His chair
 

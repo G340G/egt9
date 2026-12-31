@@ -466,7 +466,7 @@ export const SOCIAL = {
   gabri: { loyalty: .5, violence: .62, care: .5, distorts: .4, confidant: 'ines', protects: ['ines'],
     cold: ['(He turns his chair so the fridge light is on his back.)', 'Why are you looking at me.'],
     warm: ['You can sit here. The light is enough for two.', 'Ines likes you. That means something. Probably.'],
-    kitchen: { open: 'Move. You are in the light.', help: 'Take me with you. I can carry things. I do not eat much.', pretend: '(He is drinking milk from the carton in the fridge light.) What.' },
+    kitchen: { open: 'Move. You are in the light.', help: 'Take me with you. I can carry things. I do not eat much.', pretend: '(He is eating with his hands, standing up, in the fridge light.) What.' },
     kill: 'Gabri was twenty-one. He said nobody had ever looked at him, and then you had looked at the wrong thing.' },
   walter: { loyalty: .86, violence: .8, care: .2, distorts: .25, confidant: 'dario', protects: [], driver: true,
     cold: ['The cars are full.', '(He measures the distance between you and the door with his eyes.)'],

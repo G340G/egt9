@@ -1,5 +1,5 @@
 // EPISTASSI — still lifes, and a crack in a wall (egt9).
-// The worst of it is quiet. A red thread turning in a bowl of milk that nobody has touched; among the sides of beef,
+// The worst of it is quiet. A red thread turning in a bowl of water that nobody has touched; among the sides of beef,
 // one that somebody has dressed in an ironed shirt; and the room behind the plaster, of which a finger's width shows.
 import { createGore } from './gore.js';
 import { buildHand, poseHand } from './anatomy.js';
@@ -8,21 +8,21 @@ export function createStill(G) {
   const canvas = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
   const rng = (s) => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 
-  // ---- the bowl: white, full of milk, and one thread of red in it that goes on turning -------------------
+  // ---- the bowl: white, full of water, and one thread of red in it that goes on turning -------------------
   function bowl(group, x, y, z) {
-    const g = new THREE.Group(); g.position.set(x, y, z); g.name = 'milk-thread'; g.userData.noBatch = true; g.visible = false; group.add(g);
+    const g = new THREE.Group(); g.position.set(x, y, z); g.name = 'bowl-thread'; g.userData.noBatch = true; g.visible = false; group.add(g);
     const pr = [[.03, 0], [.045, .004], [.07, .024], [.092, .055], [.1, .078], [.096, .078], [.088, .056], [.066, .028], [0, .016]].map(p => new THREE.Vector2(...p));
     const pot = new THREE.Mesh(new THREE.LatheGeometry(pr, 40), new THREE.MeshStandardMaterial({ color: 0xd9d4c8, roughness: .34 })); pot.castShadow = pot.receiveShadow = true; g.add(pot);
     const map = canvas(512, 512, (c) => {
       const q = c.createRadialGradient(256, 256, 60, 256, 256, 256); q.addColorStop(0, '#efeadd'); q.addColorStop(.86, '#e6dfcf'); q.addColorStop(1, '#c9c0ae'); c.fillStyle = q; c.fillRect(0, 0, 512, 512); c.lineCap = 'round';
       // it goes in thin, is wound by whatever stirred it, and opens at the end like smoke
       for (let pass = 0; pass < 3; pass++) for (let i = 0; i < 900; i++) { const u = i / 900, a = u * 11.5 + .5, r = 18 + 176 * Math.pow(u, .8) + Math.sin(a * 2.3) * 9 * u, X = 256 + Math.cos(a) * r, Y = 256 + Math.sin(a) * r * .97, w = [14, 6, 2.2][pass] * (.35 + 1.1 * u * (1 - u) * 2 + (pass ? 0 : u * 1.4)); c.fillStyle = [`rgba(190,70,58,${.018 + .012 * u})`, 'rgba(150,18,14,.1)', `rgba(112,4,6,${.75 * (1 - u * .8)})`][pass]; c.beginPath(); c.arc(X, Y, w, 0, 7); c.fill(); } });
-    const milk = new THREE.Mesh(new THREE.CircleGeometry(.0935, 48), new THREE.MeshStandardMaterial({ map, roughness: .22 })); milk.rotation.x = -Math.PI / 2; milk.position.y = .066; milk.receiveShadow = true; g.add(milk);
+    const water = new THREE.Mesh(new THREE.CircleGeometry(.0935, 48), new THREE.MeshStandardMaterial({ map, color: 0x6d726c, roughness: .08 })); water.rotation.x = -Math.PI / 2; water.position.y = .066; water.receiveShadow = true; g.add(water);
     // it reddens with every one of them who is gone, and somebody is laying teeth round it
     const red = new THREE.Mesh(new THREE.CircleGeometry(.0934, 48), gore.wetMat({ transparent: true, opacity: 0, depthWrite: false })); red.rotation.x = -Math.PI / 2; red.position.y = .0665; g.add(red);
     const enamel = new THREE.MeshPhysicalMaterial({ color: 0xe4d9bd, roughness: .3, clearcoat: .5 }), root = new THREE.MeshStandardMaterial({ color: 0xb08a5c, roughness: .8 }), gum = gore.wetMat(), teeth = Array.from({ length: 13 }, (_, i) => { const a = i / 14 * Math.PI * 2 + .4, t = new THREE.Group(), c = new THREE.Mesh(new THREE.SphereGeometry(.0068, 10, 8), enamel); c.scale.set(1, .85, .9); t.add(c); for (const s of [-1, 1]) { const r = new THREE.Mesh(new THREE.ConeGeometry(.0028, .014, 7), root); r.rotation.x = Math.PI / 2; r.position.set(s * .0032, 0, .0098); t.add(r); } const b = new THREE.Mesh(new THREE.SphereGeometry(.0045, 8, 6), gum); b.position.z = .0055; b.scale.set(1.3, .7, .6); t.add(b); t.position.set(Math.cos(a) * .135, .031, Math.sin(a) * .135); t.rotation.y = -a + Math.PI / 2; t.traverse(o => { o.castShadow = true; }); t.visible = false; g.add(t); return t; });
-    const look = G.look(group, x, y + .08, z, 'A bowl of milk', 'It is full to the line. There is one red thread in it, and it is turning. You hold the table still with both hands. It goes on turning.', 1.7); look.off = () => !g.visible;
-    S.bowl = { g, milk, look, red, teeth, n: -1 };
+    const look = G.look(group, x, y + .08, z, 'A bowl of water', 'It is full to the line. There is one red thread in it, and it is turning. You hold the table still with both hands. It goes on turning.', 1.7); look.off = () => !g.visible;
+    S.bowl = { g, water, look, red, teeth, n: -1 };
   }
 
   // ---- the one that is dressed: a man's shirt, washed, starched, and buttoned over a side of beef ----------
@@ -134,8 +134,8 @@ export function createStill(G) {
   function tick(t, step) { const r = S.room; if (!S.on) return; const breath = Math.sin(t * 1.5) * .0035; S.look.pos.set(AT.x + Math.sin(t * .37) * .03 + breath, AT.y + 1.35 + breath, .02); S.look.look.set(AT.x - Math.sin(t * .37) * .2, AT.y + 1.34, -3); r.men[0].position.x = -.52 + Math.sin(t * .31) * .05; if (r.men[1].visible) r.men[1].position.x = .6 + Math.sin(t * .23 + 1) * .06; const x0 = r.men[1].visible ? 1.3 : .6; r.men[2].position.x = x0 + (.16 - x0) * step; r.men[2].position.y = 1.15 + .42 * THREE.MathUtils.smoothstep(step, .7, 1); }
   function close() { S.on = false; if (S.room) S.room.g.visible = false; S.look = null; }
 
-  function update(dt) { undoing(dt); const b = S.bowl; if (!b) return; b.g.visible = !!G.bloodInMilk(); if (b.g.visible) { b.milk.rotation.z += dt * .21; const n = G.dead(); if (n !== b.n && G.away()) { b.n = n; const k = Math.min(1, n / 5); b.red.material.opacity = n < 2 ? 0 : .3 + .68 * k; const m = n < 2 ? 0 : Math.min(13, (n - 1) * 3); b.teeth.forEach((t, i) => { t.visible = i < m; });
-      if (m) b.look.text = m >= 13 ? 'It is not milk any more. Thirteen teeth are laid round it, roots outwards, all the same distance apart. There is room for one more. Your tongue goes round your mouth and counts.' : `The milk has turned. Somebody has laid ${['', '', '', 'three', '', '', 'six', '', '', 'nine', '', '', 'twelve'][m]} teeth on the cloth beside it, roots outwards, as if they were the beginning of a circle.`; } }
+  function update(dt) { undoing(dt); const b = S.bowl; if (!b) return; b.g.visible = !!G.thread(); if (b.g.visible) { b.water.rotation.z += dt * .21; const n = G.dead(); if (n !== b.n && G.away()) { b.n = n; const k = Math.min(1, n / 5); b.red.material.opacity = n < 2 ? 0 : .3 + .68 * k; const m = n < 2 ? 0 : Math.min(13, (n - 1) * 3); b.teeth.forEach((t, i) => { t.visible = i < m; });
+      if (m) b.look.text = m >= 13 ? 'It is not water any more. Thirteen teeth are laid round it, roots outwards, all the same distance apart. There is room for one more. Your tongue goes round your mouth and counts.' : `The water has turned. Somebody has laid ${['', '', '', 'three', '', '', 'six', '', '', 'nine', '', '', 'twelve'][m]} teeth on the cloth beside it, roots outwards, as if they were the beginning of a circle.`; } }
     if (S.sh?.spray) S.sh.spray.tick(dt); if (S.sh?.open > 0 && S.sh.open < 1) opening(Math.min(1, S.sh.open + dt * 1.7)); if (S.sh?.links && S.sh.fall < 1) { S.sh.fall = Math.min(1, S.sh.fall + dt * .9); links(S.sh.fall); } if (S.sh?.glow) S.sh.glow.intensity = 2.2 + Math.sin((S.t += dt) * 9) * .3 + Math.sin(S.t * 23) * .2; }
   return { S, reset, bowl, shirt, open, tick, close, update };
 }

@@ -801,7 +801,7 @@ export function createSociety(G) {
   const later = (sec, fn) => R.timers.push({ at: now() + sec, fn });
   function ch(opts, { timeout = 16, silence = null, leave = null, title = '' } = {}) { G.queueAction(() => offer(title, '', opts, { timeout, onTimeout: silence || (() => {}), leave: leave || silence, lost: false })); }   // v37: taken away, it is not an answer: the request goes back to waiting (cancelInteraction, looseTick)
   function npcOf(k) { if (k === 'primo') return G.firstNpc(); const p = G.people().find(x => x.key === k); if (p) R.npc[k] = p.npc; return R.npc[k] || null; }
-  const M9 = G.mortality, out = (n) => M9.out(n);   // egt9: whoever has left does not come back in, sit down or walk (js/mortality.js)
+  const M9 = G.mortality, out = (n) => M9.out(n) || !!n?._stage;   // egt9: whoever has left does not come back in, sit down or walk (js/mortality.js)
   function alive(k) { if (R.dead.has(k) || M9.list.has(k)) return false; const n = npcOf(k); return !!n && (!n.fate || n.fate === 'present' || n.fate === 'queued'); }
   function sameZone(n) { const Z = zoneOf(G.zone()); return n && n.object.visible && Z && n.object.parent === Z.group; }
   function near(k, r) { const n = npcOf(k); if (!sameZone(n)) return false; const o = n.object.getWorldPosition(new THREE.Vector3()), p = playerPos(); return Math.hypot(o.x - p.x, o.z - p.z) < r; }
@@ -2577,6 +2577,7 @@ export function createSociety(G) {
     for (let i = 0; i < 12; i++) later(7 + i * .7, () => { if (R.intruder !== I || I.phase !== 'above') return; G.audio()?.footstep?.('wood', false, i, Math.max(.05, .7 - i * .06), (i % 2 ? .2 : -.2)); });
     later(16.5, () => { if (R.intruder !== I || I.phase !== 'above') return; I.phase = 'gone'; endIntruder(false); });
   }
+  function still(n) { R.moves = R.moves.filter(m => m.n !== n); n.walking = false; if (n._crowd) n._crowd = null; }
   function hideNpc(n) { n.object.visible = false; n.walking = false; R.moves = R.moves.filter(m => m.n !== n); }
   function wardReturn(I, n) {
     // the steps above stop. Then they come back, fast
@@ -2869,6 +2870,7 @@ export function createSociety(G) {
   function stalkersOnEnter(name) {
     for (const m of stalkers()) {
       const h = m.hunt; if (h.where && h.where !== name) offH(m);
+      h.cd = Math.max(h.cd || 0, DIFF([9, 7, 6, 5]));   // a door has just been opened: nobody is struck on the threshold
       if (name === 'home' && PLANNED.has(m.kind)) {   // back under a roof, back to the plan
         const n = npcOf(m.k); m.hunt = null; m.outT = 0; if (m.v && m.v.stage !== 'after' && m.kind !== 'pit') m.v.stage = m.kind === 'cup' ? 'wait' : 'brew';
         if (n) { n.hunting = false; n.armPose = null; n.stareUntil = 0; G.peril.unwield(n); returnHome(n); } continue;
@@ -3103,7 +3105,7 @@ export function createSociety(G) {
       if (A.t > 12 && !A.w1) { A.w1 = true; G.line('(Your head is heavy. Your nose is bleeding again and you did not feel it start.)'); if (!B.on) startBleed(); }
       if (A.t > 34) { R.armed = null; kill(A.k, 'gas'); }
     } else if (A.kind === 'church') { if (A.t > 13) { R.armed = null; kill(A.k, 'collapse'); } }
-    else if (A.kind === 'abattoir') { const sp = zoneOf('abattoir').spawn; if (A.t > 5.5 && !A.drop) { A.drop = true; G.audio()?.mechanicalTone(300, 60, .5, 'sawtooth', .1, 0); if (Math.hypot(p.x - sp.x, p.z - sp.z) < 2.2) { R.armed = null; kill(A.k, 'hook'); } else { G.line('(The hook comes down where you were standing and swings, and swings.)'); R.armed = null; tense(.4); note(A.k, 'The hoist dropped where you had been standing.'); } } }
+    else if (A.kind === 'abattoir') { const sp = zoneOf('abattoir').spawn; if (A.t > 9 && !A.drop) { A.drop = true; G.audio()?.mechanicalTone(300, 60, .5, 'sawtooth', .1, 0); if (Math.hypot(p.x - sp.x, p.z - sp.z) < 2.2) { R.armed = null; kill(A.k, 'hook'); } else { G.line('(The hook comes down where you were standing and swings, and swings.)'); R.armed = null; tense(.4); note(A.k, 'The hoist dropped where you had been standing.'); } } }
     else R.armed = null;
   }
   // ---- complicity: hold the lamp ------------------------------------------------------------
@@ -3176,13 +3178,28 @@ export function createSociety(G) {
     if (!once('pino-leaving', () => has('pino-turned') || pinoGoes()) && !once('dario-down', darioGoesDown) && !has('canal-asked')) once('sergio-gone-out', sergioCanal);
   }
   function gatherEnded() { pinoGoes(); darioGoesDown(); sergioCanal(); if (R.feudRipe?.signed && !R.feud) { const F = R.feudRipe; R.feudRipe = null; later(25, () => stageFeud(F.a, F.b, F.why)); } }
+  // Whoever is on their feet by the table is on their own side of it. However they came to get up (anger, a hunt, a scene that
+  // only says they are no longer sitting), the chair goes back with them and nobody's body stands inside the wood.
+  function tableGuard(dt) {
+    const T = G.seats(), g = zoneOf('home')?.group; if (!T || G.zone() !== 'home') return;
+    const [cx, cz] = T.top, list = present().map(p => p.npc); for (const m of stalkers()) { const n = npcOf(m.k); if (n && !list.includes(n)) list.push(n); }
+    for (const n of list) {
+      if (!n?.object.visible || n.object.parent !== g || n._stage || n.dead || Math.abs(n.object.rotation.x) > .5) continue;
+      if (n.seated) { n._sat = true; n._back = null; continue; }
+      const o = n.object.position;
+      if (n._sat) { n._sat = false; if (!n._crowd && tableExit(n)) { if (!n._home) n._home = { x: o.x, z: o.z, y: o.y, r: n.object.rotation.y, seated: true, parent: n.object.parent }; n._crowd = { v: 0, t: 0 }; n._back = 0; } }
+      if (n._back != null) { const x = o.x, z = o.z; n._back += dt / (n.rig?.rise?.dur || 1.1); if (!n._crowd) n._back = null; else { pushChair(n, Math.min(1, n._back)); o.x = x; o.z = z; if (n._back > 1) chairAside(n, Math.min(1, (n._back - 1) / .5)); if (n._back > 1.5) n._back = null; } }
+      const hx = .97, hz = 2.78, dx = o.x - cx, dz = o.z - cz, ix = hx - Math.abs(dx), iz = hz - Math.abs(dz);
+      if (ix > 0 && iz > 0) { const st = dt * (.35 + Math.min(ix, iz) * 3); if (ix < iz) o.x += (Math.sign(dx) || 1) * Math.min(ix, st); else o.z += (Math.sign(dz) || 1) * Math.min(iz, st); }
+    }
+  }
   // ---- per frame ---------------------------------------------------------------------
   function updateRequests(dt) {
     if (!R.built) buildRequestWorld();
     for (const t of R.timers.slice()) if (now() >= t.at) { R.timers.splice(R.timers.indexOf(t), 1); t.fn(); }
     // v63: out of a chair, first: stand (the chair pushed back as the body comes up), then turn the chair out of the way, then go
     for (const mv of R.moves) if (mv.rise !== null && mv.rise !== undefined && mv.rise < 1.5 && mv.n._crowd) { const dur = mv.n.rig?.rise?.dur || 1.4; mv.rise += dt / (mv.rise < 1 ? dur : .5); pushChair(mv.n, Math.min(1, mv.rise)); if (mv.rise >= 1) chairAside(mv.n, Math.min(1, (mv.rise - 1) / .5)); mv.n.walking = false; }
-    for (const mv of R.moves.slice()) { if (mv.rise !== null && mv.rise !== undefined && mv.rise < 1.5) continue; const tgt = mv.path[0]; if (!tgt) { R.moves.splice(R.moves.indexOf(mv), 1); mv.n.walking = false; mv.then?.(); continue; } if (tgt[2] === 'door' && !mv.through && doorwayOccupied()) { G.walk(mv.n, mv.n.object.position.x, mv.n.object.position.z, 0, dt); mv.n.walking = false; continue; } if (tgt[2] === 'door') mv.through = true; if (G.walk(mv.n, tgt[0], tgt[1], mv.n.walkSpeed || 1.1, dt, mv.path.length === 1)) mv.path.shift(); else keepApart(mv.n, dt); }
+    for (const mv of R.moves.slice()) { if (mv.n._stage) { still(mv.n); continue; } if (mv.rise !== null && mv.rise !== undefined && mv.rise < 1.5) continue; const tgt = mv.path[0]; if (!tgt) { R.moves.splice(R.moves.indexOf(mv), 1); mv.n.walking = false; mv.then?.(); continue; } if (tgt[2] === 'door' && !mv.through && doorwayOccupied()) { G.walk(mv.n, mv.n.object.position.x, mv.n.object.position.z, 0, dt); mv.n.walking = false; continue; } if (tgt[2] === 'door') mv.through = true; if (G.walk(mv.n, tgt[0], tgt[1], mv.n.walkSpeed || 1.1, dt, mv.path.length === 1)) mv.path.shift(); else keepApart(mv.n, dt); }
     for (const pr of R.promises) if (pr.state === 'open') { const r = pr.check(); if (r) { pr.state = r; note(pr.k, r === 'kept' ? `You kept your word to ${nm(pr.k)}: ${pr.text}.` : `You told ${nm(pr.k)} you would ${pr.text}, and you didn’t.`); if (r === 'broken') affect(pr.k, { g: 1.2, t: -1.2 }); if (r === 'broken' && pr.id === 'skull') gesture('skull-delay', { seenBy: ['dario'] }); } }
     if (R.pendingNews?.length && G.zone() === 'home') { R.pendingNews.forEach(l => G.line(l)); R.pendingNews = []; }
     if (has('thermos-left') && !has('thermos-given') && now() - R.thermosLeft > 100) leftThermosDrunk();
@@ -3349,7 +3366,7 @@ export function createSociety(G) {
     // rumours travel whether or not Tobia is in the room
     for (const r of S.rumours) if (!r.dead && !r.done && now() >= r.at && R.huddle?.r !== r) { if (!r.napkin && huddleFor(r)) continue; r.done = true; tellRumour(r); }
     S.rumours = S.rumours.filter(r => (!r.done && !r.dead) || R.huddle?.r === r);
-    updateUI(dt); updateBleed(dt); updateRequests(dt);
+    updateUI(dt); updateBleed(dt); updateRequests(dt); tableGuard(dt);
     if (R.passThrough) { const n = R.passThrough; R.passThrough = null; n._skipGate = true; G.talk(n); }
     if (S.seated) { G.camera.position.y = 1.12; if (G.zone() !== 'home') S.seated = null; }
     // egt9: he went out in the middle of it. The dinner does not wait for him with its mouth open: whatever it was for has happened
@@ -3386,7 +3403,7 @@ export function createSociety(G) {
     get seated() { return S.seated; }, standExt: () => stand(), get busy() { return B.wipe > 0; }, tenseExt: (v) => tense(v), violence: () => vio(), get distort() { return B.distort; },
     // v41: what the rites of emptying (emptying.js) need from the house
     // v70: he has come to on the porch. Everybody who had made up their mind believes that it is done
-    ext: { comeTo: () => {
+    ext: { still: (n) => still(n), comeTo: () => {
       closeUI('came-to');
       for (const k of Object.keys(R.motives)) if (R.motives[k]?.alive) defuse(k, `${nm(k)} believes it is done.`);
       if (R.intruder) { const I = R.intruder; if (I.lamp) I.lamp.parent?.remove(I.lamp); R.intruder = null; G.darkness?.(0); } G.audio()?.isolate?.(false);

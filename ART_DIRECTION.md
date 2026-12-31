@@ -132,3 +132,12 @@ The lamps in the Bassa are orange, and an orange picture is a comfortable one. A
 - **One place with no dark in it.** The yard: a drained sky, pale earth, long shadows that are only flat shapes. It frightens because everything can be seen and it goes on. The mood of an empty noon, and no quotation of anybody's picture.
 - **One thing at a time in a field.** On the left of the road there is a shrine, a willow, and then fog, with somebody small standing in it. No building and no fence.
 - **Walls go up into black.** Where a room is tall one does not see where it stops.
+
+## Round 8: framing, layers, the red room
+
+- **Framing is a point of view, not a filter.** Real things stand between the lens and Tobia (pierced oak, bottles, hanging blades, candle ends, trunks), always from a child's hiding place, always with the covered bowl in the picture. No blur cards for these.
+- **Layers that do not speak to each other.** The seated people in front, Il Primo at the door behind them, and the white behind him. Nobody at the table turns round.
+- **Symmetry is Il Primo's.** Only he is framed dead centre, with the choir stall as a crown and later the white door. Everybody else is off axis.
+- **Colour.** Brown and ochre in the house, cold steel in the round room, one saturated room only: the oxide red of the tools.
+- **Cloth is cloth.** The two jackets on the chairs are the jacket Il Primo wears, dropped on the chair back by a cloth simulation (`scripts/drape-jacket.mjs`) and baked.
+

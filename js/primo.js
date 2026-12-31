@@ -1,5 +1,5 @@
 // v64 — THE NIGHT IL PRIMO DISAPPEARS.
-// The end of Act I: after the milk, at the table, he sets his orange earplugs beside
+// The end of Act I: after the evening of the small chair, at the table, he sets his orange earplugs beside
 // Tobia's plate, whispers something nobody hears (the whole house drops out), says he is going out
 // for a smoke, leaves his black leather jacket on his chair and goes out in his shirt. He does not
 // come back. Act II is the evidence and what each of them says he whispered; Act III is his place.
@@ -7,6 +7,7 @@
 //
 // Built inside emptying.js (it shares the held-shot camera, the drop-out and the house's hands).
 import { reachArm, poseHand } from './anatomy.js';
+import { looseJacket } from './garments.js';
 export function createPrimoNight(G, H) {
   const THREE = G.THREE, NOTE = 24, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
   const { TP, RITE, X, soc, later, veilTo, dropOut, now, tobiaHead, headOf, npcKey } = H;
@@ -32,40 +33,21 @@ export function createPrimoNight(G, H) {
   // ---------------------------------------------------------------------------------------------
   // the props
   // ---------------------------------------------------------------------------------------------
-  // his jacket: hung by the shoulders over a chair back, or folded once over it
-  function jacketMesh(folded = false) {
-    const g = new THREE.Group(), L = leather(), S = steel();
-    if (!folded) {
-      const back = new THREE.Mesh(new THREE.BoxGeometry(.46, .56, .03), L); back.position.set(0, -.26, -.035); back.rotation.x = .06; g.add(back);
-      for (const sd of [-1, 1]) {
-        const sh = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, .2, 10, 1, false, 0, Math.PI), L); sh.rotation.set(0, 0, Math.PI / 2); sh.position.set(sd * .14, .0, .0); sh.scale.set(1, 1, 1.2); g.add(sh);
-        const sl = new THREE.Mesh(new THREE.CapsuleGeometry(.055, .46, 4, 8), L); sl.position.set(sd * .25, -.3, -.02); sl.rotation.z = sd * .05; g.add(sl);
-        const front = new THREE.Mesh(new THREE.BoxGeometry(.17, .5, .02), L); front.position.set(sd * .13, -.25, .06); front.rotation.x = -.1; g.add(front);
-        const lap = new THREE.Mesh(new THREE.BoxGeometry(.1, .16, .012), L); lap.position.set(sd * .1, -.06, .075); lap.rotation.set(-.15, 0, sd * .5); g.add(lap);
-      }
-      const col = new THREE.Mesh(new THREE.TorusGeometry(.08, .02, 5, 14, Math.PI), L); col.position.set(0, .03, .01); col.rotation.x = -Math.PI / 2; g.add(col);
-      const zip = new THREE.Mesh(new THREE.BoxGeometry(.008, .42, .006), S); zip.position.set(.05, -.24, .072); zip.rotation.z = .08; g.add(zip);
-      const belt = new THREE.Mesh(new THREE.BoxGeometry(.46, .045, .035), L); belt.position.set(0, -.52, -.03); g.add(belt);
-      const buckle = new THREE.Mesh(new THREE.TorusGeometry(.017, .003, 4, 4), S); buckle.position.set(.1, -.52, .075); buckle.rotation.z = Math.PI / 4; g.add(buckle);
-    } else {
-      // folded once, lengthwise, over the top of the back: a thick black fold, the sleeves tucked under
-      const fold = new THREE.Mesh(new THREE.CapsuleGeometry(.06, .4, 4, 10), L); fold.rotation.z = Math.PI / 2; fold.scale.set(1, 1, .6); g.add(fold);
-      for (const sd of [-1, 1]) { const hang = new THREE.Mesh(new THREE.BoxGeometry(.44, .22, .025), L); hang.position.set(0, -.11, sd * .045); hang.rotation.x = sd * .1; g.add(hang); }
-      const zip = new THREE.Mesh(new THREE.BoxGeometry(.4, .006, .006), S); zip.position.set(0, -.2, .06); g.add(zip);
-    }
-    g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-    return g;
+  // his jacket, the same leather and the same cut he wears: on a chair back, held by the collar, or thrown over a chair
+  function jacketMesh(pose = 'chair') {
+    const L = (G.primoNpc?.()?.rig?.garment || []), M = {}, of = (n, alt) => M[n] || (M[n] = (() => { const q = L.find(o => o.name === n)?.userData.leather || L.find(o => o.name === n)?.material, m = (q?.color ? q : alt()).clone(); m.side = THREE.DoubleSide; m.shadowSide = THREE.DoubleSide; return m; })());
+    return looseJacket(pose, (k) => k === 'zip' ? of('open_zip', steel) : ['lapel', 'collar', 'belt'].includes(k) ? of('open_lapel', leather) : of('open_chest', leather));
   }
   // the north chair (his end) and the south chair (Tobia's), found by their place
   function chairAt(x, z) { const g = G.home().group; let best = null, bd = .3; for (const c of g.children) { if (!c.isGroup || c.position.y !== 0) continue; const d = Math.hypot(c.position.x - x, c.position.z - z); if (d < bd) { bd = d; best = c; } } return best; }
   function hangJacket(on) {
     const T = G.seats(); if (!T) return;
-    if (!P.jacket) { P.jacket = jacketMesh(false); const c = chairAt(T.north[0], T.north[1]); if (c) { P.jacket.position.set(0, .9, -.27); c.add(P.jacket); } else { P.jacket.position.set(T.north[0], .91, T.north[1] - .17); G.home().group.add(P.jacket); } }
+    if (!P.jacket) { P.jacket = jacketMesh('chair'); const c = chairAt(T.north[0], T.north[1]); if (c) c.add(P.jacket); else { P.jacket.position.set(T.north[0], 0, T.north[1]); G.home().group.add(P.jacket); } }
     P.jacket.visible = on;
   }
   function foldJacket(on) {
     const T = G.seats(); if (!T) return;
-    if (!P.folded) { P.folded = jacketMesh(true); const c = chairAt(T.south[0], T.south[1]); if (c) { P.folded.position.set(0, .9, -.29); c.add(P.folded); } else { P.folded.position.set(T.south[0], .92, T.south[1] + .17); G.home().group.add(P.folded); } }
+    if (!P.folded) { P.folded = jacketMesh('thrown'); const c = chairAt(T.south[0], T.south[1]); if (c) c.add(P.folded); else { P.folded.position.set(T.south[0], 0, T.south[1]); P.folded.rotation.y = Math.PI; G.home().group.add(P.folded); } }
     P.folded.visible = on;
   }
   // the dark window behind his shoulder (the west wall, by Tobia's end): black glass, the lamp in it,
@@ -93,6 +75,22 @@ export function createPrimoNight(G, H) {
     P.window = { g, boots };
     return P.window;
   }
+  // Il Bianco, in the door of the house: a leaf that opens inwards by itself, a white with no lamp and no distance in it,
+  // the same white a hand's breadth in front of whoever stands there, and what it does to the floor
+  const FOG = 'float h(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5);} float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);} float fb(vec2 p){return ns(p)*.5+ns(p*2.1+7.)*.3+ns(p*4.3+3.)*.2;}';
+  function white() {
+    if (P.white) return P.white;
+    const g = new THREE.Group(); g.position.set(0, 0, 8.72); g.userData.noBatch = true; G.home().group.add(g);
+    const vert = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', mk = (frag) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, uniforms: { t: { value: 0 }, on: { value: 0 } }, vertexShader: vert, fragmentShader: 'varying vec2 vUv; uniform float t, on;' + FOG + 'void main(){' + frag + '}' });
+    const back = new THREE.Mesh(new THREE.PlaneGeometry(1.24, 2.4), mk('float n = fb(vUv * vec2(2.4, 3.2) + vec2(t * .05, -t * .03)); vec3 c = mix(vec3(.62, .7, .76), vec3(1.25, 1.3, 1.32), smoothstep(.15, .75, n + vUv.y * .2)); gl_FragColor = vec4(c * on, 1.);')); back.rotation.y = Math.PI; back.position.set(0, 1.22, .02); g.add(back);
+    const veil = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.7), mk('vec2 q = vec2(vUv.x - .5, vUv.y) * vec2(2.6, 2.7); float n = fb(vUv * vec2(4., 4.6) + vec2(-t * .06, -t * .1)), e = smoothstep(.5, .4, abs(q.x)) * smoothstep(2.16, 2.02, q.y); float lo = 1.3 - on; float a = smoothstep(lo, lo + .3, n * .9 + (1. - vUv.y) * .55 + abs(q.x) * .7); gl_FragColor = vec4(vec3(1.02, 1.08, 1.11), a * e * min(1., on * 4.));')); veil.rotation.y = Math.PI; veil.position.set(0, 1.27, -1.0); veil.renderOrder = 6; g.add(veil);
+    const wood = new THREE.MeshStandardMaterial({ color: 0x2a2019, roughness: .9 }), leaf = new THREE.Group(); leaf.position.set(-.6, 0, -.05); g.add(leaf);
+    for (let i = 0; i < 6; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(.196, 2.36, .05), wood); b.position.set(.1 + i * .2, 1.2, 0); b.castShadow = true; leaf.add(b); } for (const y of [.42, 1.9]) { const b = new THREE.Mesh(new THREE.BoxGeometry(1.14, .12, .035), wood); b.position.set(.6, y, -.04); leaf.add(b); }
+    const lamp = new THREE.SpotLight(0xdcecf4, 0, 16, .62, .8, 1.1); lamp.position.set(0, 1.9, .9); lamp.target.position.set(-1.2, 0, -6); lamp.castShadow = false; lamp.position.z += 8.72; lamp.target.position.z += 8.72; G.home().group.add(lamp, lamp.target);
+    const tex = G.canvasTex(128, 512, (c, w, h) => { c.clearRect(0, 0, w, h); for (let i = 0; i < 2600; i++) { const v = Math.random(), sp = .16 + v * .34; const x = w / 2 + (Math.random() + Math.random() - 1) * w * sp, r = 3 + Math.random() * 12, a = .05 * (1 - v) + .01; const gr = c.createRadialGradient(x, v * h, 0, x, v * h, r); gr.addColorStop(0, `rgba(235,244,248,${a * 2})`); gr.addColorStop(1, 'rgba(235,244,248,0)'); c.fillStyle = gr; c.fillRect(x - r, v * h - r, r * 2, r * 2); } });
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 7.2), new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, fog: true })); floor.rotation.set(-Math.PI / 2, 0, -.62, 'YXZ'); floor.rotation.order = 'YXZ'; floor.rotation.set(-Math.PI / 2, .62 + Math.PI, 0); floor.position.set(-2.1, .012, -2.9); g.add(floor);
+    g.visible = false; P.white = { g, back, veil, leaf, lamp, floor, U: back.material.uniforms, V: veil.material.uniforms }; return P.white;
+  }
   // his shirt: the jacket comes off (the leather shell and its steel hide; the sleeves go white)
   function shirtsleeves(n) {
     const R = n?.rig; if (!R) return;
@@ -111,8 +109,9 @@ export function createPrimoNight(G, H) {
   // THE DISAPPEARANCE — the cutscene at the table
   // ---------------------------------------------------------------------------------------------
   function ready() {
+    if (!P.white && G.home() && G.seats()) white();   // its lamp is in the house from the beginning, dark
     if (has('primo-gone') || P.scene || !RITE.gameDone) return false;
-    const since = now() - (RITE.gameDoneAt ?? now());   // egt9: the milk has stopped on somebody, and then nothing at all happens for a while
+    const since = now() - (RITE.gameDoneAt ?? now());   // egt9: something has been said at the table, and then nothing at all happens for a while
     if (since < 50) return false;
     if (G.zoneName() !== 'home' || !G.canAct() || soc()?._req?.scene || soc()?.S?.ui || X()?.busy?.()) return false;
     const p = H.anchor.position, T = G.seats(); if (!T) return false;
@@ -126,9 +125,9 @@ export function createPrimoNight(G, H) {
     const cam = H.cam, save = { p: cam.position.clone(), q: cam.quaternion.clone(), fov: cam.fov };
     buildWindow(); G.clearLines?.(); G.block('primo', true); G.openScene('primo', finish);
     const tx = T.top[0], tz = T.top[1];
-    const S = P.scene = { t: 0, phase: 'rise', pt: 0, n, save, T, i: 0, said: new Set(), path: [[tx - 1.4, tz - 2.7], [tx - 1.45, tz + 2.45], [tx - .58, tz + 2.72]], leg: 0, chair: 0, knock: 0, trail: 1, out: [[tx - .5, tz + 3.7], [-2.2, 7.4], [0, 8.4]], oleg: 0 };
+    const S = P.scene = { t: 0, phase: 'still', pt: 0, n, save, T, i: 0, said: new Set(), path: [[tx - 1.4, tz - 2.7], [tx - 1.45, tz + 2.45], [tx - .58, tz + 2.72]], leg: 0, chair: 0, knock: 0, trail: 1, out: [[tx - .5, tz + 3.7], [-1.9, 6.7], [0, 7.4], [0, 8.12]], oleg: 0 };
     if (n) {
-      n.object.visible = true; n.seated = false; n.object.position.set(tx + .2, 0, tz - 2.95); n.object.rotation.y = 0; n.walking = false; n.lookAt = null;
+      n.object.visible = true; n.seated = false; n.object.position.set(T.north[0], 0, T.north[1] - .62); n.object.rotation.y = 0; n.walking = false; n.lookAt = null;
       const L = G.home().interactables, ix = L.indexOf(n); if (ix >= 0) L.splice(ix, 1);
       H.override?.(n, (Pr, t2, d2) => { const k = S.lean || 0;
         // the hand on the table side goes along the backs of the chairs
@@ -138,6 +137,8 @@ export function createPrimoNight(G, H) {
     G.story({ type: 'v8', t: 0, i: 0, lines: [], quiet: true, skip: (st) => { finish(); }, update: (st, dt) => tick(dt) });
   }
   function coatOff(S) { const n = S.n; S.slip?.L.forEach(o => { if (S.off) o.removeFromParent(); }); if (n) n.bodyPose = null; if (S.coat) { S.coat.removeFromParent(); S.coat = null; } if (S.hung && S.back && n) { n.object.position.copy(S.back[0]); n.object.rotation.y = S.back[1]; S.back = null; } if (P.jacket) P.jacket.rotation.z = 0; }
+  // a turn added to a joint that may or may not have been posed afresh since the last frame
+  const add = (ax) => { let was = null, by = 0; return (j, a) => { const r = j.rotation; if (was !== null && Math.abs(r[ax] - was) < 1e-5) r[ax] -= by; r[ax] += a; was = r[ax]; by = a; }; };
   const shot = (pos, look, fov, roll = 0) => { TP.shot = { pos, look, fov, roll, hide: true }; };
   // one thing at a time: what is said belongs to the picture it is said in
   const say = (S, key, at, text) => { if (S.pt >= at && !S.said.has(key)) { S.said.add(key); G.clearLines?.(); G.line(text); } };
@@ -147,14 +148,23 @@ export function createPrimoNight(G, H) {
     const head = () => n ? headOf(n) : V(tx, 1.6, tz - 2.9);
     const plate = V(tx + .14, T.topY, tz + 2.0);
     const next = (ph) => { S.phase = ph; S.pt = 0; };
+    if (S.phase === 'still') {
+      // the whole length of the table, straight, with him at the end of it and the carved wood round him
+      shot(V(tx, 1.46, tz + 3.55 - S.pt * .05), V(tx, 1.24, T.north[1] - .6), 34);
+      if (S.pt < .1) (X()?.present?.() || []).forEach(q => { const m = q.npc || X().npcOf?.(q.key); if (m && m !== n) { m.lookAt = head().clone().add(V(0, -.05, 0)); (S.eyes ||= []).push(m); } });
+      say(S, 'q1', .5, '(Il Primo is standing. One after the other they put down what they are holding.)');
+      say(S, 'q2', 3.6, 'IL PRIMO: No, no. Eat.');
+      if (S.pt > 6.2) { S.eyes?.forEach(m => { m.lookAt = null; }); next('rise'); }
+      return;
+    }
     if (S.phase === 'rise') {
       // at his end of the table, from across it: he stands, takes the jacket off and hangs it on his chair
       const h = head(); shot(V(tx + .35, 1.38, tz - .6), h.clone().add(V(0, -.18, 0)), 34);
-      say(S, 'r1', .3, '(Il Primo folds his napkin. He stands.)');
+      say(S, 'r1', .3, '(He takes his jacket off. Nobody at this table has ever seen him do it.)');
       // both hands to the lapels; it goes back over the shoulders, down the arms, and is caught by the collar before it lands.
       // Then it is hung: squared on the chair, a shoulder at a time, and one palm down the back of it
       const u = S.pt, ss = THREE.MathUtils.smoothstep, cut = u > 5.4;
-      if (n?.rig && !S.coat) { const T2 = T.north; S.coat = jacketMesh(false); S.coat.visible = false; S.coat.userData.noBatch = true; G.home().group.add(S.coat); S.north = V(T2[0], 0, T2[1]); G.audio()?.mechanicalNoise(.3, 500, .8, .03, 0);
+      if (n?.rig && !S.coat) { const T2 = T.north; S.coat = jacketMesh('held'); S.coat.visible = false; S.coat.userData.noBatch = true; G.home().group.add(S.coat); S.north = V(T2[0], 0, T2[1]); G.audio()?.mechanicalNoise(.3, 500, .8, .03, 0);
         n.bodyPose = (P) => { const q = S.pt; if (S.phase !== 'rise') return; const r = n.object.rotation.y, at = (x, y, z) => { const c = Math.cos(r), d = Math.sin(r), o = n.object.position; return V(o.x + x * c + z * d, y, o.z - x * d + z * c); }, H1 = (P.k || 1), put = (sd, p, pole, w, shape) => { const j = [0, 1].find(a => { const l = n.object.worldToLocal(P.arms[a].sh.getWorldPosition(V())); return Math.sign(l.x) === sd; }) ?? 0; reachArm(P, j, p, pole, w); poseHand(P.arms[j].H, shape, w, .2, P.arms[j].sd); };
           const b = S.hangAt; if (q > 5.4 && b) { // at the chair, from behind it
             for (const sd of [-1, 1]) { const w = sd > 0 && q > 6.9 ? ss(q, 6.9, 7.2) : 0, y = .99 - ss(q, 7.2, 8.6) * .3; put(sd, V(b.x + sd * .2 * (1 - w), w ? y : .99 + Math.sin(q * 3 + sd) * .008, b.z + .05 + w * .05), V(-sd * .8, -.2, -1), 1, w > .5 ? 'open' : 'grip'); } return; }
@@ -165,8 +175,8 @@ export function createPrimoNight(G, H) {
       const C = S.coat; if (C && n) {
         if (u > 2.05 && !S.off) { S.off = true; const K = S.slip; shirtsleeves(n); K?.L.forEach(o => K.parent?.add(o)); G.audio()?.mechanicalNoise(.9, 900, .6, .05, 0); }
         if (S.slip && S.off) { const k = n.rig.k || 1, w = ss(u, 2.05, 3.5); S.slip.cutY.value = (1.66 - .86 * w) * k; if (u > 3.45 && !S.slip.done) { S.slip.done = true; S.slip.L.forEach(o => o.removeFromParent()); C.visible = true; } }
-        if (S.off && !cut) { const dn = ss(u, 2.05, 3.4), up = ss(u, 3.7, 4.6), k = n.rig.k || 1, o = n.object; C.position.set(0, (1.41 - dn * .5) * k, -.03 - dn * .17).lerp(V(.34, 1.24 * k, .3), up); C.position.applyAxisAngle(V(0, 1, 0), o.rotation.y).add(o.position); C.rotation.set(-.16 * dn * (1 - up), o.rotation.y + up * -.7 + Math.sin(u * 5) * .08 * up, Math.sin(u * 6) * .05 * up); C.scale.set(1.06 - .12 * up, 1.02, (1.5 - dn * .7) * (1 - .45 * up)); }
-        if (cut) { if (!S.hung) { S.hung = true; hangJacket(true); C.visible = false; const w = P.jacket.getWorldPosition(V()); S.hangAt = w; S.back = [n.object.position.clone(), n.object.rotation.y]; n.object.position.set(w.x, 0, w.z - .42); n.object.rotation.y = 0; G.audio()?.mechanicalNoise(.35, 700, .8, .05, 0); } P.jacket.rotation.z = Math.sin((u - 5.4) * 7) * .05 * Math.exp(-(u - 5.4) * 2.2); const w = S.hangAt; shot(V(w.x + .62, 1.42, w.z + 2.0), V(w.x, 1.12, w.z), 40); say(S, 'r2', 6.2, '(He squares the shoulders. He does it the way one does it for somebody else.)'); }
+        if (S.off && !cut) { const dn = ss(u, 2.05, 3.4), up = ss(u, 3.7, 4.6), k = n.rig.k || 1, o = n.object; C.position.set(0, (1.41 - dn * .5) * k, -.03 - dn * .17).lerp(V(.34, 1.24 * k, .3), up); C.position.applyAxisAngle(V(0, 1, 0), o.rotation.y).add(o.position); C.rotation.set(-.16 * dn * (1 - up), o.rotation.y + up * -.7 + Math.sin(u * 5) * .08 * up, Math.sin(u * 6) * .05 * up); C.scale.setScalar(1); }
+        if (cut) { if (!S.hung) { S.hung = true; hangJacket(true); C.visible = false; const w = V(T.north[0], .9, T.north[1] - .27); S.hangAt = w; S.back = [n.object.position.clone(), n.object.rotation.y]; n.object.position.set(w.x, 0, w.z - .42); n.object.rotation.y = 0; G.audio()?.mechanicalNoise(.35, 700, .8, .05, 0); } P.jacket.rotation.z = Math.sin((u - 5.4) * 7) * .012 * Math.exp(-(u - 5.4) * 2.2); const w = S.hangAt; shot(V(w.x + .62, 1.42, w.z + 2.0), V(w.x, 1.12, w.z), 40); say(S, 'r2', 6.2, '(He squares the shoulders. He does it the way one does it for somebody else.)'); }
         else { const h2 = headOf(n); shot(V(tx - .1, 1.5, tz - .95), V(h2.x + .05, h2.y - .36, h2.z), 46); }
       } else if (S.pt > 2 && !S.off) { S.off = true; hangJacket(true); }
       if (S.pt > (n ? 8.9 : 4)) { coatOff(S); next('walk'); }
@@ -181,8 +191,12 @@ export function createPrimoNight(G, H) {
         // a knock of the knuckles on every chair back as he passes it
         const z = n.object.position.z; while (S.leg === 1 && S.chair < T.west.length && z > T.west[S.chair][1] - .05) { const v = .05 + S.chair * .006; S.knock = 1; S.chair++; G.audio()?.mechanicalNoise(.045, 620 + S.chair * 40, 5, v, -.2); G.audio()?.mechanicalTone(210, 130, .07, 'triangle', v * .5, -.2); }
       }
+      // where his hand goes by, a head goes down, and comes up again when he is two chairs away
+      if (n && !S.bows) S.bows = (X()?.present?.() || []).map(q => q.npc || X().npcOf?.(q.key)).filter(m => m && m !== n && m.object.visible && m.object.position.x < tx).map(m => { const b = { m, k: 0 }; const nod = add('x'); H.override?.(m, (Q) => nod(Q.head, .5 * b.k)); return b; });
+      S.bows?.forEach(b => { const d = n.object.position.z - b.m.object.position.z, on = d > -.35 && d < 1.5 ? 1 : 0; b.k += (on - b.k) * Math.min(1, dt * (on ? 5 : 1.6)); });
+      say(S, 'w0', .6, '(He goes down behind them, with one hand on the chairs.)');
       say(S, 'w1', 5.2, 'IL PRIMO: Thirteen chairs. (He looks at yours.)');
-      if ((n ? S.leg >= S.path.length : S.pt > 6) || S.pt > 10) { if (n) { const w = S.path[S.path.length - 1]; n.object.position.set(w[0], 0, w[1]); n.walking = false; } S.trail = 0; next('plugs'); }
+      if ((n ? S.leg >= S.path.length : S.pt > 6) || S.pt > 10) { if (n) { const w = S.path[S.path.length - 1]; n.object.position.set(w[0], 0, w[1]); n.walking = false; } S.trail = 0; S.bows?.forEach(b => H.release?.(b.m)); next('plugs'); }
       return;
     }
     if (n && S.phase !== 'exit' && S.phase !== 'after') { const th = tobiaHead(); G.turnN(n, th.x, th.z, dt, 5); }
@@ -211,13 +225,26 @@ export function createPrimoNight(G, H) {
       return;
     }
     if (S.phase === 'exit') {
-      // out, in his shirt; the door does not close all the way
-      shot(V(tx + 1.2, 1.65, tz + 1.4), V(-.6, 1.2, 8.5), 44);
-      if (n) { const w = S.out[S.oleg]; if (w) { if (G.walk(n, w[0], w[1], 1.2, dt, S.oleg === S.out.length - 1)) S.oleg++; } else if (n.object.visible) { n.object.visible = false; G.audio()?.doorCreak?.(); later(.6, () => G.audio()?.mechanicalNoise(.4, 320, .8, .06, 0)); } }
-      if ((!n || !n.object.visible) && !S.gone) { S.gone = true; S.goneAt = S.pt; }
-      if (S.gone && S.pt - S.goneAt > 1.6) next('after');
-      else if (!S.gone && S.pt > 9) { if (n) n.object.visible = false; S.gone = true; S.goneAt = S.pt; }
-      say(S, 'e2', S.gone ? S.goneAt + .3 : 99, '(He has gone out in his shirt.)');
+      // IL BIANCO. The door opens before he has touched it, and what is outside is not the yard: it is only white, it has
+      // no lamp in it, and where it falls there is no sound. He goes and stands in it. His steps go away over the gravel;
+      // what stands in the door is still there. It is the one time it is ever seen
+      if (!S.away) S.away = (X()?.present?.() || []).map(q => q.npc || X().npcOf?.(q.key)).filter(m => m && m !== n && m.object.visible && m.object.position.x > tx + 1.35).map(m => { m.object.visible = false; return m; });   // whoever was standing about is not in this picture
+      const W = white(), A = G.audio(), at = n && n.object.position; W.g.visible = true;
+      if (n && !S.stand) { const w = S.out[S.oleg]; if (w) { if (G.walk(n, w[0], w[1], 1.15, dt, S.oleg === S.out.length - 1)) S.oleg++; } else { S.stand = S.pt; n.walking = false; n.object.rotation.y = 0; } }
+      if (!n && !S.stand) S.stand = S.pt;
+      if (!S.opens && (S.oleg >= 2 || S.pt > 4.5)) { S.opens = S.pt; A?.doorCreak?.(); if (!S.drop2) { S.drop2 = true; later(1.3, () => dropOut(2.6)); } [196, 233, 220, 175].forEach((f, i) => later(4.4 + i * .8, () => A?.mechanicalTone(f, f * .985, 1.3, 'sine', .03, 0))); }   // four of them. Nobody plays the fifth
+      const o = S.opens ? S.pt - S.opens : 0, u = S.stand ? S.pt - S.stand : 0, ss = THREE.MathUtils.smoothstep, shut = S.stand ? ss(u, 10.4, 10.62) : 0;
+      W.leaf.rotation.y = -(ss(o, 0, 3.4) * 1.75) * (1 - shut); W.lamp.intensity = 95 * ss(o, .2, 3.6) * (1 - shut); W.U.t.value = S.pt; W.U.on.value = ss(o, .1, 2.6) * (1 - shut);
+      W.V.t.value = S.pt; W.V.on.value = .64 * ss(u, 1.6, 10) * (1 - shut); W.floor.material.opacity = Math.max(W.floor.material.opacity * (shut ? 1 : .0), .5 * ss(o, .6, 4.4));
+      if (!S.stand || u < .5) shot(V(tx - 1.55, 1.5, tz - .35), V(-1.6, 1.12, 7.2), 40);   // over them, sitting with their backs to it
+      else shot(V(0, 1.32, 3.7 + u * .07), V(0, 1.24, 8.8), 32);
+      if (n && S.stand) { for (let i = 0; i < 9; i++) if (u > 1.7 + i * .52 && (S.st || 0) <= i) { S.st = i + 1; const v = .05 * (1 - i / 9.5); A?.mechanicalNoise(.12, 900 - i * 50, 1.4, v, .2 + i * .04); later(.07, () => A?.mechanicalNoise(.09, 1500, 1.2, v * .5, .2)); }
+        S.turned = ss(u, 7.3, 9.4); if (!S.ov) { S.ov = true; const turn = add('y'); H.override?.(n, (Q) => turn(Q.head, -1.05 * (S.turned || 0))); } }
+      say(S, 'e1', S.opens ? S.opens + .5 : 99, '(The door opens. He has not reached it yet.)');
+      say(S, 'e2', S.stand ? S.stand + 2.3 : 99, '(His steps go away over the gravel.)');
+      say(S, 'e3', S.stand ? S.stand + 6.1 : 99, '(He is still in the door.)');
+      if (shut > .5 && !S.gone) { S.gone = true; if (n) n.object.visible = false; A?.mechanicalNoise(.5, 210, .8, .22, 0); A?.mechanicalTone(70, 38, .5, 'sine', .12, 0); G.clearLines?.(); }
+      if (u > 12.2 || S.pt > 26) { if (n) n.object.visible = false; W.leaf.rotation.y = 0; W.lamp.intensity = 0; W.U.on.value = W.V.on.value = 0; S.gone = true; S.away?.forEach(m => { m.object.visible = true; }); S.away = []; next('after'); }
       return;
     }
     if (S.phase === 'after') {
@@ -229,12 +256,13 @@ export function createPrimoNight(G, H) {
       else shot(V(tx, 1.62, tz + 3.7), c, 30 + Math.min(1, Math.max(0, (S.pt - 6.6) / 4)) * 16);
       say(S, 'a1', .2, G.mortality.them('ines', '(Ines takes his plate. She puts it back.)', '(His plate is still there. One bean on it.)'));
       say(S, 'a3', 3.7, G.mortality.them('walter', 'WALTER: I’m going to change my boots.'));
-      say(S, 'a4', 7, '(His chair. His jacket on it.)');
+      if (P.white) P.white.floor.material.opacity = .5 * Math.max(0, 1 - S.pt / 7);
+      say(S, 'a4', 7, '(His chair. His jacket on it. From the door to your feet the boards are white. Then they are boards.)');
       if (S.pt > 10.4) finish();
     }
   }
   function finish() {
-    const S = P.scene; if (!S) return; P.scene = null; coatOff(S); G.closeScene('primo'); H.rise.stop(); if (S.drop) later(1.5, () => G.audio()?.duckMusic?.(1, 5)); else G.audio()?.duckMusic?.(1, 3);
+    const S = P.scene; if (!S) return; P.scene = null; S.away?.forEach(m => { m.object.visible = true; }); S.bows?.forEach(b => H.release?.(b.m)); S.eyes?.forEach(m => { m.lookAt = null; }); if (P.white) { P.white.g.visible = false; P.white.lamp.intensity = 0; } coatOff(S); G.closeScene('primo'); H.rise.stop(); if (S.drop) later(1.5, () => G.audio()?.duckMusic?.(1, 5)); else G.audio()?.duckMusic?.(1, 3);
     const n = S.n, cam = H.cam;
     TP.shot = null; cam.position.copy(S.save.p); cam.quaternion.copy(S.save.q); cam.fov = S.save.fov; cam.updateProjectionMatrix();
     if (n) { H.release?.(n); if (n.rig) n.rig.stoopIn = 0; n.lookAt = null; G.mortality.remove('primo', 'smoke', { npc: n, fate: 'gone', body: 'hide' }); }
@@ -243,7 +271,7 @@ export function createPrimoNight(G, H) {
     if (P.window) P.window.boots.material.opacity = 0;
     G.endStory(); G.resetLook?.(); G.block('primo', false); TP.snap = true;
     set('primo-gone'); set('first-tea'); set('first-dead'); set('institution-survives'); P.goneAt = now();
-    X()?.truths?.()?.push('After the milk Il Primo set his orange earplugs beside Tobia’s plate, whispered something to him, said he was going out for a smoke, and went out in his shirt. He left his jacket on his chair. He did not come back.');
+    X()?.truths?.()?.push('Later that evening Il Primo set his orange earplugs beside Tobia’s plate, whispered something to him, said he was going out for a smoke, and went out in his shirt. He left his jacket on his chair. He did not come back.');
     G.journal({ id: 'primo-smoke', title: 'He went out for a smoke', description: 'Il Primo went out for a smoke.', kind: 'witness account', zone: 'home' });
     G.journal({ id: 'primo-whisper', title: 'What he whispered', description: 'He bent down to my ear and said something, and every sound in the house stopped while he said it. I did not hear it. I was the only one close enough to hear it. ' + said(), kind: 'witness account', zone: 'home' });
     question();
@@ -510,6 +538,6 @@ export function createPrimoNight(G, H) {
       if (has('primo-gone')) { if (!P.porch) buildPorch(); if (!P.prints) buildPrints(); if (!P.cup) buildCup(); if (G.zones().road && H.SPOT) buildLighter(); }
       porchTick(dt); printsTick(dt); cupTick(dt); jacketTick(dt); inesTick();
     },
-    intercept, epilogue, shirt: (n) => shirtsleeves(n), whispers: () => P.whispers, get busy() { return !!P.scene; }, _start: start, _P: P, _finish: finish
+    intercept, epilogue, shirt: (n) => shirtsleeves(n), whispers: () => P.whispers, get busy() { return !!P.scene; }, _start: start, _tick: tick, _P: P, _finish: finish
   };
 }

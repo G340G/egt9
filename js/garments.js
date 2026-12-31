@@ -10,6 +10,17 @@ try {
 } catch (e) { /* the lofted bodies are used instead */ }
 export const GARMENTS_READY = !!META;
 
+// his leather jacket as a thing by itself: the same cut, let fall by scripts/drape-jacket.mjs on a chair back,
+// from a fist that holds it by the collar, and thrown over a chair
+let JM = null, JB = null; try { const [m, b] = await Promise.all([fetch(new URL('jacket.json', BASE)).then(r => r.ok ? r.json() : null), fetch(new URL('jacket.bin', BASE)).then(r => r.ok ? r.arrayBuffer() : null)]); if (m && b) { JM = m; JB = b; } } catch (e) { /* no jacket on the chair */ }
+export function looseJacket(pose, mats) {
+  const g = new THREE.Group(); if (!JM?.poses[pose]) return g;
+  for (const [k, q] of Object.entries(JM.parts)) { const n = q.n, [a, b] = JM.poses[pose][k], p16 = new Int16Array(JB, a, n * 3), pos = new Float32Array(n * 3), u16 = new Uint16Array(JB, q.uv, n * 2), uv = new Float32Array(n * 2); for (let i = 0; i < n * 3; i++) pos[i] = p16[i] * 1.2 / 32767; for (let i = 0; i < n * 2; i++) uv[i] = u16[i] / 65535 * 4 - 1;
+    const B = new THREE.BufferGeometry(); B.setAttribute('position', new THREE.BufferAttribute(pos, 3)); B.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(JB, b, n * 4), 4, true)); B.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); B.setIndex(new THREE.BufferAttribute(new Uint16Array(JB, q.ix, q.ni), 1));
+    const m = new THREE.Mesh(B, mats(k)); m.name = 'jacket_' + k; m.castShadow = m.receiveShadow = true; g.add(m); }
+  return g;
+}
+
 const cache = {};
 function part(body, name) {
   const key = body + name; if (cache[key]) return cache[key];

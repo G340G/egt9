@@ -187,7 +187,7 @@ class Stuck extends Error {}
 let beat = Date.now(), held = 0;
 async function until(label, goal, { max = 180, chunk = 500, endOk = false, quiet = false } = {}) {
   for (let s = 0, step = chunk; ; s += step / 1000) {
-    if (await page.evaluate(goal)) { if (!quiet) console.log(`  ✓ ${label.padEnd(44)} ${stamp()}`); return; }
+    if (await page.evaluate(goal)) { if (goal === canAct) held = 0; if (!quiet) console.log(`  ✓ ${label.padEnd(44)} ${stamp()}`); return; }
     const st = await state();
     if (st.ended && !endOk) throw new Stuck(`${label}: the game ended (${st.ended})`);
     if (s >= max) throw new Stuck(`${label}: not reached in ${max} s of game time`);
@@ -254,10 +254,10 @@ async function run() {
   // --idle: twenty-five minutes of doing nothing in the house. The deaths he is owed must still be there afterwards
   if (args.idle) { const t0 = gameT; await until('twenty-five minutes of sitting about', new Function(`return (window.__idle = (window.__idle || 0) + 1) > ${25 * 60}`), { max: 1600, chunk: 1000 }); console.log('      · meanwhile: ' + await page.evaluate(() => window.__epi.tragedy.log.map(a => a.slice(0, 2).join(' ')).join(', '))); }
 
-  section('THE MILK');
+  section('A PLACE HAS BEEN LAID');
   await atTable();
-  await until('it goes round the table', () => !!window.__epi.carton().S.on || window.__epi.carton().S.done, { max: 420, chunk: 1000 });
-  await until('it has stopped on somebody', rite('R.gameDone'), { max: 300, chunk: 1000 });
+  await until('he counts them, and gets to fourteen', () => !!window.__epi.laid().S.on || window.__epi.laid().S.done, { max: 420, chunk: 1000 });
+  await until('it has been answered, one way or another', rite('R.gameDone'), { max: 300, chunk: 1000 });
 
   section('THE NIGHT HE WENT OUT FOR A SMOKE');
   await page.evaluate(() => { window.__bot.prefer = /^“Ask /; });   // name somebody: the house turns on them, not on the bot
@@ -303,6 +303,7 @@ async function run() {
   await until('he climbs in', () => { const E = window.__epi, i = E.zones.road.interactables.find(i => i.id === 'lit-window'); if (window.__bot.zone() === 'road') { E.playerAnchor.position.set(21.2, 0, 19.2); if (E.ctx.canAct() && /CLIMB/.test(i.prompt)) i.run(); } return window.__bot.zone() === 'loft'; }, { max: 60 });
   await page.evaluate(() => { window.__bot.prefer = /wind/; window.__epi.playerAnchor.position.set(2.4, 0, 0); });
   await until('somebody asks who is knocking', () => { const L = window.__epi.loft(); if (!L.S.asked && !L.S.open) window.__epi.zones.loft.interactables.find(i => i.id === 'loft-door').run(); return L.S.open; }, { max: 90 });
+  await until('the door has finished opening', canAct, { max: 40 });
   await page.evaluate(() => { const E = window.__epi, i = E.zones.loft.interactables.find(i => i.id === 'needle'); E.playerAnchor.position.set(i.point.x + .8, 0, i.point.z); });
 await page.evaluate(() => { const E = window.__epi; E.zones.loft.interactables.find(i => i.id === 'hand-in').run(); window.__hold = setInterval(() => E.ctx.keys.add('KeyE'), 30); });
   await until('the needle, out of the hand', () => window.__epi.storyFlags.has('has-needle'), { max: 40 }); await page.evaluate(() => { clearInterval(window.__hold); window.__epi.ctx.keys.delete('KeyE'); });
