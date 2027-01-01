@@ -130,3 +130,6 @@ An engineer read the new modules; every finding was a real one and is fixed. The
 ## 7. Limits of what is known
 
 The reports on story, systems and engineering come mostly from reading the code. The playtester's report comes from the running game and may change the order above. Heat on a real computer has not been measured: this machine has no graphics card.
+
+- **A hitch at the wheelbarrow.** `stutter.mjs --only=six` says one shader (instanced, not transparent: probably the drops in `gore.spray`) is still built on the first frame of that scene. It is older than round 10. Everything else in that test is built ahead.
+- **Memory in tests.** A page is about 1.1 GB. More than three at a time and the browser is killed, or scenes run so late that they fail (`nephew`, `stutter`); `removal` needs more than 15 minutes in one go, so run it by `--part=` or `--only=`.
