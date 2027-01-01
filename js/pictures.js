@@ -49,35 +49,34 @@ const P = {
   // all of it
   fill(g, w, h, r) { g.fillStyle = '#f3f0e7'; g.fillRect(0, 0, w, h); stains(g, w, h, r, 26, '190,182,160', .12); g.strokeStyle = 'rgba(150,144,128,.3)'; g.lineWidth = 2; const cx = w / 2, cy = h * .46; for (let i = 0; i < 13; i++) { const a = -Math.PI / 2 + (i + 1) / 14 * TAU; g.beginPath(); g.ellipse(cx + Math.cos(a) * h * .5, cy + Math.sin(a) * h * .34, h * .045, h * .036, 0, 0, 7); g.stroke(); } g.fillStyle = '#a3120b'; g.beginPath(); g.arc(cx, cy - h * .34, h * .0085, 0, 7); g.fill(); }
 };
-export function paint(id, c, w = 1280, h = 720) { c.width = w; c.height = h; const g = c.getContext('2d'), r = rng([...id].reduce((a, q) => a * 31 + q.charCodeAt(0) | 0, 7)); (P[id] || P.guest)(g, w, h, r); if (id !== 'fill') grain(g, w, h, r, ['ear', 'pistol', 'foam'].includes(id) ? .12 : .2); return c; }
+// the weather all of them are in: the same dusk as the field on the first page. How much daylight is taken from each, and how much colour
+const DUSK = { guest: [.1, .2], road: [0, .3], door: [0, .2], water: [.05, .35], pistol: [.52, .2], pills: [.5, .5], empty: [.62, .3], hair: [.12, .45], foam: [.6, .1], ear: [.12, 0], needle: [0, .3], window: [.16, .3], jacket: [.56, .5] };
+function dusk(g, w, h, r, [dark, grey]) {
+  const on = (op, c) => { g.globalCompositeOperation = op; g.fillStyle = c; g.fillRect(0, 0, w, h); };
+  on('saturation', `rgba(128,128,128,${grey})`); on('multiply', `rgba(62,74,84,${dark})`); on('soft-light', 'rgba(70,92,108,.34)');
+  // fog, in long flat pieces; then what a brush or a wet lens would have left
+  g.globalCompositeOperation = 'screen'; for (let i = 0; i < 26; i++) { const x = r() * w, y = h * (.1 + r() * .8), a = w * (.08 + r() * .24); g.save(); g.translate(x, y); g.scale(1, .17); g.fillStyle = rad(g, 0, 0, 0, a, [[0, `rgba(92,108,118,${.05 + r() * .1})`], [1, 'rgba(92,108,118,0)']]); g.fillRect(-a, -a, a * 2, a * 2); g.restore(); }
+  g.globalCompositeOperation = 'source-over'; stains(g, w, h, r, 34, '8,10,11', .24); for (let i = 0; i < 1500; i++) { const x = r() * w, y = r() * h, l = 8 + r() * 60; g.strokeStyle = r() < .5 ? `rgba(6,8,9,${.05 + r() * .09})` : `rgba(168,184,192,${.02 + r() * .045})`; g.lineWidth = .6 + r() * 2; g.beginPath(); g.moveTo(x, y); g.lineTo(x + l, y + (r() - .5) * l * .3); g.stroke(); }
+  on('source-over', rad(g, w / 2, h * .5, h * .25, h * 1.08, [[0, 'rgba(5,6,7,0)'], [1, 'rgba(5,6,7,.82)']]));
+}
+// seen past a branch, when it is out of doors
+const TWIG = { road: 1, empty: 1 };
+export function paint(id, c, w = 1280, h = 720) { c.width = w; c.height = h; const g = c.getContext('2d'), r = rng([...id].reduce((a, q) => a * 31 + q.charCodeAt(0) | 0, 7)); (P[id] || P.guest)(g, w, h, r); if (id === 'fill') return c; dusk(g, w, h, r, DUSK[id] || [.2, .3]); if (TWIG[id]) { tree(g, w * .03, h * 1.06, h * .95, r, { col: '#0a0c0c', lean: .04, w: .024 }); } grain(g, w, h, r, .14); return c; }
 export const PLATES = Object.keys(P);
 
-// ---- the first page: the plain, in January, a little before it is dark. Somebody has laid a table in it ----------------------------------------------------
-export function field(c, w = 1920, h = 1080) {
-  c.width = w; c.height = h; const g = c.getContext('2d'), r = rng(1977), H = h * .6;
-  g.fillStyle = lin(g, 0, 0, 0, h, [[0, '#8f928d'], [.35, '#a9aaa2'], [.6, '#bfbdb1'], [.66, '#a3a298'], [1, '#56564f']]); g.fillRect(0, 0, w, h); stains(g, w, h * .7, r, 70, '66,68,64', .13); stains(g, w, h * .6, r, 24, '226,222,206', .2);
-  // the row of trees along the provinciale, and the far farm with one light
-  const mist = (k, y0 = 0) => { g.fillStyle = `rgba(180,179,169,${k})`; g.fillRect(0, y0, w, H + 6 - y0); };
-  for (let i = 0; i < 46; i++) tree(g, w * (i / 45) + (r() - .5) * 22, H, h * (.055 + r() * .03), r, { col: 'rgba(96,98,94,.55)', cut: i % 3 === 0 }); mist(.34);
-  for (let i = 0; i < 15; i++) tree(g, w * (.02 + i * .07) + (r() - .5) * 30, H + 3, h * (.12 + r() * .06), r, { col: 'rgba(78,80,76,.62)' });
-  { const x = w * .735, y = H + 4, s = h * .05; g.fillStyle = 'rgba(70,70,66,.86)'; poly(g, [[x, y], [x, y - s], [x + s * .9, y - s * 1.62], [x + s * 1.8, y - s], [x + s * 4.6, y - s], [x + s * 4.6, y]]); poly(g, [[x + s * 1.1, y - s * .9], [x + s * 1.9, y - s * 1.5], [x + s * 4.4, y - s * 1.5], [x + s * 4.9, y - s * .95]]); g.fillStyle = 'rgba(70,70,66,.86)'; g.fillRect(x + s * 5.4, y - s * 2.4, s * .5, s * 2.4); g.fillStyle = rad(g, x + s * .9, y - s * .5, 0, s * 1.5, [[0, 'rgba(240,190,96,.95)'], [.1, 'rgba(232,178,92,.5)'], [1, 'rgba(232,178,92,0)']]); g.fillRect(x - s, y - s * 2, s * 4, s * 3); g.fillStyle = '#f4cd86'; g.fillRect(x + s * .8, y - s * .6, s * .2, s * .26); } mist(.16, h * .3);
-  // the ploughed field comes toward us
-  g.fillStyle = lin(g, 0, H, 0, h, [[0, '#a09f94'], [.25, '#7f7e74'], [1, '#33322d']]); g.fillRect(0, H, w, h); for (let i = -70; i <= 70; i++) { const x1 = w * .5 + i * w * .0135, x2 = w * .5 + i * w * .095; g.strokeStyle = `rgba(34,32,26,${.1 + r() * .2})`; g.lineWidth = 2 + r() * 4; g.beginPath(); g.moveTo(x1, H + 4); for (let k = 1; k <= 12; k++) { const u = (k / 12) ** 1.8; g.lineTo(x1 + (x2 - x1) * u + (r() - .5) * 9 * u, H + 4 + (h - H) * u); } g.stroke(); } for (let i = 0; i < 2600; i++) { const u = r() ** .6, y = H + (h - H) * u, s = 1 + u * 7 * r(); g.fillStyle = r() < .3 ? `rgba(206,206,196,${.1 + .25 * r()})` : `rgba(24,22,18,${.1 + .3 * r()})`; g.fillRect(r() * w, y, s * 2, s * .7); }
-  // the two that stand near us, one each side, black and wet
-  tree(g, w * .055, h * .98, h * .98, r, { col: '#23231f', lean: .07, w: .03 }); tree(g, w * 1.0, h * 1.02, h * .8, r, { col: '#2b2b27', lean: -.12, w: .028 });
-  g.fillStyle = lin(g, 0, H - h * .12, 0, H + h * .14, [[0, 'rgba(196,194,182,0)'], [.5, 'rgba(200,198,186,.55)'], [1, 'rgba(196,194,182,0)']]); g.fillRect(0, H - h * .12, w, h * .26);
-  g.fillStyle = rad(g, w * .5, h * .62, h * .1, h * 1.15, [[0, 'rgba(0,0,0,0)'], [.6, 'rgba(20,18,14,.1)'], [1, 'rgba(12,10,8,.72)']]); g.fillRect(0, 0, w, h); grain(g, w, h, r, .16, 90000); return c;
-}
-// the table in the field. `seated`: who has come so far, by place; the last place is ours and has its back to us
-export function supper(c, seated, { w = 1920, h = 1080, hot = -1 } = {}) {
-  c.width = w; c.height = h; const g = c.getContext('2d'), X0 = w * .235, X1 = w * .765, Y = h * .715, n = 13, step = (X1 - X0) / n, s = h * .026, at = []; g.clearRect(0, 0, w, h); const r = rng(41);
-  g.fillStyle = rad(g, w / 2, Y, 0, w * .36, [[0, 'rgba(228,224,206,.34)'], [1, 'rgba(228,224,206,0)']]); g.save(); g.scale(1, .5); g.translate(0, Y); g.fillRect(0, -h, w, h * 3); g.restore();
-  for (let i = 0; i < n; i++) { const x = X0 + step * (i + .5), on = seated.has(i), lift = hot === i ? -4 : 0; at.push([x, Y - s * 2.1]);
-    g.fillStyle = '#26241f'; for (const o of [-.62, .5]) g.fillRect(x + o * s, Y - s * 3.0, s * .12, s * 3); g.fillRect(x - s * .62, Y - s * 3.0, s * 1.24, s * .2); g.fillRect(x - s * .62, Y - s * 2.3, s * 1.24, s * .16);
-    if (on) { g.fillStyle = '#12110f'; person(g, x + (r() - .5) * s * .2, Y - s * (2.5 + r() * .35) + lift, s * (.92 + r() * .16), (r() - .5) * .5, r() * .5); } else { r(); r(); r(); r(); r(); } }
-  // the cloth
-  g.fillStyle = 'rgba(20,18,14,.34)'; g.beginPath(); g.ellipse(w / 2, Y + s * 3.1, (X1 - X0) * .55, s * .9, 0, 0, 7); g.fill(); g.fillStyle = lin(g, 0, Y - s * .3, 0, Y + s * 3, [[0, '#e9e5d6'], [.16, '#dcd7c6'], [.2, '#bdb8a8'], [1, '#8e8a7d']]); g.beginPath(); g.moveTo(X0 - s, Y - s * .3); g.lineTo(X1 + s, Y - s * .3); g.lineTo(X1 + s * 1.5, Y + s * .35); for (let i = 0; i <= 40; i++) { const u = 1 - i / 40; g.lineTo(X0 - s * 1.5 + (X1 - X0 + s * 3) * u, Y + s * (2.5 + .28 * Math.sin(i * 1.7) + .12 * Math.sin(i * 4.1))); } g.lineTo(X0 - s * 1.5, Y + s * .35); g.closePath(); g.fill(); for (let i = 0; i < 40; i++) { const x = X0 - s + (X1 - X0 + 2 * s) * (i + .5) / 40; g.fillStyle = `rgba(60,56,46,${.06 + .12 * (i % 3) / 3})`; g.fillRect(x, Y + s * .4, s * .18, s * 2.05); }
-  for (let i = 0; i < n; i++) { const [x] = at[i]; g.fillStyle = '#f4f0e2'; g.beginPath(); g.ellipse(x, Y + s * .02, s * .42, s * .15, 0, 0, 7); g.fill(); g.fillStyle = seated.has(i) ? '#7a0e09' : '#a39e8e'; g.beginPath(); g.ellipse(x, Y, s * .33, s * .1, 0, 0, 7); g.fill(); if (seated.has(i) && i % 4 === 1) { g.fillRect(x - 2, Y + s * .1, 3, s * (.8 + (i % 3) * .5)); } }
-  // ours, on this side
-  const X = w / 2, B = Y + s * 4.5, k = s * 1.5, full = seated.size >= 13; g.fillStyle = full ? '#1a0504' : '#1c1a17'; for (const o of [-.62, .5]) g.fillRect(X + o * k, B - k * 3.3, k * .13, k * 3.5); for (const y of [3.3, 2.7, 2.1]) g.fillRect(X - k * .62, B - k * y, k * 1.24, k * .2); g.fillRect(X - k * .7, B - k * 1.3, k * 1.44, k * .22); for (const o of [-.7, .62]) g.fillRect(X + o * k, B - k * 1.3, k * .11, k * 1.75); if (seated.has(13)) { g.fillStyle = '#0c0b0a'; person(g, X, B - k * 3.9, k * 1.02, .06, .2); } at.push([X, B - k * 2]); return at;
+// ---- the first page: a field with a table in it, seen from above, through a tree. Two photographs of it, the same but for who is there
+// (scripts/start-picture.mjs). [head x, y, edge of the cloth x, y] of every place, in a picture 1920 wide; the last is ours
+// ----------------------------------------------------
+export const CHAIRS = [[390,715,462,808], [501,694,580,782], [604,674,689,758], [702,656,791,735], [793,639,886,714], [878,622,975,694], [959,607,1058,675], [1035,593,1136,658], [1107,579,1210,642], [1175,566,1280,626], [1239,554,1345,612], [1300,543,1407,598], [1358,532,1466,585], [202,796,216,936]];
+let there = null;
+export const arrive = (then) => { if (!there) { there = new Image(); there.src = 'assets/start-seated.jpg'; } if (there.complete && there.naturalWidth) then(); else there.addEventListener('load', then, { once: true }); };
+// whoever has come is cut out of the second and laid over the first
+export function supper(c, seated, { hot = -1 } = {}) {
+  const w = c.width = 1920, h = c.height = 1080, g = c.getContext('2d'); g.clearRect(0, 0, w, h); if (!there?.naturalWidth) return;
+  const m = document.createElement('canvas'), q = m.getContext('2d'); m.width = w; m.height = h;
+  for (let i = 0; i < 13; i++) { if (!seated.has(i)) continue; const [x, y, ex, ey] = CHAIRS[i], [nx] = CHAIRS[i + 1 < 13 ? i + 1 : i - 1], s = Math.abs(nx - x) * .5;
+    // a strip as wide as the place, leaning as the table leans: from over the head down to the hem
+    q.filter = 'blur(3px)'; q.beginPath(); q.moveTo(x - s * .98, y - s * 2.4); q.lineTo(x + s * .98, y - s * 2.4); q.lineTo(x + s * .98, y + s * .5); q.lineTo(ex + s * .9, ey - 6); q.lineTo(ex + s * .9, ey + s * 2.6); q.lineTo(ex - s * .9, ey + s * 2.6); q.lineTo(ex - s * .9, ey - 6); q.lineTo(x - s * .98, y + s * .5); q.closePath(); q.fill(); }
+  q.filter = 'none'; q.globalCompositeOperation = 'source-in'; q.drawImage(there, 0, 0, w, h); g.drawImage(m, 0, 0);
+  if (hot >= 0) { const [x, y] = CHAIRS[hot], s = Math.abs(CHAIRS[hot ? hot - 1 : 1][0] - x); g.globalCompositeOperation = 'source-atop'; g.fillStyle = rad(g, x, y - s * .05, 0, s * .62, [[0, 'rgba(226,234,236,.3)'], [1, 'rgba(226,234,236,0)']]); g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over'; }
 }
