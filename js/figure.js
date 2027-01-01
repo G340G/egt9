@@ -59,7 +59,7 @@ export function createFigure(ctx, G) {
     const R = ctx.emptying?.RITE || {}, s = ctx.society, k = 'walter'; if (S.done || S.walter || !R.canalDone || ctx.elapsed - S.canal < 6 || ctx.zone !== 'road' || !ctx.canAct() || driving() || R.ditch?.who?.includes(k)) return false;
     const n = ctx.person(k); return !!n && ctx.mortality.here(k) && !n.hunting && !n.dead && n.object.parent === ctx.zones.home.group && !s?._req?.scene && !feuding() && !s?._req?.motives?.[k]?.alive;
   }
-  const pairsOf = () => (G.nave() || []).map(q => ({ x: (q[0].x + q[1].x) / 2 + .5, z: q[0].z + .35, q })), driving = () => /carry|left|drive/.test(ctx.emptying?.RITE?.hospital?.phase || '');
+  const pairsOf = () => (G.nave() || []).map(q => ({ x: (q[0].x + q[1].x) / 2 + .5, z: q[0].z + .35, q })), driving = () => /carry|left|drive|wreck/.test(ctx.emptying?.RITE?.hospital?.phase || '');
   function begin() {
     // under the first two lamps in front of the house: he sees it from the corner, coming back from the water
     const p = ctx.anchor.position, d = (m) => Math.hypot(m.x - p.x, m.z - p.z), Z = ctx.zones.road, clear = (m) => !(Z.solids || []).some(b => m.x > b.minX - 1 && m.x < b.maxX + 1 && m.z > b.minZ - 1 && m.z < b.maxZ + 1);

@@ -251,7 +251,7 @@ export function createSociety(G) {
     S.place = findPlaceSetting(g, T.top[0], T.topY, T.top[1] + L / 2 - .22);
   }
   function findChair(g, x, z) { return g.children.find(c => c.isGroup && Math.abs(c.position.x - x) < .02 && Math.abs(c.position.z - z) < .02 && c.position.y === 0) || null; }
-  function nearestChair(g, x, z) { let best = null, bd = .35; for (const c of g.children) { if (!c.isGroup || c.position.y !== 0) continue; const d = Math.hypot(c.position.x - x, c.position.z - z); if (d < bd && c.children.length > 8) { bd = d; best = c; } } return best; }
+  function nearestChair(g, x, z) { let best = null, bd = .35; for (const c of g.children) { if (!c.isGroup || c.position.y !== 0) continue; const d = Math.hypot(c.position.x - x, c.position.z - z); if (d < bd && c.userData.chair) { bd = d; best = c; } } return best; }
   function findPlaceSetting(g, x, y, z) { return g.children.find(c => c.isGroup && Math.abs(c.position.x - x) < .02 && Math.abs(c.position.z - z) < .02 && Math.abs(c.position.y - y) < .03) || null; }
   function addBelonging(id, mesh, at, owner, title) {
     const z = G.home(); mesh.position.set(at[0], at[1], at[2]); z.group.add(mesh);
@@ -1555,7 +1555,7 @@ export function createSociety(G) {
     ditchHands: 'Hands on the back of your neck, and the bank going out from under you, and the water, which is not deep, which was never deep. There was a knee in your back, and a voice, counting. Aurelio’s paper went in with you and came apart.',
     hook: 'The hoist chain let go. The hook came down where you were standing, the one they hang the carcasses from, and Franco had oiled the ratchet that morning.'
   };
-  function kill(k, kind, { noMercy = false } = {}) {
+  function kill(k, kind, { noMercy = false, page = null } = {}) {
     if (mercy() && !noMercy) { say(null, `At the last moment ${nm(k)} cannot. ${pick(['Their hands drop.', 'They step back into the dark.', 'They are crying.'])}`); defuse(k, `${nm(k)} could not go through with it.`); R.scene = null; R.armed = null; G.el('gas')?.style.setProperty('opacity', '0'); return; }
     R.scene = 'dead'; S.killer = k; const m = R.motives[k];
     G.audio()?.killSting?.(); G.glitch?.(2);
@@ -1567,6 +1567,7 @@ export function createSociety(G) {
     lines.push('What would have stopped it: ' + could);
     G.el('gas')?.style.setProperty('opacity', '0');
     S.ending = { id: 'assassination', title: { cup: 'The Cup', fridge: 'The Fridge Light', lead: 'The Line', cleaver: 'The Board', cord: 'The Cellar', cloth: 'The Cloth', knife: 'The Bread Knife', burin: 'The Burin', hands: 'Hands', belt: 'The Belt', cushion: 'The Cushion', van: 'The Road', gas: 'The Vents', collapse: 'The Church', hook: 'The Hook', ditch: 'The Ditch', ditchHands: 'The Ditch', butcher: 'The Board', wrench: 'The Wrench', pit: 'The Lid' }[kind] || 'The Assassination', small: 'ENDING · THE ASSASSINATION', copy: DEATH[kind] + (G.flags.has('primo-gone') ? alive('ines') ? ' Ines asked who had been with you, and wrote the name down on the seating list. Then she set your place.' : ' The question was asked, who had been with you, and the name was written down on the seating list. Then they set your place.' : ' Il Primo had his earplugs in. When they told him, he asked who had been with you, and wrote the name down.'), voice: 'There was no monster. There was a reason, and it knew where you slept.', ledger: [...new Set(lines.filter(Boolean))].slice(0, 9) };
+    if (page) Object.assign(S.ending, page);
     // v40: he sees it, and then he goes down, and then it is dark: only then the ending
     const n = npcOf(k); if (G.peril?.deathFall && n && G.zone() !== 'void') { G.peril.deathFall({ n: kind === 'van' ? null : n, kind }, () => G.end(S.ending, true)); } else G.end(S.ending, true);
   }
@@ -2372,11 +2373,21 @@ export function createSociety(G) {
     const spot = new THREE.SpotLight(0xffb066, 26, 13, .42, .5, 1.3); spot.position.set(0, 0, 0); spot.target.position.set(0, -1.1, 5); beam.add(spot); beam.add(spot.target);
     return beam;
   }
+  // one person walks over the grating, as far as where he is standing, and stops there; and goes back. The bolt is not touched
+  function overhead(dt) {
+    if (G.zone() !== 'darkroom' || has('intruder-done') || darkFinds() < 2 || !G.canAct() || S.ui || G.linesBusy()) { R.darkQuiet = 0; return; }
+    R.darkQuiet = (R.darkQuiet || 0) + dt; if (R.darkQuiet < 4) return; set('intruder-done');
+    const step = (i, v, pan) => { G.audio()?.mechanicalNoise?.(.09, 150 + (i % 2) * 24, 1.4, v, pan); G.audio()?.mechanicalTone?.(62 - (i % 2) * 6, 41, .16, 'sine', v * .8, pan); };
+    for (let i = 0; i < 9; i++) later(i * .62, () => step(i, .05 + i * .012, -.7 + i * .08));
+    later(6.4, () => { if (G.zone() === 'darkroom') G.line('(Somebody is walking about up there. They have stopped exactly over your head.)'); });
+    later(15, () => { if (G.zone() !== 'darkroom') return; G.line('(You take one step to the left. So do they.)'); step(0, .17, -.1); });
+    for (let i = 0; i < 9; i++) later(23 + i * .62, () => step(i, .15 - i * .014, -.1 - i * .07));
+  }
   function intruderTick(dt) {
     const I = R.intruder;
     G.audio()?.isolate?.(!!(I && I.iso && G.zone() === 'darkroom' && I.phase !== 'spared'));
     if (!I) {
-      if (G.cut?.('intruder')) { R.darkQuiet = 0; return; }   // v46: the intruder is out of the game for now
+      if (G.cut?.('intruder')) { overhead(dt); return; }   // nobody comes down here any more: what is in the room is enough, and somebody walking over it
       if (G.ward) { wardStart(dt); return; }
       if (G.zone() !== 'darkroom' || has('intruder-done') || G.flags.has('darkroom-cleared') || darkFinds() < 2 || !G.canAct() || S.ui || G.linesBusy()) { R.darkQuiet = 0; return; }
       R.darkQuiet = (R.darkQuiet || 0) + dt; if (R.darkQuiet < 4) return;   // a moment of quiet first, so the hatch is heard
@@ -2737,19 +2748,19 @@ export function createSociety(G) {
     const C = n._crowd; if (!C) return;
     if (C.chair === undefined) {
       const g = n.object.parent, o = n.object.position; let best = null, bd = .62;
-      for (const c of g?.children || []) { if (!c.isGroup || c.position.y !== 0 || c.children.length <= 8 || c === n.object) continue; const d = Math.hypot(c.position.x - o.x, c.position.z - o.z); if (d < bd) { bd = d; best = c; } }
+      for (const c of g?.children || []) { if (!c.isGroup || c.position.y !== 0 || !c.userData.chair || c === n.object) continue; const d = Math.hypot(c.position.x - o.x, c.position.z - o.z); if (d < bd) { bd = d; best = c; } }
       C.chair = best; const T = G.seats();
       if (best) { best.userData.rest = best.userData.rest || { x: best.position.x, z: best.position.z }; const ex = tableExit(n), dx = ex ? ex.x - o.x : 0, dz = ex ? ex.z - o.z : 0, d = Math.hypot(dx, dz) || 1; C.chairDir = [dx / d, dz / d]; C.from = { x: best.position.x, z: best.position.z }; n._chairMoved = best; }
       C.body0 = { x: o.x, z: o.z }; if (!T) C.chairDir = C.chairDir || [0, 0];
     }
     const e = k * k * (3 - 2 * k), dir = C.chairDir || [0, 0];
-    if (C.chair) { C.chair.position.x = C.from.x + dir[0] * .3 * e; C.chair.position.z = C.from.z + dir[1] * .3 * e; }
+    if (C.chair) { C.chair.position.x = C.from.x + dir[0] * .4 * e; C.chair.position.z = C.from.z + dir[1] * .4 * e; }
     n.object.position.x = C.body0.x + dir[0] * .14 * e; n.object.position.z = C.body0.z + dir[1] * .14 * e;
   }
   function chairAside(n, u) {
     const C = n._crowd; if (!C?.chair || !C.from) return; const T = G.seats(), dir = C.chairDir, sg = Math.sign(C.from.z - (T?.top[1] ?? 0)) || 1, e = u * u * (3 - 2 * u);
     const side = Math.abs(dir[0]) > Math.abs(dir[1]) ? [0, sg] : [sg, 0];
-    C.chair.position.x = C.from.x + dir[0] * .3 + side[0] * .34 * e; C.chair.position.z = C.from.z + dir[1] * .3 + side[1] * .34 * e; C.chair.rotation.y = (C.chairR0 ??= C.chair.rotation.y) + .35 * e * sg;
+    C.chair.position.x = C.from.x + dir[0] * .4 + side[0] * .15 * e; C.chair.position.z = C.from.z + dir[1] * .4 + side[1] * .15 * e; C.chair.rotation.y = (C.chairR0 ??= C.chair.rotation.y) + .5 * e * sg;
   }
   function crowdStep(n, tx, tz, sp, dt, crowd = [], opt = {}) {
     const Z = zoneOf(G.zone()); if (!Z || !n?.object) return true;
@@ -2834,7 +2845,9 @@ export function createSociety(G) {
     return far || { x: sp.x, z: sp.z };
   }
   // the ditch, the earplugs and the night he went out belong to other people: nobody hunts through them
-  const heldBack = () => !!(G.rite?.() || G.ditch?.());
+  // and two rooms are left alone: what is in the dark room and over the works is worse if nobody runs in
+  const QUIET = new Set(['darkroom', 'loft']);
+  const heldBack = () => !!(G.rite?.() || G.ditch?.()) || QUIET.has(G.zone());
   function outsideTick(dt) {
     const name = G.zone();
     if (heldBack()) { for (const m of stalkers()) if (m.hunt.where) { m.hunt.held ? 0 : (m.hunt.held = true, offH(m)); } return true; }
@@ -2868,6 +2881,7 @@ export function createSociety(G) {
     const at = comeIn(m); o.set(at.x, 0, at.z); h.farT = h.still = 0; h.at = null; if (n._nav) n._nav.path = null; h.state = 'stalk';
   }
   function stalkersOnEnter(name) {
+    if (QUIET.has(name)) { for (const m of stalkers()) { if (m.hunt.where || m.hunt.entry) offH(m); m.hunt.state = 'away'; m.hunt.vanAt = 0; m.hunt.followZone = null; } return; }
     for (const m of stalkers()) {
       const h = m.hunt; if (h.where && h.where !== name) offH(m);
       h.cd = Math.max(h.cd || 0, DIFF([9, 7, 6, 5]));   // a door has just been opened: nobody is struck on the threshold
@@ -3416,7 +3430,8 @@ export function createSociety(G) {
     swapSeats: (a, b) => { const A = npcOf(a), B = npcOf(b); if (!A || !B || !A.seated || !B.seated || out(A) || out(B) || R.moves.some(m => m.k === a || m.k === b)) return false; keepHome(A); keepHome(B); const h = A._home; A._home = B._home; B._home = h; walkBackHome(a); later(.7, () => walkBackHome(b)); return true; },
     calmPair: (a, b) => { delete S.between[a + '>' + b]; delete S.between[b + '>' + a]; const F = R.feudRipe; if (F && !R.feud && (F.a === a && F.b === b || F.a === b && F.b === a)) R.feudRipe = null; },
     feedPair: (a, b, why) => { if (R.feud || R.feudRipe || R.scene) return false; conflict(a, b, why); R.feudRipe = { a, b, why, at: now(), signed: true }; return true; },
-    feud: (a, b, why) => stageFeud(a, b, why), hunt: (k) => { const m = R.motives[k]; if (!m || !m.alive || m.hunt) return false; release(m); return true; }, motive: (k) => R.motives[k] || null, click: (k, why) => { if (alive(k)) click(k, why); }, belong: (id) => S.belong[id], putBelong: (id, v, where) => { const B = S.belong[id]; if (B) putAt(B, v, where); }, npcOf: (k) => npcOf(k), alive: (k) => alive(k), present: () => present(), nm: (k) => nm(k), note: (k, t) => note(k, t), set: (f) => set(f), has: (f) => has(f), affect: (k, fx, cause) => affect(k, fx, cause), sendTo: (k, z, x, zz, yaw) => sendTo(k, z, x, zz, yaw), walkTo: (k, path, then) => walkTo(k, path, then), crowdStep: (n, x, z, sp, dt, crowd, opt) => crowdStep(n, x, z, sp, dt, crowd, opt), crowdReset: (n) => crowdReset(n), returnHome: (n) => returnHome(n), keepHome: (n) => keepHome(n), tense: (v) => tense(v), truths: () => S.truths, circle: (k) => CIRCLE[k], dead: () => R.dead, busy: () => !!(S.ui || R.scene || R.active || R.kissing || S.gather.active || R.feud || R.intruder), occupied: () => !!(S.ui || R.scene || R.active || R.kissing || R.feud || R.intruder), grave: () => !!(R.kissing || R.intruder || R.scene === 'veglia' || R.scene === 'dead' || R.scene === 'strike') },
+    feud: (a, b, why) => stageFeud(a, b, why), atDoor: (k, kind) => kill(k, kind, { noMercy: true, page: { door: true, title: 'The Steel Door', copy: `You knocked, and you gave the right answer, and the door was opened to you. ${nm(k)} had been standing behind it with the light off since before you climbed up. ${HeP(k)} did not have to look for you. You had gone up three crates and through a window to be let in. Under it, on the iron, there is a place worn smooth by two feet. They are not all the same size.`, voice: 'Nobody broke in. You asked.' } }),
+    hunt: (k) => { const m = R.motives[k]; if (!m || !m.alive || m.hunt) return false; release(m); return true; }, motive: (k) => R.motives[k] || null, click: (k, why) => { if (alive(k)) click(k, why); }, belong: (id) => S.belong[id], putBelong: (id, v, where) => { const B = S.belong[id]; if (B) putAt(B, v, where); }, npcOf: (k) => npcOf(k), alive: (k) => alive(k), present: () => present(), nm: (k) => nm(k), note: (k, t) => note(k, t), set: (f) => set(f), has: (f) => has(f), affect: (k, fx, cause) => affect(k, fx, cause), sendTo: (k, z, x, zz, yaw) => sendTo(k, z, x, zz, yaw), walkTo: (k, path, then) => walkTo(k, path, then), crowdStep: (n, x, z, sp, dt, crowd, opt) => crowdStep(n, x, z, sp, dt, crowd, opt), crowdReset: (n) => crowdReset(n), returnHome: (n) => returnHome(n), keepHome: (n) => keepHome(n), tense: (v) => tense(v), truths: () => S.truths, circle: (k) => CIRCLE[k], dead: () => R.dead, busy: () => !!(S.ui || R.scene || R.active || R.kissing || S.gather.active || R.feud || R.intruder), occupied: () => !!(S.ui || R.scene || R.active || R.kissing || R.feud || R.intruder), grave: () => !!(R.kissing || R.intruder || R.scene === 'veglia' || R.scene === 'dead' || R.scene === 'strike') },
     // test hooks
     introScene, _kill: (k, kind) => kill(k, kind, { noMercy: true }), _leave: (k, then) => leaveHouse(k, then), _plot: () => plotScene(), _click: (k, w) => click(k, w || 'test'), _errand: () => { R.errandT = 0; }, _req: R, _gatherEnded: () => gatherEnded(), _beckon: (id) => beckon(id), _motive: (k, kind, why, hidden) => motive(k, kind, why, hidden), _set: set, _canAct: () => G.canAct(), _gesture: gesture, _ask: ask, _startBleed: startBleed, _gather: gatherStart, _affect: affect, _giveSkull: () => giveSkull(), _drip: () => R.drip, _unsoc: () => { R.unsocT = 0; unsocialTick(0); }, _intruderNow: () => R.intruder, _plotQ: () => R.plotQ, _note: () => R.notePending, _meet: () => R.meet, _deliver: (w, k, kind) => deliverNote(w, { k, kind: 'stalk', at: now(), noted: true }, kind), _knife: (k) => fetchKnife(k, S.belong.knife), _dripNow: () => { R.dripAt = 0; S.beatAt = -1e9; }, _feud: (a, b, why) => stageFeud(a, b, why || 'a test'), _feudState: () => R.feud, _aftermath: () => R.aftermath, _priv: () => R.priv, _hunt: (k) => { const m = R.motives[k], n = npcOf(k); if (!m || !n) return false; keepHome(n); m.hunt = { state: 'stalk', where: null, t: 0, seenT: 0, cd: 2 }; placeH(m, G.zone(), n.object.position.x, n.object.position.z, n.object.rotation.y); m.hunt.state = 'stalk'; return true; }, _bold: (k) => bold(R.motives[k]), _wipe: (k) => wipe(k), onInspect, _errand: errand, _snap: snapErrand, _spring: springTrap, _assign: assignErrands, _directAsk: () => { R.askedAt = -1e9; directAsk(); }, attention: () => attention(), _circle: CIRCLE, _veglia: () => veglia(), _vegliaWhy: () => Object.entries({ done: !S.veglia, stage: attention().stage >= 4, home: G.zone() === 'home', act: G.canAct(), welcomed: G.welcomed(), intro: S.introDone, ui: !S.ui, scene: !R.scene, active: !R.active, beckon: !R.beckon, huddle: !R.huddle, gather: !S.gather.active, lines: !G.linesBusy(), kiss: !R.kissing, people: present().filter(p => p.key !== 'primo').length >= 5, primo: !!who('primo') }).filter(([k, v]) => !v).map(([k]) => k), _vegliaVoices: () => vegliaVoices(), _huddle: (r) => huddleFor(r), _intruder: () => R.intruder, _reqGate: (n) => requestGate(n), _startTalk: (id) => startTalk(id)
   };

@@ -91,6 +91,6 @@ async function play(c) {
   return ok;
 }
 const queue = CASES.slice(), res = [];
-await Promise.all([0, 1, 2, 3].map(async () => { while (queue.length) res.push(await play(queue.shift())); }));
+await Promise.all([...Array(+args.jobs || 4)].map(async () => { while (queue.length) res.push(await play(queue.shift())); }));
 console.log(`\n${res.every(Boolean) ? 'PASS' : 'FAIL'} — ${res.filter(Boolean).length} of ${res.length}`);
 await browser.close(); server.close(); process.exit(res.every(Boolean) ? 0 : 1);

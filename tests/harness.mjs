@@ -38,8 +38,8 @@ export async function open() {
   for (let i = 0; i < 240 && !(await page.evaluate(() => !!window.__epi)); i++) await page.clock.runFor(500);
   if (!(await page.evaluate(() => !!window.__epi))) throw new Error('the game did not load: ' + errs.join(' | '));
   await page.evaluate(() => {
-    const E = window.__epi, $ = (id) => document.getElementById(id); E.renderer.render = () => {};
-    const still = document.createElement('style'); still.textContent = '#world{display:none!important}*,*::before,*::after{animation:none!important;transition:none!important}'; document.head.appendChild(still);
+    const E = window.__epi, $ = (id) => document.getElementById(id); E._r = E.renderer.render; E.renderer.render = () => {};
+    const still = document.createElement('style'); still.id = 'harness-still'; still.textContent = '#world{display:none!important}*,*::before,*::after{animation:none!important;transition:none!important}'; document.head.appendChild(still);
     const T = window.__t = {
       zone: () => Object.entries(E.zones).find(([, z]) => z.group.visible)?.[0],
       ended: () => $('death-screen').classList.contains('active') ? 'death: ' + $('death-title').textContent : $('ending-screen').classList.contains('active') ? 'ending' : '',

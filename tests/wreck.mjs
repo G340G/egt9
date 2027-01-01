@@ -1,0 +1,19 @@
+// EPISTASSI — what the car does, in numbers: no browser (egt9).   node tests/wreck.mjs
+import { readFileSync } from 'node:fs';
+const { simulate, verdict, LIMITS } = await import('data:text/javascript;base64,' + readFileSync(new URL('../js/wreck.js', import.meta.url)).toString('base64'));
+let bad = 0; const say = (ok, t, d = '') => { if (!ok) bad++; console.log(`  ${ok ? '✓' : '✗'} ${t}${d ? '  ' + d : ''}`); };
+// a straight road along z, as js/drive.js lays it; his right is -x
+const gnd = (x) => { const l = Math.abs(x); return l <= 3.1 ? 0 : l < 6.6 ? -(l - 3.1) / 3.5 * 1.42 : l < 7.1 ? -1.42 - (l - 6.6) / .5 * 1.1 : l < 8.3 ? -2.52 : l < 8.6 ? -2.52 + (l - 8.3) / .3 * 1.1 : -1.42; }, W = (posts = [], rods = []) => ({ ground: gnd, water: (x) => Math.abs(x) > 6.5 && Math.abs(x) < 8.7 ? -1.39 : null, posts, rods });
+const tree = (x, z = 6) => ({ x, z, r: .33, k: 260000, top0: 5, what: 'plane' }), go = (S, w, o) => { const R = simulate({ x: -1.3, z: 0, h: 0, v: 12, ...S }, w, o); return { R, D: verdict(R) }; }, K = (v) => v / 3.6, all = [];
+const t = (name, S, w, want, o) => { const q = go(S, w, o); all.push([name, q.R]); say(want.includes(q.D.kind), name, `${q.D.kind} · him: ${q.D.other.of || 'alive'} · Tobia: ${q.D.tobia.of || 'alive'} · change of speed ${q.R.dv.front.toFixed(1)} m/s`); return q; };
+console.log(`belt ${(LIMITS.belt * 3.6).toFixed(0)} km/h, no belt ${(LIMITS.loose * 3.6).toFixed(0)} km/h`);
+t('a tree at 15 km/h hurts nobody', { v: K(15) }, W([tree(-1.3)]), ['nobody']); for (const v of [30, 38, 45]) t(`a tree at ${v}: the one without a belt`, { v: K(v) }, W([tree(-1.3)]), ['other']); t('a tree at 75: both', { v: K(75) }, W([tree(-1.3)]), ['both']);
+t('a tree off centre on his right at 40', { v: K(40) }, W([tree(-1.8)]), ['other']); t('broadside into a tree on the driver’s door', { v: K(45), h: -1.35, x: -1.3 }, W([tree(-2.0, 1.9), tree(-4.2, 1.4)]), ['tobia', 'both', 'other']);
+t('the ditch on the right, at an angle, at 43', { x: -3.3, h: -.25, v: 12 }, W(), ['other']); t('the ditch on the left, sharply: his own side goes under', { x: 3.3, h: .5, v: 12 }, W(), ['tobia', 'both']); t('on to the bank at walking pace', { x: -3.3, h: -.15, v: 2 }, W(), ['nobody']);
+const front = []; for (let i = 0; i < 7; i++) front.push({ x: -1.3 + (i - 3) * .32, z: 14, vz: -15, r: .24, k: 420000, top0: 3, what: 'lorry' }); t('the lorry, head on', { v: 14 }, W(front), ['both']);
+const rod = (x) => [0, 1, 2].map(i => ({ x: x - i * .25, y: 1.25, z: 6 })), cart = (x) => [0, 1, 2, 3, 4, 5].map(i => ({ x: x - i * .34, z: 8.2, r: .2, k: 190000, top0: 1.5, what: 'cart' }));
+t('the trailer, squarely: the trunks find both', { v: K(50) }, W(cart(-.6), rod(-.95)), ['both', 'tobia']); t('the trailer, taken with the right of the car only', { v: K(42) }, W(cart(-1.55), rod(-1.45)), ['other']);
+// it has to look like a car: nothing jumps, nothing sinks, it comes to rest, and it is the same every time
+let jump = 0, low = 0, rest = 0; for (const [, R] of all) { R.path.forEach((p, i) => { const q = R.path[i - 1]; if (q) { const d = Math.hypot(...p.p.map((v, k) => v - q.p[k])); jump = Math.max(jump, d - (Math.max(p.v, q.v) + 1.5) * .02); const c = Math.abs(p.q.reduce((a, v, k) => a + v * q.q[k], 0)); jump = Math.max(jump, 2 * Math.acos(Math.min(1, c)) > .35 ? 9 : 0); } low = Math.min(low, p.p[1] - gnd(p.p[0])); }); if (R.end.v > .6) rest++; }
+say(jump < .03, 'no part of it is a jump', jump.toFixed(3)); say(low > -.25, 'and it never goes into the ground', low.toFixed(2)); say(!rest, 'every one of them comes to rest', all.map(([, R]) => `${R.end.t.toFixed(1)}:${R.end.v.toFixed(1)}`).join(' ')); const a = JSON.stringify(go({ v: 11 }, W([tree(-1.5)])).R.end), b = JSON.stringify(go({ v: 11 }, W([tree(-1.5)])).R.end); say(a === b, 'the same accident twice is the same accident');
+process.exit(bad ? 1 : 0);

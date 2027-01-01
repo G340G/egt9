@@ -16,6 +16,11 @@
     "test:confide": "node tests/confide.mjs",
     "test:place": "node tests/place.mjs",
     "test:framing": "node tests/framing.mjs",
+    "test:solid": "node tests/solid.mjs",
+    "test:who-opens": "node tests/who-opens.mjs",
+    "test:wreck": "node tests/wreck.mjs",
+    "test:ride": "node tests/ride.mjs",
+    "test:places": "node tests/places.mjs",
     "test:nephew": "node tests/nephew.mjs",
     "photos": "node tests/photograph.mjs"
   },

@@ -606,6 +606,7 @@ export function updatePerson(P, dt, t, camPos) {
   if (P.arms[0].H) applyHands(P, [0, 1].map(i => i === P.holdArm ? { shape: P.holdShape || 'ring', w: 1 } : (gt && gt[i]) || P.idleShape[i]), dt);
   enforceROM(P);
   if (P.lap && P.root.visible) P.lap(dt);
+  if (P.hang && P.root.visible) P.hang(dt);
   // v59: the cloth, after the legs have moved (only near the camera, and only if this body is drawn)
   if (P.cloths?.length && P.root.visible && P.root.parent) {
     let near = true; if (camPos) { P.root.getWorldPosition(_cw); near = _cw.distanceToSquared(camPos) < 32 * 32; }

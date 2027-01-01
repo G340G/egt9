@@ -10,6 +10,7 @@ import { armAngles } from './expression.js';
 import { poseHand, reachArm } from './anatomy.js';
 import { bloodTexture, paintDrop, fleshMats } from './flesh.js';
 import { ROAD, headBeams } from './drive.js';
+import { createRide, SEAT } from './ride.js';
 import { pillMesh, amberVial, scatter as scatterPills } from './pills.js';
 import * as TREES from './trees.js';
 import { easeParam } from './pace.js';
@@ -186,7 +187,7 @@ export function createEmptying(G) {
     const jump = TP.lx === null ? 0 : Math.hypot(p.x - TP.lx, p.z - TP.lz); TP.lx = p.x; TP.lz = p.z;
     const moved = jump > 1.2 ? 0 : jump, s = soc()?.seated;
     cam.getWorldDirection(F); const eyeYaw = Math.atan2(F.x, F.z);
-    const drv = RITE.hospital?.phase === 'drive' ? G.car?.()?.car : null;
+    const drv = /drive|wreck/.test(RITE.hospital?.phase || '') ? G.car?.()?.car : null;   // in the wreck js/ride.js seats him itself
     if (drv) { drv.updateMatrixWorld(true); Pb.root.position.copy(V(-.42, .02, .62).applyMatrix4(drv.matrixWorld)); Pb.root.rotation.set(0, drv.rotation.y + Math.PI, 0); Pb.pose = 'sit'; TP.idleT = 0; }
     else if (s) { Pb.root.position.set(s.x + s.face[0] * .06, 0, s.z + s.face[1] * .06); Pb.root.rotation.y = Math.atan2(s.face[0], s.face[1]); Pb.root.rotation.z = 0; Pb.pose = 'sit'; TP.idleT = 0; }
     else {
@@ -217,7 +218,7 @@ export function createEmptying(G) {
     if (RITE.drown?.pose) RITE.drown.pose(Pb, dt);
     if (RITE.carry) RITE.carry(Pb, dt);   // egt9: whatever his left hand is doing
     if (RITE.pose) RITE.pose(Pb, dt);   // egt9: white.js, on his hands and knees
-    if (drv) driveArms(Pb, drv);
+    if (drv && RITE.hospital.phase === 'drive') driveArms(Pb, drv);
     if (BODY.sickT > 0) { const k = Math.sin(Math.min(1, (6 - BODY.sickT) / 1.2) * Math.PI / 2) * (BODY.sickT < 1 ? BODY.sickT : 1); Pb.spine.rotation.x += .95 * k; Pb.head.rotation.x = Pb.head.rotation.x * (1 - k) + .35 * k; }
     // the body remembers
     const nStain = Math.round(Math.min(1, BODY.stain) * stains.length); stains.forEach((m, i) => { m.visible = i < nStain; });
@@ -229,7 +230,7 @@ export function createEmptying(G) {
     if (mode !== TP.mode) { TP.last = TP.mode; TP.mode = mode; TP.snap = true; if (mode === 'table') TP.tableT = 0; }
     if (mode === 'table') { const sp = tableSpeaker(); if (sp && sp !== TP.speaker && now() > TP.speakerUntil - 1.2) { TP.speaker = sp; TP.speakerUntil = now() + 3.2; } }
     if (TP.witness && now() > TP.witness.until) TP.witness = null;
-    biancoTick(dt); bodyTick(dt); buildCanal(); ditchTick(dt); hospitalTick(dt); plugsTick(dt);
+    biancoTick(dt); bodyTick(dt); buildCanal(); ditchTick(dt); hospitalTick(dt); plugsTick(dt); ringTick(dt);
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -267,7 +268,7 @@ export function createEmptying(G) {
     Object.assign(TORCH, { mesh: g, lens, beam, glass }); return g;
   }
   function torchWant(seatedOrDriving) {
-    const H = RITE.hospital?.phase, busy = seatedOrDriving || !!G.armsFull?.() || H === 'carry' || H === 'left' || H === 'drive' || BODY.sickT > 0 || !!G.wardInside?.();
+    const H = RITE.hospital?.phase, busy = seatedOrDriving || !!G.armsFull?.() || H === 'carry' || H === 'left' || H === 'drive' || H === 'wreck' || BODY.sickT > 0 || !!G.wardInside?.();
     TORCH.want = !!G.torchOn?.() && !busy;
   }
   const sm = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
@@ -332,11 +333,10 @@ export function createEmptying(G) {
       if (FIND.on && !FIND.on.third) eyeHold();
       Pb.root.visible = false; if (TORCH.mesh) TORCH.mesh.visible = false;   // the eye's own torch is the camera's
       const Hd = RITE.hospital;
-      if (Hd?.phase === 'drive') {   // his own body at the wheel: from his eyes, no head; in the held shots, all of him
-        Pb.root.visible = true; Pb.head.visible = !!Hd.shot;
+      if (/drive|wreck/.test(Hd?.phase || '')) {   // his own body at the wheel: from his eyes, no head; in the held shots, all of him
+        Pb.root.visible = true; Pb.head.visible = false;
         const L = G.camKids(); TP.saved = { fovOnly: cam.fov, kids: cam.children.map(c => [c, c.visible]) };
-        for (const c of cam.children) if (c !== L.fill && (Hd.shot || L.hide.includes(c) || c === L.torch)) { if (c.isLight) dim(TP.saved, c); else c.visible = false; }   // no torch in the car: the dashboard lights his hands
-        if (Hd.shot) { cam.fov = Hd.shot.kind === 'hands' ? 44 : 30; cam.updateProjectionMatrix(); }
+        for (const c of cam.children) if (c !== L.fill && (L.hide.includes(c) || c === L.torch)) { if (c.isLight) dim(TP.saved, c); else c.visible = false; }   // no torch in the car: the dashboard lights his hands
         return;
       }
       if (BODY.hand > 0 || BODY.sick > 0) { // a hand that will not keep still is felt in the eye too
@@ -502,7 +502,7 @@ export function createEmptying(G) {
   // ---------------------------------------------------------------------------------------------
   function buildAurelio() {
     const Z = G.home(), T = G.seats(); if (!Z || !T || RITE.aurelio) return;
-    const L = 4.6, cx = T.top[0], cz = T.top[1], g = new THREE.Group(); g.position.set(cx + .78, 0, cz - L / 2 - .3); g.rotation.y = Math.atan2(cx - g.position.x, cz - g.position.z) * .55; Z.group.add(g);
+    const L = 4.6, cx = T.top[0], cz = T.top[1], g = new THREE.Group(); g.position.set(cx - .8, 0, cz - L / 2 - .3); g.rotation.y = Math.atan2(cx - g.position.x, cz - g.position.z) * .55; Z.group.add(g);
     const cyl = (r1, r2, h, m) => new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, 8), m);
     const add = (o, x, y, z, rx = 0, ry = 0, rz = 0, par = g) => { o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.castShadow = true; par.add(o); return o; };
     // the chair: a kitchen chair, not one of the plastic ones
@@ -516,7 +516,7 @@ export function createEmptying(G) {
     const neck = add(new THREE.Object3D(), 0, .4, .02);   // where Dario sets down what he is given: on the cushion
     // his bowl, full, and a spoon nobody has moved
     const bowl = new THREE.Mesh(new THREE.CylinderGeometry(.085, .05, .055, 16, 1, true), new THREE.MeshStandardMaterial({ color: 0xe2ddd0, roughness: .4, side: THREE.DoubleSide }));
-    const bw = V(cx + .38, T.topY + .03, cz - L / 2 + .2); Z.group.add(bowl); bowl.position.copy(bw);
+    const bw = V(cx - .38, T.topY + .03, cz - L / 2 + .2); Z.group.add(bowl); bowl.position.copy(bw);
     const soup = new THREE.Mesh(new THREE.CircleGeometry(.078, 16), new THREE.MeshStandardMaterial({ color: 0x8a6a3a, roughness: .25 })); soup.rotation.x = -Math.PI / 2; soup.position.copy(bw).add(V(0, .02, 0)); Z.group.add(soup);
     Z.solids.push({ minX: g.position.x - .3, maxX: g.position.x + .3, minZ: g.position.z - .3, maxZ: g.position.z + .3 });
     g.updateMatrixWorld(true);
@@ -1189,14 +1189,14 @@ export function createEmptying(G) {
         RITE.tilt = [.016 + (1 - R.breath) * .014, .52, .12, 0]; shot(V(ax - .1, WY - .47, CZ + .56), V(ax + .015, WY - .02, CZ + 1.05), 62 - (1 - R.breath) * 14, { id: 'under', hh: .004 + (R.lift > 0 ? .012 : 0), roll: Math.sin(t * 1.7) * .03 + Math.sin(t * 7.3) * .06 * R.lift });
         fill.position.set(ax - .45, WY - .3, CZ + .62); fill.intensity = 1.5;
         drownHud(true, R.breath, R.found ? 'E — THE STAKE' : 'A  D  A  D — FIGHT', above ? .1 : .2 + (1 - R.breath) * .55);
-        if (R.breath <= 0) { R.ph = 'dead'; R.t = 0; G.line('(The water stops being cold.)'); AU?.mechanicalNoise(1.2, 120, .5, .25, 0); }
+        if (R.breath <= 0) { R.ph = 'dead'; R.t = 0; G.line('(The water stops being cold.)'); later(1.5, () => R.ph === 'dead' && G.line('(On the bottom, in the mud, a tape recorder. The reels are going round. There is no tape on it.)'), 'ditch'); AU?.mechanicalNoise(1.2, 120, .5, .25, 0); }
         return;
       }
       fill.position.set(ax - 1.3, 1.5, CZ - 1.7); fill.intensity = 9;
       if (R.ph === 'dead') {   // the same picture as at the beginning. Nobody in it has moved
         drownHud(false); R.watch = !single; RITE.tilt = [.012, .5, .2, 0]; tableau(ss(R.t, 0, 4));
         if (R.t > 1.6 && !R.told) { R.told = true; ditchSay(a, single ? '(Quietly.) There.' : 'Give it another minute. To be polite.'); }
-        if (R.t > 4 && !R.died) { R.died = true; AU?.setMuffle?.(false, .2); G.die?.('IN THE SCOLO', 'They held you until the water stopped moving, and a while after, to be sure. In the morning the house agreed that you had gone in by yourself, to be with him. By then they all believed it.'); }
+        if (R.t > 4 && !R.died) { R.died = true; AU?.setMuffle?.(false, .2); G.die?.('IN THE SCOLO', 'They held you until the water stopped moving, and a while after, to be sure. In the morning the house agreed that you had gone in by yourself, to be with him. By then they all believed it. Nobody asked what you had seen down there, with your eyes open: a machine on its back in the mud, both reels turning, and nothing between them.'); }
         return;
       }
       // THE STAKE: into the side of the neck of somebody who had bent down to listen
@@ -1405,7 +1405,6 @@ export function createEmptying(G) {
     });
     BODY.implicated += .5;
   }
-  const SEAT_D = V(-.4, 1.42, .66), SEAT_P = V(.42, .02, .62), FACE_CAM = V(.22, 1.08, -.26), HANDS_CAM = V(.24, 1.32, -.5);
   function beginHospital() {
     const H = RITE.hospital, c = G.car?.(); if (!H || H.phase !== 'down') return;
     if (!c) { H.offerAt = now() + 14; G.line('(The car is not at the house.)'); return; }
@@ -1414,11 +1413,10 @@ export function createEmptying(G) {
     const k = H.k, n = X().npcOf(k), N = X().nm(k);
     later(1.3, () => {
       G.closeScene('hospital'); hideMember(k);
-      // the same body, sat in the passenger seat
+      // the same body, laid along the back seat
       const Pp = makePerson(n.rig?.key || k, n.rig?.spec); Pp.look = null; Pp.lookW = 0; Pp.pose = 'sit'; c.car.add(Pp.root);
-      Pp.root.position.copy(SEAT_P); Pp.root.rotation.y = Math.PI; Pp.root.scale.setScalar(.96);
+      Pp.root.position.set(...SEAT.lie); Pp.root.rotation.y = Math.PI; Pp.root.scale.setScalar(.96);
       { const ev = amberVial({ empty: true, open: true }); ev.scale.setScalar(1.1); ev.rotation.set(.3, 0, 1.2); ev.position.set(.06, .58, .22); Pp.root.add(ev); }   // v50: in the lap, empty
-      for (const o of c.car.children) if (Math.abs(o.position.x - .43) < .02 && Math.abs(o.position.z - .42) < .02 && Math.abs(o.position.y - .96) < .02) o.visible = false;   // the thermos on the seat: the seat is taken
       const fl = G.flags(), dead = fl.has('car-dead'); if (dead) fl.delete('car-dead');
       // v47: the drive is on its own road now, the provinciale across the Bassa (js/drive.js)
       const RD = G.provinciale(); G.enterZone('provinciale', [0, 0, 0]);
@@ -1430,13 +1428,13 @@ export function createEmptying(G) {
       const sw = steeringOf(c.car); if (sw) { sw.position.set(-.42, 1.0, .06); sw.rotation.x = .5; sw.material = sw.material.clone(); sw.material.color.set(0x4a4038); sw.material.roughness = .4; } c.cabin?.show(true);
       if (!c.car.userData.dashLight) { const dl = new THREE.PointLight(0xd88a2a, 0, 1.8, 2); dl.position.set(-.3, .98, -.28); c.car.add(dl); c.car.userData.dashLight = dl; }   // the wheel where a driver's hands are, not at arm's length and more
       const fog = G.scene.fog, A = G.audio();
-      Object.assign(H, { phase: 'drive', road: RD, pos: V(p0.x, 0, p0.z), h: h0, s: RD.start, lat: ROAD.lane, steer: 0, pitch: 0, roll: 0, crash: null, P: Pp, v: 0, x: 0, drift: 0, yaw: 0, dist: 0, nextBreath: 1.5, breaths: 0, dead: null, stillT: 0, shot: null, shots: [], fog0: fog?.density ?? .017, fov0: cam.fov, eng: null, verge: 0, wraps: 0 });
-      G.story({ type: 'v8', t: 0, i: 0, lines: [], quiet: true, skippable: false, update: (s, dt) => driveTick(s, dt) }); document.getElementById('skip-hint')?.classList.remove('visible');   // v48: the drive is not skipped
-      veilTo('#000', 0, 1.6);
+      Object.assign(H, { phase: 'drive', road: RD, pos: V(p0.x, 0, p0.z), h: h0, s: RD.start, lat: ROAD.lane, steer: 0, pitch: 0, roll: 0, crash: null, P: Pp, v: 0, x: 0, drift: 0, yaw: 0, dist: 0, nextBreath: 1.5, dead: null, seat: 0, att: null, look: 0, acc: 0, yr: 0, told: new Set(), phase: 'drive', fog0: fog?.density ?? .017, fov0: cam.fov, eng: null, verge: 0, wraps: 0 });
+      G.story({ type: 'v8', t: 0, i: 0, lines: [], quiet: true, skippable: false, update: (s, dt) => ride.tick(s, dt) }); document.getElementById('skip-hint')?.classList.remove('visible');   // v48: the drive is not skipped
+      ride.prepare(H); veilTo('#000', 0, 1.6);
       later(.4, () => { A?.mechanicalNoise(.18, 900, 2, .2, -.3); });
       later(1.1, () => { if (dead) G.line(H.k !== 'pino' && MT.here('pino') ? '(Pino puts the rotor arm in your hand. He does not look at you.)' : '(The rotor arm is on the dashboard, wiped clean.)'); A?.starter?.(); });
-      later(5, () => { if (H.phase === 'drive') G.toast?.('W / S  SPEED  ·  A / D  STEER  ·  HOLD E  LOOK ACROSS AT ' + X().nm(k).toUpperCase()); });
-      later(2.4, () => { if (H.phase !== 'drive') return; H.eng = A?.engineStart?.() || null; c.heads.forEach(h => { h.intensity = 1000; h.distance = 95; h.angle = .62; h.penumbra = .85; h.decay = 1.15; h.target.position.z = -28; h.target.position.y = -1.2; h.visible = true; }); headBeams(c.car).forEach(b => b.visible = true); c.dashGlow.material.color.set(0xd88a2a); if (c.car.userData.dashLight) c.car.userData.dashLight.intensity = 2.2; G.toast?.('W / ↑ ACCELERATE · S / ↓ BRAKE · A D / ← → STEER · E LOOK ACROSS — STAY ON THE ROAD'); });
+      later(5, () => { if (H.phase === 'drive') G.toast?.('HOLD E  —  LOOK IN THE MIRROR'); });
+      later(2.4, () => { if (H.phase !== 'drive') return; H.eng = A?.engineStart?.() || null; c.heads.forEach(h => { h.intensity = 1000; h.distance = 95; h.angle = .62; h.penumbra = .85; h.decay = 1.15; h.target.position.z = -28; h.target.position.y = -1.2; h.visible = true; }); headBeams(c.car).forEach(b => b.visible = true); c.dashGlow.material.color.set(0xd88a2a); if (c.car.userData.dashLight) c.car.userData.dashLight.intensity = 2.2; G.toast?.('W  GO  ·  S  BRAKE  ·  A D  STEER'); });
       G.block('hospital', false);
     }, 'hospital');
   }
@@ -1461,164 +1459,16 @@ export function createEmptying(G) {
     reach(Pb, 1, rimPoint(w, Math.PI * .8), ARM[1]);
     H.armErr = Math.max(ARM[0].err, ARM[1].err);
   }
-  function driveTick(s, dt) {
-    const H = RITE.hospital, c = G.car(), car = c.car, K = G.keys?.() || new Set(), A = G.audio(), t = s.t;
-    if (!H || H.phase !== 'drive') return;
-    anchor.position.set(0, 0, 0);
-    if (H.skip && H.dead === null) { s.t = Math.max(s.t, 71.5); H.skip = false; }
-    if (H.crash) { crashTick(H, car, c, dt); return; }
-    // v47: a car you drive. Throttle, brake and a steering wheel that turns the front wheels (a
-    // bicycle model: the yaw rate is speed × tan(steer) / wheelbase), less lock at speed, weight
-    // that leans in the bends, the camber pulling a little toward the ditch. Keyboard or a gamepad.
-    const pad = (navigator.getGamepads?.() || [])[0] || null, ax = (i) => pad ? (Math.abs(pad.axes[i] || 0) > .12 ? pad.axes[i] : 0) : 0, bt = (i) => pad?.buttons?.[i]?.value || 0;
-    const on = !!H.eng, thr = on ? Math.max(K.has('KeyW') || K.has('ArrowUp') ? 1 : 0, bt(7), Math.max(0, -ax(1))) : 0, brk = Math.max(K.has('KeyS') || K.has('ArrowDown') ? 1 : 0, bt(6), Math.max(0, ax(1) * 1.2));
-    const keySteer = (K.has('KeyA') || K.has('ArrowLeft') ? 1 : 0) - (K.has('KeyD') || K.has('ArrowRight') ? 1 : 0), padSteer = -ax(0);
-    const want = padSteer || keySteer, rate = padSteer ? 6 : keySteer ? (Math.sign(keySteer) !== Math.sign(H.steer) && Math.abs(H.steer) > .05 ? 3.6 : 1.6) : 4.2;   // the wheel self-centres; a counter-steer is quick   // keys turn the wheel at a hand's speed; let go and it comes back
-    H.steer += Math.max(-rate * dt, Math.min(rate * dt, want - H.steer));
-    const v = H.v, RD = H.road, edge = Math.abs(H.lat) > ROAD.half;
-    const acc = thr * 3.3 * (1 - v / 27) - brk * 8.5 - .3 - v * v * .0011 - (edge ? 2.2 + v * .15 : 0);
-    H.v = Math.max(0, Math.min(26, v + acc * dt));
-    const lock = .45 / (1 + H.v * H.v / 45), delta = H.steer * lock, yawRate = H.v * Math.tan(delta) / 2.6;
-    H.h += yawRate * dt;
-    const fw = V(Math.sin(H.h), 0, Math.cos(H.h)), rt = V(-Math.cos(H.h), 0, Math.sin(H.h));
-    H.drift += ((Math.sin(t * .37) * .6 + Math.sin(t * 1.1 + 1) * .3) - H.drift) * dt * .5;   // the camber and the wind off the fields
-    H.pos.addScaledVector(fw, H.v * dt).addScaledVector(rt, H.drift * .22 * Math.min(1, H.v / 8) * dt);
-    const lc = RD.locate(H.pos.x, H.pos.z, H.s); H.s = lc.s; H.lat = lc.lat; H.dist += H.v * dt;
-    // the gravel: it shakes the wheel and drags the car; past it, the bank
-    if (edge && H.v > 1) { H.verge -= dt; if (H.verge <= 0) { H.verge = .12; A?.mechanicalNoise(.14, 260, .9, .07 + H.v * .006, H.lat > 0 ? .6 : -.6); G.peril?.shake?.(.05 + H.v * .004); } H.steer += (Math.random() - .5) * .25 * dt * H.v; }
-    // v63: past the gravel there is no wall. Fast, it goes over the lip at once; slow, the front wheels
-    // drop off the edge and the bank takes it all the same, unless he is already steering back onto the road
-    const out = Math.abs(H.lat) - (ROAD.shoulder + .12), outward = Math.abs(H.lat) > Math.abs(H.latPrev ?? H.lat) + 1e-4; H.latPrev = H.lat;
-    if (out > 0 && (H.v > 1.6 || (H.v > .3 && outward) || out > .9)) { startCrash(H, 'bank', Math.sign(H.lat)); return; }
-    // the lorry in the other lane
-    const T = RD.truck; if (T.on && Math.abs(T.s - H.s) < 4.6 && H.lat < .7) { startCrash(H, 'truck', -1); return; }
-    if (T.on && T.s - H.s < 60 && T.s > H.s && !T.honked && H.lat < 1.0) { T.honked = true; A?.mechanicalTone?.(330, 311, 1.4, 'sawtooth', .05, -.3); }
-    // the road only goes one way: past the end of it is the start of it again
-    if (H.s > RD.L - 40) { const o = RD.world(40, H.lat); H.pos.set(o.x, 0, o.z); H.h = RD.at(40).h + (H.h - lc.h); H.s = 40; H.wraps++; dropOut(.7); }
-    car.position.set(H.pos.x, 0, H.pos.z);
-    H.pitch += ((-acc * .006) - H.pitch) * Math.min(1, dt * 3); H.roll += ((-yawRate * H.v * .004) - H.roll) * Math.min(1, dt * 3);
-    car.rotation.set(H.pitch, H.h + Math.PI, H.roll + Math.sin(t * 13) * .002 * (on ? 1 : 0) + (edge ? Math.sin(t * 31) * .012 : 0));
-    car.userData.wheels?.forEach(w => { w.rotation.x -= H.v * dt * 3; });
-    H.wheel = delta * 9;
-    if (G.scene.fog) G.scene.fog.density += (RD.fogAt(H.s) * (1 + Math.max(0, t - 30) / 200) - G.scene.fog.density) * Math.min(1, dt * .8);
-    RD.update(dt, t, { s: H.s });
-    H.eng?.setRpm?.(800 + (H.v % 7.5) / 7.5 * 2600 * Math.min(1, H.v / 2) + thr * 300);
-    if (c.cabin) c.cabin.update(dt, { on, v: H.v, rpm: 800 + (H.v % 7.5) / 7.5 * 2600 * Math.min(1, H.v / 2) + thr * 300, lean: yawRate * H.v * .06, acc, belt: true, radio: t > 26 && t < 40 ? 'RDS  PTY' : 'FM 98.5', clock: '3:17' });
-    G.carEntry?.();
-    // the passenger: breathing, the head on the glass
-    const Pp = H.P; Pp.pose = 'sit';
-    updatePerson(Pp, dt, now(), cam.getWorldPosition(V()));
-    const life = H.dead === null ? 1 : 0, breathT = H.dead === null ? (t % 99) : 0;
-    Pp.head.rotation.z = -.3; Pp.head.rotation.x = H.dead === null ? .12 + Math.sin(t * .8) * .02 : .55;   // absolute: the rig eases toward its own target
-    Pp.spine.rotation.x += life ? Math.max(0, Math.sin(breathT * 2.3)) * .02 : .12;
-    if (H.dead === null) {
-      H.nextBreath -= dt;
-      if (H.nextBreath <= 0) { const gap = 2.4 + Math.min(1, t / 70) * 4.6; H.nextBreath = gap; H.breaths++;
-        const v = .05 + Math.min(1, t / 70) * .02; A?.mechanicalNoise(.75, 900, .9, v, .35); later(.9, () => A?.mechanicalNoise(1.1, 420, .7, v * 1.2, .35));
-        if (t > 40) later(1.4, () => A?.mechanicalTone(92, 70, .5, 'sawtooth', .012, .35)); }
-      if (t > 30 && !H.said) { H.said = true; G.line(`(${X().nm(H.k)} says something. It is not a word.)`); }
-      if (t > 18 && !H.saidB) { H.saidB = true; G.line(`(In ${pr3(H.k).his} lap, the amber bottle, the cap off. It rolls when you brake. Nothing rattles in it.)`); }
-      if (t > 48 && !H.saidC) { H.saidC = true; G.line(`(The streetlight goes across ${pr3(H.k).his} face. The pupils are pinpoints. They do not move for the light.)`); }
-      if (t >= 72) { H.dead = t; dropOut(2.6); raise(.18); BODY.implicated += .5; G.line(`(The breathing beside you has stopped. You do not need to look. You look anyway.)`); }
-    } else if (t - H.dead > 6) {
-      // he keeps driving; it is over when he stops the car
-      H.stillT = H.v < .4 ? H.stillT + dt : 0;
-      if (H.stillT > 2.4 || t - H.dead > 32) { endHospital(s); return; }   // the mist on the glass belongs to the drive: it is not laid again over what comes after
-    }
-    // v51: the picture stays on the road. Nothing cuts away from it; E (held) is a look across at the passenger seat
-    while (H.shots.length && t - H.shots[0][0] > 3) H.shots.shift();   // a shot that is late (after a skip) is not taken
-    if (!H.shot && H.shots.length && t >= H.shots[0][0]) { const [, kind] = H.shots.shift(); H.shot = { until: t + 2.4, kind }; }
-    if (H.shot && t > H.shot.until) H.shot = null;
-    car.updateMatrixWorld(true);
-    if (H.shot) {
-      const hands = H.shot.kind === 'hands', w = steeringOf(car);
-      const pos = (hands ? HANDS_CAM : FACE_CAM).clone().applyMatrix4(car.matrixWorld), hd = hands && w ? w.getWorldPosition(V()) : Pp.head.getWorldPosition(V()).add(V(0, .04, 0));
-      cam.position.copy(pos); M4.lookAt(pos, hd, UP); cam.quaternion.setFromRotationMatrix(M4);
-      mistTo(0);
-    } else {
-      const seat = SEAT_D.clone().applyMatrix4(car.matrixWorld), sh = on ? .002 + H.v * .0003 : 0;
-      cam.position.copy(seat); cam.position.x += (Math.random() - .5) * sh; cam.position.y += (Math.random() - .5) * sh * 1.4;
-      H.lk = (H.lk || 0) + ((K.has('KeyE') ? -1.05 : 0) - (H.lk || 0)) * Math.min(1, dt * 4);   // E: a look across at the passenger seat
-      cam.rotation.order = 'YXZ'; cam.rotation.set(-.035 + (H.lk || 0) * .1, car.rotation.y + (H.lk || 0), car.rotation.z * 2);
-      mistTo(Math.min(.3, .08 + t * .004));   // the glass fogs a little, never enough to hide the road
-      if (Math.abs(cam.fov - 68) > .1) { cam.fov = 68; cam.updateProjectionMatrix(); }
-    }
-  }
-  // the speed, small, under the windscreen, as the needle would read it
-  function speedo(v) {
-    let el = document.getElementById('speedo');
-    if (!el) { el = document.createElement('div'); el.id = 'speedo'; el.style.cssText = 'position:fixed;left:50%;bottom:9%;transform:translateX(-50%);font:600 15px/1 "IBM Plex Mono",monospace;letter-spacing:.2em;color:#d88a2a;text-shadow:0 0 6px #6a3008;z-index:40;pointer-events:none;opacity:.85'; document.body.appendChild(el); }
-    el.style.display = v === null || RITE.hospital?.shot ? 'none' : 'block'; if (v !== null) el.textContent = Math.round(v * 3.6) + ' km/h';
-  }
-  // ---- off the road: down the bank and into the ditch, or into the lorry. It is not survivable. ----
-  function startCrash(H, kind, side) {
-    const A = G.audio(); H.crash = { kind, side, t: 0, v0: Math.max(H.v, kind === 'bank' ? 2.6 : 6), p0: H.pos.clone(), hit: false };
-    A?.mechanicalNoise(.9, 2400, 1.6, .18, side * .5);   // the tyres on the grass, then nothing under them
-    H.eng?.setRpm?.(4200); G.block('crash', true); speedo(null);
-  }
-  function crashGlass() {
-    let el = document.getElementById('crash-glass'); if (el) return el;
-    el = document.createElement('canvas'); el.id = 'crash-glass'; el.width = 960; el.height = 540;
-    el.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:45;pointer-events:none;opacity:0;transition:opacity .08s';
-    const g = el.getContext('2d'), cx = 960 * (.45 + Math.random() * .1), cy = 540 * .38;
-    // the star where the head went in, and the cracks running out of it
-    g.strokeStyle = 'rgba(235,240,240,.75)'; g.lineWidth = 1.2;
-    for (let i = 0; i < 34; i++) { const a = Math.random() * 6.28; let x = cx, y = cy; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 9; k++) { x += Math.cos(a + (Math.random() - .5) * .5) * (20 + Math.random() * 70); y += Math.sin(a + (Math.random() - .5) * .5) * (20 + Math.random() * 70); g.lineTo(x, y); } g.stroke(); }
-    for (let r = 18; r < 260; r += 22 + Math.random() * 30) { g.beginPath(); for (let a = 0; a < 6.4; a += .35) g.lineTo(cx + Math.cos(a) * r * (1 + (Math.random() - .5) * .3), cy + Math.sin(a) * r * .8 * (1 + (Math.random() - .5) * .3)); g.strokeStyle = `rgba(230,235,235,${.5 - r / 700})`; g.stroke(); }
-    // and on the inside of the glass, his blood, painted (js/flesh.js)
-    for (let i = 0; i < 3; i++) { const b = bloodTexture(300 + i + Math.floor(Math.random() * 99), { size: 256 }).image; const w = 260 + Math.random() * 220; g.globalAlpha = .9; g.drawImage(b, cx - w / 2 + (Math.random() - .5) * 120, cy - w / 2 + (Math.random() - .5) * 80, w, w); }
-    g.globalAlpha = 1; document.body.appendChild(el); return el;
-  }
-  function crashTick(H, car, c, dt) {
-    const C = H.crash, A = G.audio(); C.t += dt; const t = C.t;
-    const rt = V(-Math.cos(H.h), 0, Math.sin(H.h)), fw = V(Math.sin(H.h), 0, Math.cos(H.h));
-    if (C.kind === 'bank') {
-      // over the lip, nose down, rolling toward the water; then into it
-      const k = Math.min(1, t / 1.1), e = k * k;
-      const pos = C.p0.clone().addScaledVector(fw, C.v0 * .55 * Math.min(t, 1.4)).addScaledVector(rt, C.side * (3.8 * k + (t > 1.1 ? .3 : 0)));
-      const sink = t < 1.1 ? 0 : Math.min(1.1, (t - 1.1) * .25);
-      car.position.set(pos.x, ROAD.field * e - sink, pos.z);
-      car.rotation.set(.55 * e + (t > 1.1 ? .1 : 0), H.h + Math.PI + C.side * .25 * e, -C.side * (1.05 * e + (t > 1.1 ? .2 : 0)));
-    } else {
-      // the lorry: the bonnet folds, the car is pushed back and round
-      const k = Math.min(1, t / .5); car.position.set(C.p0.x - fw.x * 3 * k, 0, C.p0.z - fw.z * 3 * k); car.rotation.set(-.08 * k, H.h + Math.PI + .9 * k * C.side, .1 * k);
-    }
-    const hitAt = C.kind === 'bank' ? 1.1 : .02;
-    if (!C.hit && t >= hitAt) {
-      C.hit = true; G.peril?.shake?.(1.4); G.glitch?.(2.2);
-      A?.mechanicalNoise(.6, 120, 2.2, .45, 0); A?.mechanicalNoise(.4, 3200, 1.2, .3, 0); A?.mechanicalTone?.(70, 30, .8, 'sine', .3, 0);
-      H.eng?.stop?.(); H.eng = null; c.heads.forEach(h => { h.intensity = 40; }); headBeams(car).forEach(b => b.visible = false);
-      const gl = crashGlass(); gl.style.opacity = '1'; veilTo('#5a0000', .55, .08); later(.25, () => veilTo('#5a0000', .15, .6));
-      if (C.kind === 'bank') later(.9, () => { A?.setMuffle?.(true, 1.5); A?.mechanicalNoise(3, 300, .6, .12, 0); });   // the water comes in through the dashboard
-      H.P.spine.rotation.x += .6;
-    }
-    // the camera: his head goes forward into the wheel and the glass, and comes back wrong
-    const seat = SEAT_D.clone().applyMatrix4(car.matrixWorld); car.updateMatrixWorld(true);
-    const jolt = C.hit ? Math.max(0, 1 - (t - hitAt) * 2.5) : 0;
-    cam.position.copy(seat).addScaledVector(fw, .35 * jolt);
-    cam.rotation.order = 'YXZ'; cam.rotation.set(-.07 + car.rotation.x * .8 + .3 * jolt + (C.hit ? .25 : 0), car.rotation.y + (C.hit ? .2 * C.side : 0), car.rotation.z * 1.2 + (C.hit ? -.25 * C.side : 0));
-    if (C.hit && C.kind === 'bank') { if (G.scene.fog) { G.scene.fog.color.lerp(new THREE.Color(0x0a1410), dt * .8); G.scene.fog.density = Math.min(.5, G.scene.fog.density + dt * .08); } }
-    if (t > hitAt + 3.4 && !C.black) { C.black = true; veilTo('#000', 1, 1.6); }
-    if (t > hitAt + 5.2 && !C.done) { C.done = true; finishCrash(H, C); }
-  }
-  function finishCrash(H, C) {
-    H.phase = 'dead'; document.getElementById('crash-glass')?.remove(); G.audio()?.setMuffle?.(false, .5);
-    const N = X().nm(H.k), p = pr3(H.k), km = Math.round(H.dist / 100) / 10;
-    X().truths?.().push(C.kind === 'bank' ? `Tobia drove ${N} off the provinciale into the ditch.` : `Tobia drove into the lorry with ${N} beside him.`);
-    G.end({ id: 'ditch', title: C.kind === 'bank' ? 'The Ditch' : 'The Lorry',
-      copy: C.kind === 'bank' ? `The car went down the bank and into the ditch nose first, and turned over in the black water. The windscreen came in. They found it in the morning, with ${N} still belted into the passenger seat, ${p.his} head on the glass, as if ${p.he} had slept the whole way. The sign two hundred metres back said OSPEDALE 4 km. It always says four.` : `The lorry did not brake. Nobody on the provinciale at that hour brakes. ${N} was in the passenger seat. The driver said he never saw a car, only the fog light up, and a face.`,
-      small: `S.P. 41 delle Valli, ${km} km from the house.`, voice: 'He was taking someone to the hospital. There is no hospital on that road.',
-      ledger: [`You were driving ${N} to the hospital.`, 'In ' + p.his + ' lap, an empty bottle of SATRAGNOSIUM.', `${km} km on the provinciale, in fog.`, C.kind === 'bank' ? (Math.abs(H.road.at(H.s).k) > 1 / 90 ? 'You left the road at a bend with a shrine at it.' : 'You left the road on a straight, where the fog came across it.') : 'You were on the wrong side of the line when the lorry came.', 'What would have stopped it: slower. Or leaving ' + p.him + ' at the house, where someone could have called a doctor.'] });
-    G.endStory(); wall(2.3, () => veilTo('#000', 0, 2.4));   // the ending screen comes up out of the black
-  }
-  function endHospital(s) {
-    const H = RITE.hospital; if (!H || H.phase !== 'drive') return; H.phase = 'ending';
+  // the road, the mirror, the hands, the accident: js/ride.js
+  const ride = createRide(G, { H: () => RITE.hospital, RITE, TP, now, later, wall, raise, dropOut, pr: pr3, veil: veilTo, mist: mistTo, wheelOf: steeringOf, bodyRoot: () => body()?.root, home: () => endHospital() });
+  function endHospital() {
+    const H = RITE.hospital; if (!H || H.phase !== 'drive') return; H.phase = 'ending'; ride.clear();
     veilTo('#000', 1, 1.4); mistTo(0);
     later(1.6, () => {
-      const c = G.car(), car = c.car; H.eng?.stop?.(); H.eng = null; c.cabin?.show(false);
+      const c = G.car(), car = c.car; H.eng?.stop?.(); H.eng = null; c.cabin?.show(false); H.P?.root.parent?.remove(H.P.root); H.road.cart.on = H.road.cart.g.visible = false; H.road.truck.on = false;
       c.heads.forEach(h => { h.intensity = 0; h.visible = false; }); c.dashGlow.material.color.set(0x1a1408); if (car.userData.dashLight) car.userData.dashLight.intensity = 0;
       car.traverse(o => { if (o.userData.glass0) { o.material = o.userData.glass0; o.userData.glass0 = null; } });
-      (H.carParent || G.zones().road.group).add(car); headBeams(car).forEach(b => b.visible = false); speedo(null);
+      (H.carParent || G.zones().road.group).add(car); headBeams(car).forEach(b => b.visible = false);
       G.enterZone('road', [3.6 - 1.9, 0, 9.4]);
       car.position.set(3.6, 0, 9); car.rotation.set(0, 0, 0); c.at = 'porch'; G.carEntry?.();
       cam.fov = H.fov0; cam.updateProjectionMatrix();
@@ -1626,10 +1476,11 @@ export function createEmptying(G) {
       anchor.position.set(car.position.x - 1.9, 0, car.position.z + .4); cam.position.set(0, 1.63, 0); cam.rotation.set(-.05, 0, 0); G.resetLook?.();
       // the passenger stays where they are
       const N = X().nm(H.k), p = pr3(H.k), entry = G.zones().road.interactables.find(i => i.id === 'tobia-car');
-      if (entry) { entry.prompt = `[ E ] ${N.toUpperCase()}`; entry.run = () => G.line(`(${N} is still in the passenger seat, ${p.his} head on the glass. The window has misted on ${p.his} side only. You do not get in.)`); }
+      if (entry) { entry.prompt = '[ E ] THE BACK SEAT'; entry.run = () => G.line(H.how?.out ? '(The back seat. There is a dent in it, going cold. In the road dust on the inside of the rear window, two hands.)' : `(${N} is on the floor behind the front seats. You do not get in.)`); }
       soc()?.memberGone?.(H.k);
       const loops = H.wraps ? ` I drove past the end of the lane ${H.wraps === 1 ? 'once' : H.wraps + ' times'}, and it was the start of the lane.` : '';
-      G.journal({ id: 'hospital', title: N, description: `I took ${N} to the hospital. There is no hospital on this road. The bottle in ${p.his} lap was empty, and the pupils were pinpoints: I know what that is. There was a piano at the detox in Mantova; I tuned it for six winters. ${p.His} breathing got longer, and then there was the engine.${loops} I kept driving. I do not know for how long.` + (BODY.implicated < 1 ? ' Somebody will know what it was. A doctor would have known.' : ''), kind: 'witness account', zone: 'road' });
+const W = H.how || { kmh: 0 };
+      G.journal({ id: 'hospital', title: N, description: `I took ${N} to the hospital. There is no hospital on this road. The bottle in ${p.his} lap was empty: I know what that is, I tuned the piano at the detox in Mantova for six winters. ${p.His} breathing got longer, and stopped.${loops}` + (W.had ? ` Then there were two hands round my neck. I looked for something to hit that would hit only one of us. ${W.kmh} km an hour. I had my belt on. I had noticed, at the beginning, that ${p.he} did not, and I had thought: I ought to say something.` : ` I drove into something at ${W.kmh} km an hour. I had my belt on.`), kind: 'what happened', zone: 'road' });
       H.phase = 'report-due'; H.reportAt = 0; H.driven = true; RITE.hospitalDone = true; RITE.hospitalAt = now();
       veilTo('#000', 0, 2.2);
     });
@@ -1672,7 +1523,7 @@ export function createEmptying(G) {
     if (Pl.phase === 'notice' && !Pl.asked && Pl.t > 2.5 && G.flags?.()?.has('primo-gone') && !soc()?.S?.ui) {
       Pl.asked = true; const B = X()?.belong?.('earplugs'), where = B?.state === 'carried' ? 'in your pocket' : 'beside your plate, where he put them';
       soc()?.offerExt?.('HIS EARPLUGS', `(Everyone at the table has orange foam in their ears. Everyone but you. His are ${where}: the orange pair, still the shape of his ears.)`, [
-        ['Leave them out.', () => { X()?.truths?.()?.push('Everyone at the table had their earplugs in. You had his, and left them out.'); }],
+        ['Leave them out.', () => { Pl.out = true; X()?.truths?.()?.push('Everyone at the table had their earplugs in. You had his, and left them out.'); }],
         ['Put them in.', () => watcher(Pl)]
       ], { timeout: 14, onTimeout: () => {} });
     }
@@ -1719,7 +1570,13 @@ export function createEmptying(G) {
         n.lookAt = tobiaHead(); n.stareUntil = now() + 2;
       });
       if (Math.hypot(p.x - HATCH.x, p.z - HATCH.z) < 1.5 && G.canAct()) fall('went');
-      else if (Pl.t > 40) fall('blank');
+      else if (Pl.out) {   // he said that he would hear it, and there he stands
+        if (Pl.t > 13 && !Pl.h1) { Pl.h1 = true; G.line('(It is louder up here. It is not coming from below. It is what is left over when nobody in a room is listening to anything else.)'); }
+        if (Pl.t > 24 && !Pl.h2) { Pl.h2 = true; G.line('TOBIA: I can hear it.'); G.bleed?.(); dropOut(9); G.audio()?.mechanicalTone(3100, 3160, 12, 'sine', .018, 0); }
+        if (Pl.t > 27) BI.level = 1; if (Pl.t > 30 && !Pl.h3) { Pl.h3 = true; G.line('(Their mouths are open a little. They are waiting to be told.)'); veilTo('#f4f1e8', .8, 7); }
+        if (Pl.t > 37 && !Pl.h4) { Pl.h4 = true; G.block('plugs', true); veilTo('#f4f1e8', 1, .6); dropOut(5); later(2.6, () => { G.end({ id: 'open', title: 'The Only One Who Heard', small: 'ENDING · HEARD', copy: 'You left them out, because somebody had to. They stood in front of you with the orange foam in their ears, and watched your face, the way one watches the face of a man who has gone down into a well. It was very simple. You laughed, they said afterwards. You opened your mouth to tell them, and it came out of your nose, and of your ears, and it was not a sound. ' + MT.them('walter', 'Walter', 'One of them') + ' asked what it had been like, a little too loudly. You were sitting quite straight.', voice: 'One of you has to hear it. Otherwise how would we know?',
+          ledger: ['Everyone at the table had their earplugs in.', 'You had his. You left them out, and you stayed.', 'The coroner wrote: cause undetermined.', 'The hatch was open.'] }); }); wall(4.8, () => veilTo('#f4f1e8', 0, 2.6)); }
+      } else if (Pl.t > 40) fall('blank');
       return;
     }
     if (Pl.phase === 'fall') {
@@ -1731,6 +1588,19 @@ export function createEmptying(G) {
       const k = ease(Pl.t / 3.6); cam.position.y = .35 + (1.63 - .35) * k;
       if (Pl.t > 3.8 && !Pl.up) { Pl.up = true; G.block('plugs', false); G.closeScene('plugs'); RITE.plugs = null; RITE.plugsDone = true; }
     }
+  }
+  // egt9: they get up from the table, without any hurry, and come and stand round him. Nobody has said anything
+  function surround(E) {
+    if (RITE.ring || RITE.plugs) return false; const all = G.people().map(q => q.npc).filter(n => n.object?.visible && !n.dead && !n.hunting && n !== G.first?.()); if (all.length < 3 || G.zoneName() !== 'home') return false;
+    RITE.ring = { t: 0, all, E }; let beat = 0; G.openScene('ring', () => { const Q = RITE.ring; if (!Q) return; RITE.ring = null; if (TP.shot === Q.s) TP.shot = null; veilTo('#000', 0, .1); for (const n of Q.all) { n._plugDelay = 0; n.walking = false; if (n.posed) { n.posed = false; n.lookAt = null; X()?.returnHome?.(n); } } });
+    for (const n of all) { X().keepHome?.(n); X().crowdReset?.(n); n._plugDelay = beat; beat += .2 + Math.random() * .35; n.posed = true; if (!n.seated) n.object.position.y = 0; } dropOut(6); return true;
+  }
+  function ringTick(dt) {
+    const Q = RITE.ring; if (!Q) return; Q.t += dt; const p = anchor.position, B = G.home().bounds;
+    Q.all.forEach((n, i) => { const a = i / Q.all.length * Math.PI * 2, r = .8 + (i % 2) * .45; X().crowdStep(n, Math.max(B.minX + .5, Math.min(B.maxX - .5, p.x + Math.cos(a) * r)), Math.max(B.minZ + .5, Math.min(B.maxZ - .5, p.z + Math.sin(a) * r)), .95, dt, Q.all, { delay: n._plugDelay || 0, stop: .1, face: p }); n.lookAt = tobiaHead(); n.stareUntil = now() + 2; });
+    if (Q.t > 2 && !Q.a) { Q.a = true; G.line('(They have got up. One of them has folded his napkin first.)'); } if (Q.t > 6.5 && !Q.b) { Q.b = true; G.block('ring', true); G.line(MT.them('ines', 'INES: We are not angry. Put it on the table, there’s a good boy.', '(Nobody is angry. Somebody holds out a hand for the pistol, palm upward, as one does with a child.)')); }
+    if (Q.t > 11.5) { if (!Q.s) Q.s = TP.shot = { pos: V(), look: V(), fov: 62 }; const k = ease((Q.t - 11.5) / 7); Q.s.pos.set(p.x + .03, 3.05 - k * .5, p.z + .12); Q.s.look.set(p.x, 1.2, p.z); Q.s.fov = 66 - k * 20; }   // from the ceiling: the tops of their heads, and his in the middle
+    if (Q.t > 16 && !Q.c) { Q.c = true; G.line('(So many hands. All of them are warm.)'); G.peril?.shake?.(.5); G.audio()?.mechanicalNoise(.5, 160, 1, .3, 0); veilTo('#000', 1, 2.2); } if (Q.t > 19 && !Q.d) { Q.d = true; later(.1, () => G.end(Q.E)); wall(3, () => veilTo('#000', 0, 2.4)); }
   }
   function watcher(Pl) {
     if (!Pl || Pl.phase === 'fall') return;
@@ -1844,7 +1714,7 @@ export function createEmptying(G) {
   function offerTick(dt) {
     const Pl = RITE.pills, O = Pl.offer;
     if (!O) {
-      if (Pl.n < 1 || now() < (Pl.next0 || 0) || G.zoneName() !== 'home' || !G.canAct() || X()?.busy?.() || soc()?.S?.ui || G.linesBusy?.() || RITE.hospital?.phase === 'drive') return;
+      if (Pl.n < 1 || now() < (Pl.next0 || 0) || G.zoneName() !== 'home' || !G.canAct() || X()?.busy?.() || soc()?.S?.ui || G.linesBusy?.() || /drive|wreck/.test(RITE.hospital?.phase || '')) return;
       if (!Pl.next0) { Pl.next0 = now() + 90 + Math.random() * 120; return; }
       const k = ['pino', 'gabri', 'sergio', 'walter', 'franco', 'marta', 'livia'].find(q => X().alive(q) && seatedNpc(q) && !Pl.used.has(q)); if (!k) { Pl.next0 = now() + 120; return; }
       Pl.used.add(k); const N = X().nm(k), p = pr3(k);
@@ -1896,9 +1766,10 @@ export function createEmptying(G) {
     X().affect(O.k, { t: 1 }, 'You took what was in the bottle, by the wall.'); X().truths().push(`Tobia swallowed the SATRAGNOSIUM ${N} gave him by the wall.`); BODY.implicated += .5;
     G.line('(Dry. They catch, and go down. The yard is very quiet.)');
     const fatal = Math.random() < (BODY.drank > 0 ? .42 : .3) + (RITE.pills.took ? .25 : 0); RITE.pills.took = (RITE.pills.took || 0) + 1;
+    const rel = soc()?.S?.rel || {}, here = Object.keys(rel).filter(k => X().alive(k)), loved = here.length > 3 && here.filter(k => rel[k].trust > rel[k].grievance + .4).length >= here.length * .7; RITE.pills.loved = loved;   // the friend of everybody has been given something by everybody
     later(7, () => {
       G.mosh?.(.55, 10); A?.mechanicalNoise(1.2, 180, .6, .07, 0); G.peril?.shake?.(.15);
-      later(10, () => { if (fatal) { overdose(N); return; }
+      later(10, () => { if (fatal || loved && RITE.pills.took > 1) { overdose(N); return; }
         G.mosh?.(.82, 55); G.line('(The yard does not refresh. The wall stays where it was when you turn your head, and then slides after you.)');
         for (let i = 0; i < 9; i++) later(i * 6 + Math.random() * 3, () => { A?.mechanicalNoise(.4 + Math.random() * .8, 120 + Math.random() * 3000, .5 + Math.random(), .05 + Math.random() * .06, (Math.random() - .5) * 1.6); if (Math.random() < .5) A?.mechanicalTone(40 + Math.random() * 90, 30, .9, 'sawtooth', .025, 0); }, 'pills');
         later(30, () => G.line(`${N.toUpperCase()}: (from very far off) See? You'll sleep.`), 'pills');
@@ -1941,7 +1812,7 @@ export function createEmptying(G) {
       cam.position.y = 1.63 - 1.38 * k * k; cam.rotation.order = 'YXZ'; cam.rotation.z = 1.35 * k; cam.rotation.x = -.05 - .3 * k;
       if (u.t > 6.4 && !u.black) { u.black = true; veilTo('#000', 1, 2.6); A?.mechanicalNoise(2.6, 90, .5, .08, 0); }
       if (u.t > 10 && !u.end) { u.end = true; RITE.od = null; G.endStory?.();
-        G.end({ id: 'satragnosium', title: 'Satragnosium', copy: `Two, by the wall, because ${N} held them out and everybody in the house takes them. It was not the two. It was the two on top of everything else in you that evening, and a heart that was already tired. They found you in the wet grass by the wall in the morning. ${MT.them('ines', 'Ines', 'Somebody')} put a blanket over you first, and the bottle was back in the dresser by then.`, small: 'THE YARD, BY THE WALL', voice: 'He was given something for his nerves. It worked.',
+        G.end({ id: 'satragnosium', title: 'Satragnosium', copy: RITE.pills.loved ? `You had got on so well with all of them. ${N} gave you two by the wall, and somebody had given you two at the table, and somebody else, earlier, laughing, with a hand on the back of your neck; and each time you had thought: now I am one of them. You were. You lay in the wet grass by the wall with your arms out, and they came and stood round you in their coats, and were very fond of you, and nobody wanted to be the first to go and telephone.` : `Two, by the wall, because ${N} held them out and everybody in the house takes them. It was not the two. It was the two on top of everything else in you that evening, and a heart that was already tired. They found you in the wet grass by the wall in the morning. ${MT.them('ines', 'Ines', 'Somebody')} put a blanket over you first, and the bottle was back in the dresser by then.`, small: 'THE YARD, BY THE WALL', voice: 'He was given something for his nerves. It worked.',
           ledger: [`${N} gave you two SATRAGNOSIUM by the wall.`, 'You took them, dry.', 'Your heart stopped in the yard.', 'What would have stopped it: “No.” — and knowing that “no” also has a price in this house.'] });
         wall(2.4, () => veilTo('#000', 0, 2.4)); } } });
   }
@@ -2178,7 +2049,8 @@ export function createEmptying(G) {
   // v64: the night Il Primo disappears (js/primo.js)
   const mirrored = { was: null };
   const PN = createPrimoNight(G, { rise: createRise(() => G.audio()), wearJacket, TP, RITE, X, soc, later, veilTo, dropOut, now, tobiaHead, headOf, npcKey, anchor, cam, override, release, SPOT, WY, CZ });
-  return {
+  // while they stand round him nobody tells a joke or asks him about a cigarette
+  return { surround, get still() { return !!(RITE.ring || RITE.plugs); },
     update: (dt) => { update(dt); PN.update(dt); pillTick(dt); autoTick(); fewTick(dt); hemoWait(dt); if (RITE.aurelio && !RITE.aurelio.whole && X()?.has('skull-given')) completeAurelio(); },
     // his body as a mirror sees it, whoever's eyes the picture is taken from
     mirrored: (on) => { const Pb = body(); if (!Pb?.root) return; if (on) { mirrored.was = [Pb.root.visible, Pb.head.visible]; Pb.root.visible = Pb.head.visible = true; } else if (mirrored.was) { [Pb.root.visible, Pb.head.visible] = mirrored.was; mirrored.was = null; } },
@@ -2186,9 +2058,9 @@ export function createEmptying(G) {
     get third() { return TP.on; }, busy: false, get mode() { return TP.mode; },
     TP, BODY, BI, RITE, raise, dropOut, pending, hasten,
     urgent: () => urgent(),
-    _pillNow: () => { const Pl = RITE.pills || (RITE.pills = { next: 0, n: 0, offer: null, used: new Set() }); Pl.next = 0; }, _offerNow: () => { const Pl = RITE.pills; Pl.n = Math.max(1, Pl.n); Pl.next0 = 1; Pl.offer = null; }, _pills: () => RITE.pills, _swallow: () => swallow(RITE.pills.offer), _refusePills: () => refusePills(RITE.pills.offer, 'wall'), _od: (N) => overdose(N || 'Pino'),
+_hatch: HATCH, _surround: (E) => surround(E), _ring: () => RITE.ring, _pillNow: () => { const Pl = RITE.pills || (RITE.pills = { next: 0, n: 0, offer: null, used: new Set() }); Pl.next = 0; }, _offerNow: () => { const Pl = RITE.pills; Pl.n = Math.max(1, Pl.n); Pl.next0 = 1; Pl.offer = null; }, _pills: () => RITE.pills, _swallow: () => swallow(RITE.pills.offer), _refusePills: () => refusePills(RITE.pills.offer, 'wall'), _od: (N) => overdose(N || 'Pino'),
     wearJacket, comeTo, onGone, _override: override, _release: release, bodyRoot: () => body()?.root, _ditch: () => RITE.ditch, _ditchStart: () => { RITE.ditch = RITE.ditch || { phase: 'wait', t: 0 }; ditchStart(); }, _drown: (how = 'accuse') => { const D = RITE.ditch || (RITE.ditch = {}); D.who = ditchPair(); D.phase = 'drown'; drownStart(D, how); return D.who; }, _drownKey: (c) => drownKey(c), _dbgShot: (o) => { TP.dbgShot = o ? { pos: V(...o.pos), look: V(...o.look), fov: o.fov } : null; }, _drownR: () => RITE.drown, _cold: (w) => ditchCold(w || ditchPair()), _vomit: () => vomit(), _aurelio: () => { buildAurelio(); buildTapes(); return !!RITE.aurelio; }, _complete: () => completeAurelio(), _body: () => P, _torch: () => TORCH, _splash: (x, z, k) => splash(x, z, k), _ground: (x, z) => groundAt(x, z), _audio: () => G.audio(), _occ: () => occ,
-    _collapse: () => { const c = hospitalCandidate(); if (c) collapse(c[0], c[1]); return c; }, _hospital: () => beginHospital(), _hospR: () => RITE.hospital, _tp: () => TP, _leave: () => leaveThem(false), _endDrive: () => { const s = { t: 0 }; endHospital(s); },
-    _now: () => now(), _find: () => FIND.on && { t: FIND.on.t, obj: FIND.on.obj.position.toArray(), lens: FIND.on.lens, short: FIND.on.short, lean: FIND.on.lean, step: FIND.on.step, body: body().root.position.toArray(), cam: TP.pos.toArray(), look: TP.look.toArray(), seated: !!soc()?.seated }, _hemo: (how = 'self') => { RITE.hemoDone = false; hemorrhage(how); }, _faceCam: FACE_CAM, _handsCam: HANDS_CAM, _plugs: () => startPlugs(), _fall: (how = 'went') => fall(how), _stand: () => RITE.plugs && standUp(RITE.plugs)
+    _collapse: () => { const c = hospitalCandidate(); if (c) collapse(c[0], c[1]); return c; }, _hospital: () => beginHospital(), _hospR: () => RITE.hospital, _tp: () => TP, _leave: () => leaveThem(false), _endDrive: () => endHospital(), _ride: () => ride,
+    _now: () => now(), _find: () => FIND.on && { t: FIND.on.t, obj: FIND.on.obj.position.toArray(), lens: FIND.on.lens, short: FIND.on.short, lean: FIND.on.lean, step: FIND.on.step, body: body().root.position.toArray(), cam: TP.pos.toArray(), look: TP.look.toArray(), seated: !!soc()?.seated }, _hemo: (how = 'self') => { RITE.hemoDone = false; hemorrhage(how); }, _plugs: () => startPlugs(), _fall: (how = 'went') => fall(how), _stand: () => RITE.plugs && standUp(RITE.plugs)
   };
 }

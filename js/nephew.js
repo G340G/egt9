@@ -49,7 +49,7 @@ export function createNephew(ctx, G) {
   function away(P, nod = .1, k = 1) { const e = lens(); P.root.updateWorldMatrix(true, true); P.head.getWorldPosition(_h); _q.setFromAxisAngle(Y, Math.atan2(_h.x - e.x, _h.z - e.z)); _q.multiply(_p.setFromAxisAngle(V(1, 0, 0), nod)); P.head.parent.getWorldQuaternion(_p).invert(); _p.multiply(_q); P.head.quaternion.slerp(_p, k); }
   const sees = (at, cone = .55) => { const e = lens(), d = ctx.camera.getWorldDirection(V()); const T = TP(); if (T?.on && T.mode !== 'fp' && !T.shot) d.copy(T.look).sub(T.pos).normalize(); return at.clone().sub(e).normalize().dot(d) > cone; };
   const shot = (o) => { const T = TP(); if (T) T.shot = S.shot = o; }, unshot = () => { const T = TP(); if (T && S.shot && T.shot === S.shot) { T.shot = null; T.snap = true; } S.shot = null; };
-  const free = () => ctx.canAct() && !ctx.emptying?.RITE?.plugs && !ctx.deaths?.on && !/carry|left|drive|down/.test(ctx.emptying?.RITE?.hospital?.phase || '');
+  const free = () => ctx.canAct() && !ctx.emptying?.RITE?.plugs && !ctx.deaths?.on && !/carry|left|drive|wreck|down/.test(ctx.emptying?.RITE?.hospital?.phase || '');
   const comb = (zone, x, y, z, ry = .4) => { const g = new THREE.Group(), m = std(0x1c1512, .35); mesh(g, new THREE.BoxGeometry(.17, .008, .018), m, 0, 0, -.012); for (let i = 0; i < 26; i++) if (i !== 9 && i !== 10) mesh(g, new THREE.BoxGeometry(.0028, .005, .03), m, -.08 + i * .0064, 0, .011); const h = std(0x2a2119, .6); for (let i = 0; i < 5; i++) { const c = new THREE.CatmullRomCurve3([V(-.05 + i * .02, .006, 0), V(-.02 + i * .03, .012, .06), V(.05 - i * .03, .004, .1 + i * .02), V(.1 - i * .02, .003, .05 + i * .03)]); mesh(g, new THREE.TubeGeometry(c, 14, .0007, 3), h); } g.position.set(x, y, z); g.rotation.y = ry; ctx.zones[zone].group.add(g); return g; };
 
   // ---- the hand on the face -------------------------------------------------------------------------------------------
@@ -161,6 +161,7 @@ export function createNephew(ctx, G) {
     const tw = K.towel = new THREE.Group(); tw.position.set(-1.3, 1.75, 3.42); g.add(tw); mesh(tw, new THREE.CylinderGeometry(.008, .008, .08, 6), iron, 0, 0, -.0).rotation.x = Math.PI / 2; { const q = new THREE.PlaneGeometry(.44, .95, 14, 14), p = q.attributes.position; for (let i = 0; i < p.count; i++) { const y = .5 - p.getY(i) / .95, x = p.getX(i); p.setXYZ(i, x * (.12 + y * .8), p.getY(i) - .46, -.05 - Math.abs(Math.sin(x * 26)) * .03 * (1 - y * .5)); } q.computeVertexNormals(); K.cloth = mesh(tw, q, std(0xe6e2d6, 1, { side: THREE.DoubleSide })); }
     Z.interactables.push({ id: 'towel', type: 'social', object: tw, point: V(-1.3, 1.2, 3.2), radius: 1.9, off: () => K.phase !== 1, prompt: '[ E ] THE TOWEL', run: () => { K.phase = 2; K.cloth.visible = false; A()?.mechanicalNoise(.2, 1500, 1, .06, 0); say('(They all have a letter sewn on them. This one has yours, and it is the only one that is damp.)'); } });
     const nx = new THREE.Object3D(); nx.position.set(TX, 1, 1.9); g.add(nx); K.give = nx; Z.interactables.push({ id: 'give-towel', type: 'social', object: nx, point: V(TX, 1.0, 1.7), radius: 1.9, off: () => K.phase !== 2 && K.phase !== 1, get prompt() { return K.phase === 2 ? '[ E ] GIVE THE TOWEL' : '[ E ] SPEAK'; }, run: () => K.phase === 2 ? give() : say(K.who ? K.who.nm + ': Towel.' : '(The head nods, under the water that is running down it.)') });
+    const hr = new THREE.Object3D(); hr.position.set(TX - .5, 1.15, 1.2); g.add(hr); Z.interactables.push({ id: 'his-hair', type: 'social', object: hr, point: V(TX - .55, 1.1, 1.1), radius: 1.5, off: () => K.phase !== 1 && K.phase !== 2 || !K.N, get prompt() { return K.near ? '[ E ] TOUCH IT' : '[ E ] HIS HAIR'; }, run: () => stroke() });
     const pl = new THREE.Object3D(); pl.position.set(TX, .6, .9); g.add(pl); Z.interactables.push({ id: 'plughole', type: 'story', object: pl, point: V(TX, .8, .6), radius: 2.0, off: () => K.phase < 5, prompt: '[ E ] LOOK', run: () => say('(Dry. Dust on the enamel. In the plughole there is hair, of three colours.)') });
     K.dry = [K.jet, K.whirl, K.soap, K.blood, K.floor, ...K.knees, N.root];
   }
@@ -173,6 +174,14 @@ export function createNephew(ctx, G) {
     G.running(true); if (K.phase) return; K.who = washer(); K.phase = 1; K.t = 0; F.add('nephew-bath'); ctx.block('nephew', true); shot({ pos: V(TX, 2.02, 3.2), look: V(TX, .62, -1.2), fov: 50, hide: true }); if (!G.test) G.warm(K.Z.group, 'washroom');
     ctx.after(2.4, () => W0.first('bath', 'warm · is what · he calls it'), 'nephew');
     ctx.after(6.5, () => { unshot(); ctx.block('nephew', false); if (K.who) { say(K.who.nm + ': Towel.'); say(K.who.nm + ': Don’t come round the front.'); } }, 'nephew');
+  }
+  // one does not touch him. The first time he only thinks of it
+  function stroke() {
+    K.near = (K.near || 0) + 1; if (K.near === 1) { say(K.who ? K.who.nm + ': (not turning round) One can look.' : '(It is parted exactly where yours is.)'); return; }
+    K.phase = 3; K.t = 0; ctx.block('nephew', true); A()?.setMuffle?.(true, .6); const h = K.N.head.getWorldPosition(V()), b = V(h.x - .05, h.y + .66, h.z + .74); shot(S.hair = { pos: b.clone(), look: h.clone().setY(h.y + .1), fov: 30, hide: true }); S.hair.in = { b, h: V(h.x, h.y + .2, h.z + .1), t: 0 };
+    ctx.after(.8, () => say('(It is warm, and wet, and every line of the comb is still in it.)'), 'nephew'); ctx.after(4.6, () => W0.say('he was cold · we took turns', { at: [14, 18] }), 'nephew'); ctx.after(7.4, () => say('(Your fingers go in along the parting. You are waiting for them to come to the head.)'), 'nephew');
+    ctx.after(10.6, () => { A()?.mechanicalNoise(.3, 240, 1.2, .2, 0); W0.say('uncle', { at: [44, 40] }); }, 'nephew'); ctx.after(12, () => G.fade(1, 1.4), 'nephew');
+    ctx.after(14.2, () => { S.hair = null; unshot(); ctx.block('nephew', false); A()?.setMuffle?.(false, .5); G.end?.({ id: 'nephew', title: 'The Uncle', small: 'ENDING · ONE CAN LOOK', copy: 'You had thought that under hair there is a head. Your hand went in to the wrist, feeling for it, and then to the elbow, and it was warm all the way, and somebody on the other side took hold of it: not hard, the way one takes the hand of a child at a crossing. In the photograph in the hall there are two of them now, from behind. Everybody who is shown it says that they can see the likeness.', voice: 'He hadn’t decided. He has now.', ledger: ['In the washroom somebody was being washed.', 'You were told that one could look.', 'You put out your hand.'] }); }, 'nephew');
   }
   function give() {
     K.phase = 3; K.t = 0; ctx.block('nephew', true); if (K.who) say(K.who.nm + ': Thank you.'); shot({ pos: V(TX - 1.62, 1.06, 1.24), look: V(TX, .96, 1.24), fov: 36, hide: true });
@@ -192,6 +201,7 @@ export function createNephew(ctx, G) {
   const chain = () => CHAIN.filter(k => ctx.mortality.here(k) && k !== K.who?.k && !(S.asked || (S.asked = new Set())).has(k));
   // eight pictures a second, as if somebody had moved them by hand between one and the next. The joints are right; it is time that is not
   function bath(dt) {
+    if (S.hair?.in) { const q = S.hair.in; q.t += dt; const u = ss(q.t, .5, 12); S.hair.pos.copy(q.b).lerp(q.h, u * .6); S.hair.fov = 32 - 14 * u; if (q.t > 4 && K.who && K.who.P.root.visible) { K.who.P.root.visible = false; A()?.dropOut?.(.5); } }
     if (ctx.zone !== 'washroom' || !K.Z || K.phase >= 5) return; K.t += dt; K.acc = (K.acc ?? 1) + dt; const p = ctx.anchor.position; if (!K.front && K.phase < 3 && p.z < -.2 && K.who && ctx.quiet()) { K.front = true; say(K.who.nm + ': He hasn’t decided yet.'); }
     K.jet.scale.x = 1 + Math.sin(S.t * 31) * .12; if (K.acc < .125) return; const h = K.acc > .9 ? .125 : K.acc; K.acc = 0; const N = K.N, P = K.who?.P, t = S.t; K.lift = Math.min(1, (K.lift || 0) + (K.up ? h / 2.6 : 0)); const up = ss(K.lift, 0, 1), won = ss(K.lift, .85, 1);
     if (N.root.visible) {

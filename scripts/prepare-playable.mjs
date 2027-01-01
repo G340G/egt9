@@ -7,6 +7,7 @@ for (const f of ['index.html', 'style.css', 'favicon.svg', 'ASSET_CREDITS.md']) 
 await cp('js', path.join(OUT, 'js'), { recursive: true });
 for (const d of ['heads', 'fonts', 'sfx', 'textures']) await cp(`assets/${d}`, path.join(OUT, 'assets', d), { recursive: true });
 for (const f of ['creeps-loop.mp3', 'creeps-loop.ogg', 'geatd-loop.mp3', 'geatd-loop.ogg']) await cp(`assets/${f}`, path.join(OUT, 'assets', f));
+await cp('assets/start.jpg', path.join(OUT, 'assets/start.jpg'));
 await cp('assets/epi logo.png', path.join(OUT, 'assets/epi-logo.png'));
 const game = await readFile('js/game.js', 'utf8'), covers = [...game.matchAll(/file: '([^']+)'/g)].map(m => m[1]); for (const f of new Set([...covers, 'clue.png'])) await cp(`assets/inspiration/${f}`, path.join(OUT, 'assets/inspiration', f));
 for (const [a, b] of [['lips.m4a', 'lips.mp3'], ['krautmeth.m4a', 'krautmeth.mp3'], ['drumss - 17_12_26, 22.32.m4a', 'disc.mp3']]) execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-i', `assets/${a}`, '-vn', '-b:a', '160k', path.join(OUT, 'assets', b)]);

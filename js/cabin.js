@@ -30,7 +30,7 @@ export function furnishCar(car, { box, mat, steering }) {
   for (const s of [-1, 1]) { put(box(.05, .5, 1.5), cloth, s * .735, .86, .3); put(box(.06, .05, 1.52), skin, s * .725, 1.115, .3); put(box(.09, .05, .4), hard, s * .7, .92, .35); put(box(.05, .06, 1.7), skin, s * .7, 1.74, .45); const p = put(new THREE.CapsuleGeometry(.036, .82, 4, 8), hard, s * .715, 1.43, -.5, -.62, 0, s * .05); p.scale.z = 1.7; put(box(.05, .64, .09), hard, s * .725, 1.42, .72); put(box(.4, .012, .15), cloth, s * .36, 1.755, -.12, .12); }
   put(box(1.44, .03, 1.7), cloth, 0, 1.79, .66); put(box(1.44, .045, .06), skin, 0, 1.775, -.24);
   // the mirror, with the road going away in it, and what hangs from it
-  put(box(.2, .062, .022), skin, .02, 1.655, -.16, .16, -.28); const mc = cv(128, 40), mx = mc.getContext('2d'); { const q = mx.createLinearGradient(0, 0, 0, 40); q.addColorStop(0, '#05070a'); q.addColorStop(.6, '#0e151d'); q.addColorStop(1, '#060606'); mx.fillStyle = q; mx.fillRect(0, 0, 128, 40); mx.fillStyle = '#0a0d10'; mx.fillRect(12, 6, 26, 34); mx.fillRect(86, 6, 26, 34); } const glassM = new THREE.MeshBasicMaterial({ map: tx(mc), color: 0xb0b0b0 }); put(new THREE.PlaneGeometry(.18, .046), glassM, .017, 1.655, -.147, .16, -.28);
+  const mirrorBox = put(box(.2, .062, .022), skin, .02, 1.655, -.16, .16, -.28); const mc = cv(128, 40), mx = mc.getContext('2d'); { const q = mx.createLinearGradient(0, 0, 0, 40); q.addColorStop(0, '#05070a'); q.addColorStop(.6, '#0e151d'); q.addColorStop(1, '#060606'); mx.fillStyle = q; mx.fillRect(0, 0, 128, 40); mx.fillStyle = '#0a0d10'; mx.fillRect(12, 6, 26, 34); mx.fillRect(86, 6, 26, 34); } const glassM = new THREE.MeshBasicMaterial({ map: tx(mc), color: 0xb0b0b0 }); const mirror = put(new THREE.PlaneGeometry(.18, .046), glassM, .017, 1.655, -.147, .16, -.28);
   put(new THREE.CylinderGeometry(.006, .006, .09, 5), skin, .02, 1.72, -.18, .4);
   const charm = new THREE.Group(); charm.position.set(.02, 1.625, -.15); g.add(charm); { const cord = new THREE.Mesh(new THREE.CylinderGeometry(.0012, .0012, .1, 4), gloss); cord.position.y = -.05; charm.add(cord); const medal = new THREE.Mesh(new THREE.CylinderGeometry(.014, .014, .0025, 20), metal); medal.rotation.x = Math.PI / 2; medal.position.y = -.112; charm.add(medal); for (let i = 0; i < 7; i++) { const b = new THREE.Mesh(new THREE.SphereGeometry(.0035, 6, 5), metal); b.position.y = -.02 - i * .011; charm.add(b); } }
   // the glass itself: frost in the corners, the arc the wipers have cleaned
@@ -55,7 +55,7 @@ export function furnishCar(car, { box, mat, steering }) {
     dt.needsUpdate = true; const y = rc.getContext('2d'); y.fillStyle = '#0a0602'; y.fillRect(0, 0, 256, 64); if (S.on > .04) { y.globalAlpha = S.on; y.fillStyle = AMB; y.font = '600 34px "Courier New",monospace'; y.textBaseline = 'middle'; y.fillText(st.radio || 'FM 98.5', 12, 34); y.font = '600 22px "Courier New",monospace'; y.fillText(st.clock || '3:17', 190, 34); y.globalAlpha = 1; } rt.needsUpdate = true;
   }
   const C = {
-    g, S, lamp,
+    g, S, lamp, mirror, mirrorBox,
     show(on) { g.visible = on; for (const o of car.children) if (o.userData.oldDash) o.visible = !on; },
     update(dt, st) {
       if (!g.visible) return; S.t += dt; S.on += ((st.on ? 1 : 0) - S.on) * Math.min(1, dt * 5); S.v = st.v || 0; S.rpm += ((st.rpm || 0) - S.rpm) * Math.min(1, dt * 8); S.km += S.v * dt / 1000;

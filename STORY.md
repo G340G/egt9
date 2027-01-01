@@ -219,3 +219,33 @@ From the head of the table Tobia can see who has been sat next to whom. He tells
 ## The head and the body
 
 A round head, half of it in shadow; a cord that comes out of it and goes into the collar of a body on its hands and knees; and the body has a head of its own, hanging, which is not used. Marta has cut it into the beam and stopped before the face. It is on the label of the black record, where the face goes round with the disc and the shadow does not. Coming back from the ditch there is somebody on all fours under a lamp, with a line from his collar into the fog: it is only Walter, measuring footprints. The line is so that he can find the house again. It does not go towards the house. And then the cellar, where it is Tobia.
+
+## The endings: a table in a field
+
+There is no ending. There are thirteen, and none of them is the whole of it (`js/endings.js`, `js/pictures.js`). Each is one way a man can behave in this house, has its own picture, and leaves one sentence that breaks off. Whoever it happened to sits down at a table in a field, on the first page, and is still there the next time the game is opened. In the order of the chairs the thirteen sentences are one account of an evening in 1977. When everybody has come, the word under the picture is no longer *enter* but *sit down*.
+
+| Chair | How one comes to sit in it |
+|---|---|
+| The Guest | He is killed by somebody at the table. |
+| The Driver | The accident on the provinciale takes him too. |
+| The One Who Knocked | He knocks, and whoever bears him the worst grudge opens. |
+| The Swimmer | The canal. There is a tape recorder on the bottom. |
+| The One With the Pistol | Two rounds, two people; then the others get up and stand round him. |
+| The Friend | He has got on with all of them, and takes what is offered. |
+| The One Left Over | Nobody lays a place for him, or there is nobody left to lay one. |
+| The Uncle | He is told that one can look. He puts out his hand. |
+| The Watcher | He wears the earplugs. |
+| The Only One Who Heard | Everybody wears them but him, and he stays. |
+| The Listener | He listens to Il Bianco, and there is nothing on it. |
+| The One Who Left | He opens a window, says the names, or goes. |
+| The First | He puts on the jacket. |
+
+It is the sum that kills him. No page says so.
+
+## The passenger
+
+On the way to the hospital the sick one on the back seat stops being sick (`js/ride.js`). It is seen in the mirror first: the head comes up, then there is nobody in the mirror. Then there are hands. Brakes do not help and nobody can be talked to. Tobia has a belt and the one behind him has not, and there is a road with things beside it: trees, a parapet, a trailer, a ditch, a lorry. What happens is computed (`js/wreck.js`), not chosen: speed, angle and what is hit decide who goes through the glass. Too slowly, and it is a bang and the hands are still there. Too fast, or under the lorry, and it is both of them.
+
+## Who opens the door
+
+Nobody hunts him in the dark room or in the loft above it; they are places to be alone in, and that is worse. But after he has knocked, it is sometimes one of them behind the door: the one who bears him the worst grudge, if anybody does (`js/visitor.js`). If the table is fond of him there is only the corridor.

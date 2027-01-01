@@ -218,6 +218,12 @@ export function createGun(ctx, G) {
     const v = dear.find(q => q !== 'dario' && q !== 'livia' && q !== 'ottavio'); if (v) ctx.after(rnd(150, 210), () => { if (here(v) && ctx.running) soc()?.clickExt?.(v, `You shot ${N}.`); }, 'gun-dear');
     if (field === 'seen') ctx.after(.3, () => line('(It is not him. It was never going to be him. It is Pino, with a bag, in a jacket that is too big for him, because it is cold.)'), 'gun-after');
     if (S.rounds === 1) S.asks = ctx.elapsed + rnd(260, 340);
+    // the first was an accident. After the second they finish what is in their bowls, and get up
+    if (which === 2) S.due = ctx.elapsed + (zone === 'home' ? 16 : 5);
+  }
+  function reckon() {
+    if (!S.due || ctx.elapsed < S.due || ctx.zone !== 'home' || S.busy || !ctx.canAct?.()) return; const K = S.killed.map(nm);
+    if (ctx.emptying?.surround?.({ id: 'shot', title: 'Two Rounds', small: 'ENDING · THE PISTOL', copy: `${K.join(' and ')}. Nobody telephoned anybody. They washed the bowls, and dried them, and then they came and stood round you, and there were so many hands that you could not have said whose any of them were. It did not take long and it was not done in anger. Afterwards somebody opened a window, because of the smell of powder, and shut it again, because of the cold.`, voice: 'It was with the child. That was the whole trouble with it.', ledger: [`You shot ${K.join(', and then ')}.`, 'There were two rounds. Somebody had counted.', 'What would have stopped it: leaving it in the radio.'] })) { S.due = 0; S.hush = ctx.elapsed + 26; } else S.due = ctx.elapsed + 6;
   }
   // whoever it was in the fog, he does not know until he is standing over him
   function reveal(seen) { const Q = S.reveal; S.reveal = null; aftermath(Q.k, Q.which, Q.saw, Q.zone, seen ? 'seen' : 'left'); if (!seen) ctx.truth('You shot a man in a field in the fog, and did not walk over to see who it was.'); }
@@ -283,7 +289,7 @@ export function createGun(ctx, G) {
 
   // ---- frame ------------------------------------------------------------------------------------------------------------
   S.sayT = 0;
-  function tick(dt) {   // the clock is ctx.elapsed, the one everything here is written down in: the loop's own runs ahead of it
+  function tick(dt) { reckon();   // the clock is ctx.elapsed, the one everything here is written down in: the loop's own runs ahead of it
     const t = ctx.elapsed;
     if (!ctx.running) { if (S.out) draw(false, true); return; }
     if (has('primo-gone') && !S.radio) buildRadio();

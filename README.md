@@ -24,8 +24,10 @@ The first load needs the internet: Three.js 0.160 comes from jsDelivr.
 - **The table** goes on without Il Primo: somebody calls it, and it can be him.
 - **The last line** is the player's. In the next game Il Primo whispers it.
 - **There is a pistol in the house.** Nothing tells you so.
+- **Thirteen endings and a table.** None is complete; each leaves a broken-off sentence and somebody in a chair on the first page. When the table is full there is a fourteenth.
+- **The sick one on the back seat** tries to kill him while he drives. Any accident will do, if it is the right one: it is computed from speed, angle and what is hit.
 - Anybody can die at any moment and the night can still be finished.
 
 ## Tests
 
-`npm install`, then `npm run test:path`, `test:killers`, `test:coming-to`, `test:removal`, `test:endings`, `test:belief`, `test:gun`, `test:confide`, `test:place`.
+`npm install`, then `npm run test:path`, `test:killers`, `test:coming-to`, `test:removal`, `test:endings`, `test:belief`, `test:gun`, `test:confide`, `test:place`, `test:who-opens`, `test:solid`, `test:wreck`, `test:ride`, `test:places`. Long ones take `--part=`.

@@ -15,6 +15,7 @@
 import * as THREE from 'three';
 import { glowTexture } from './clean.js';
 
+const BRIDGES = [700, 930, 1170, 1560, 1840, 2040], PARA = { lat: 3.42, len: 8 };
 export const ROAD = { half: 2.55, shoulder: 3.1, lane: 1.3, bankFoot: 6.6, ditch: 8.6, field: -1.42 };
 
 // ---------------------------------------------------------------------------------------------------
@@ -29,7 +30,7 @@ function asphaltTex() {
     g.fillStyle = '#5c5c58'; g.fillRect(0, 0, w, h);
     for (let i = 0; i < 9000; i++) { const v = 60 + rnd() * 60 | 0; g.fillStyle = `rgba(${v},${v},${v - 3},${.3 + rnd() * .5})`; g.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 2, 1 + rnd() * 2); }
     // tar patches and the long crack down the middle where the two halves were laid
-    for (let i = 0; i < 9; i++) { g.fillStyle = `rgba(18,18,18,${.4 + rnd() * .4})`; g.beginPath(); g.ellipse(rnd() * w, rnd() * h, 10 + rnd() * 40, 20 + rnd() * 80, rnd() * 3, 0, 7); g.fill(); }
+    for (let i = 0; i < 6; i++) { const x = rnd() * w, y = rnd() * h * .8, pw = 26 + rnd() * 60, ph = 40 + rnd() * 120; for (let k = 0; k < ph; k += 2) { g.fillStyle = `rgba(20,20,20,${.2 + rnd() * .1})`; const e = rnd() * 4; g.fillRect(x - pw / 2 + e, y + k, pw - e - rnd() * 4, 2); } }
     g.strokeStyle = 'rgba(12,12,12,.8)'; g.lineWidth = 2; g.beginPath(); g.moveTo(w / 2, 0); for (let y = 0; y < h; y += 16) g.lineTo(w / 2 + (rnd() - .5) * 10, y); g.stroke();
     for (let i = 0; i < 14; i++) { g.strokeStyle = 'rgba(15,15,15,.7)'; g.lineWidth = 1; g.beginPath(); let x = rnd() * w, y = rnd() * h; g.moveTo(x, y); for (let k = 0; k < 6; k++) { x += (rnd() - .5) * 30; y += rnd() * 20; g.lineTo(x, y); } g.stroke(); }
     // the edges crumble into the gravel
@@ -133,6 +134,10 @@ export function buildProvinciale({ newZone, enterZone }) {
   const reeds = std({ map: grassTex(true), color: 0x8a8a70 });
   ribbon(ROAD.ditch + 1.4, ROAD.ditch, ROAD.field + .02, ROAD.field + .35, reeds, 4, 3); ribbon(-ROAD.ditch, -ROAD.ditch - 1.4, ROAD.field + .35, ROAD.field + .02, reeds, 4, 3);
 
+  // a culvert under the road, now and then, with two brick parapets that start out of nowhere
+  { const wall = std({ color: 0x7c5240, roughness: .95 }), cope = std({ color: 0xa8a49a }), white = std({ color: 0xe6e2d6, emissive: 0x6a6a62, emissiveIntensity: .4 });
+    for (const s of BRIDGES) for (const k of [-1, 1]) { const g = new THREE.Group(), a = at(s); g.position.copy(world(s, k * PARA.lat)); g.rotation.y = a.h; G.add(g); const b = (w, h, d, m, y, z = 0) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(0, y, z); o.receiveShadow = true; g.add(o); }; b(.42, 2.4, PARA.len, wall, -.3); b(.52, .09, PARA.len + .1, cope, .94); for (const e of [-1, 1]) b(.44, .5, .03, white, .55, e * (PARA.len / 2 + .012)); } }
+
   // ---- instanced furniture ------------------------------------------------------------------------
   const dummy = new THREE.Object3D();
   function instanced(geo, mat, list, place) {
@@ -159,6 +164,7 @@ export function buildProvinciale({ newZone, enterZone }) {
 
   // old plane trees with the white band, in two avenues; too close to the road, as they always are
   const planes = []; for (const [a, b] of [[330, 560], [1240, 1520]]) for (let s = a; s < b; s += R(8, 11)) { planes.push([s, ROAD.shoulder + .9 + R(0, .3)]); planes.push([s + R(-2, 2), -ROAD.shoulder - .9 - R(0, .3)]); }
+  { let k = 0; for (let s = 610; s < L - 60; s += 27 + (k * 7) % 12) { if (s > 1232 && s < 1528) continue; const side = k++ % 3 === 1 ? -1 : 1; if (BRIDGES.some(b => Math.abs(s - b) < 9)) continue; planes.push([s, side * (ROAD.shoulder + .75 + (k % 4) * .09)]); } }
   const bandTex = tx(cv(64, 128, (g, w, h) => { g.fillStyle = '#4a443a'; g.fillRect(0, 0, w, h); for (let i = 0; i < 600; i++) { g.fillStyle = `rgba(${90 + rnd() * 60},${86 + rnd() * 50},${70},.5)`; g.fillRect(rnd() * w, rnd() * h, 3, 2); } g.fillStyle = '#e6e2d6'; g.fillRect(0, h * .55, w, h * .2); for (let i = 0; i < 200; i++) { g.fillStyle = 'rgba(60,56,48,.6)'; g.fillRect(rnd() * w, h * .55 + rnd() * h * .2, 2, 2); } }), 1, 1);
   instanced(new THREE.CylinderGeometry(.24, .36, 5.6, 9), std({ map: bandTex, color: 0x8a8680 }), planes, (d, it) => { placeOnRoad(d, it, 2.8 - .05); d.rotation.z = R(-.05, .05); });
   // it is January: nothing has leaves, and the fog has frozen on every twig (galaverna)
@@ -243,6 +249,35 @@ export function buildProvinciale({ newZone, enterZone }) {
   // ---- one lorry coming the other way, in its own lane, lights first ---------------------------------
   const truck = new THREE.Group(); G.add(truck); truck.visible = false;
   { box(truck, 2.4, 2.8, 6.5, std({ color: 0x3a3e40 }), 0, 1.9, 0); box(truck, 2.3, 1.6, 1.8, std({ color: 0x6a1c18 }), 0, 1.4, -4); for (const x of [-.8, .8]) { const l = new THREE.Mesh(new THREE.CircleGeometry(.16, 12), new THREE.MeshBasicMaterial({ color: 0xfff4d0 })); l.position.set(x, 1.0, -4.92); l.rotation.y = Math.PI; truck.add(l); } const glare = new THREE.Mesh(new THREE.PlaneGeometry(5, 2.4), new THREE.MeshBasicMaterial({ map: fogTexG(), color: 0xfff2d0, transparent: true, opacity: .9, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); glare.position.set(0, 1.0, -5.1); glare.rotation.y = Math.PI; truck.add(glare); }
+  // ---- a farm trailer left half on the road without a light, loaded with trunks that are longer than it is
+  const cart = new THREE.Group(); G.add(cart); cart.visible = false; const C = { on: false, s: 0, lat: 2.0, half: 1.05, len: 5, out: 1.9, rods: [] };
+  { const wood = std({ color: 0x5a4a38 }), bark = std({ color: 0x4a3f34, map: bandTex }), iron = std({ color: 0x5a2418, roughness: .7 }), cut = std({ color: 0xb89a6c, roughness: .9 });
+    box(cart, 2.1, .16, 5, wood, 0, .82, 2.5); for (const x of [-1, 1]) { box(cart, .06, .62, 5, wood, x * 1.02, 1.2, 2.5); for (const q of [1.3, 3.7]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(.42, .42, .22, 18), std({ color: 0x141414 })); w.rotation.z = Math.PI / 2; w.position.set(x * .98, .42, q); cart.add(w); } } box(cart, 2.1, .12, .1, iron, 0, .62, .05); box(cart, .1, .1, 2, iron, 0, .6, 5.9);
+    [[-.82, 1.28, 0], [-.5, 1.22, .35], [-.2, 1.3, -.25], [.12, 1.2, .1], [.44, 1.3, .3], [.78, 1.24, -.1], [-.64, 1.5, .5], [.0, 1.52, .2], [.6, 1.52, .45]].forEach(([x, y, d], i) => { const l = 6.4 - d, o = new THREE.Mesh(new THREE.CylinderGeometry(.095 + (i % 3) * .012, .12, l, 9), bark); o.rotation.x = Math.PI / 2; o.position.set(x, y, -C.out + d + l / 2); cart.add(o); const e = new THREE.Mesh(new THREE.CircleGeometry(.096 + (i % 3) * .012, 12), cut); e.rotation.y = Math.PI; e.position.set(x, y, -C.out + d - .004); cart.add(e); if (i < 6) C.rods.push([x, y, -C.out + d]); });
+    const rag = new THREE.Mesh(new THREE.PlaneGeometry(.2, .3), std({ color: 0x8a1410, side: THREE.DoubleSide, emissive: 0x300404 })); rag.position.set(-.2, 1.08, -C.out - .2); cart.add(rag); C.g = cart; }
+  // put where he cannot see it yet, and not in a bend
+  function leaveCart(s) { for (let i = 0; i < 90; i++) { const q = s + i; if (q < L - 60 && !at(q).k && !at(q + 12).k && !BRIDGES.some(b => Math.abs(b - q) < 16)) { C.on = true; C.s = q; cart.position.copy(world(q, C.lat)); cart.rotation.y = at(q).h; cart.visible = true; return q; } } return null; }
+  // ---- what the car can run into, round about here, for js/wreck.js: the same things that can be seen, in the same places ----
+  const things = []; planes.forEach(([s, l]) => things.push({ s, l, r: .33, k: 260000, top0: 5, what: 'plane' })); BRIDGES.forEach(b => { for (const k of [-1, 1]) for (let q = -PARA.len / 2 + .21; q <= PARA.len / 2; q += .42) things.push({ s: b + q, l: k * PARA.lat, r: .22, k: 330000, top0: 1, what: 'parapet' }); });
+  sharp.forEach(([s, k]) => things.push({ s: s - 14, l: k > 0 ? -(ROAD.shoulder + .8) : ROAD.shoulder + .8, r: .36, k: 280000, max: 240000, top0: 2.2, what: 'shrine' })); for (let s = 50; s < L; s += 500) things.push({ s, l: ROAD.shoulder + .3, r: .14, k: 200000, max: 26000, top0: .6, what: 'stone' });
+  poles.forEach(([s, l]) => things.push({ s, l, r: .13, k: 200000, max: 120000, top0: 7, what: 'pole' })); lone.forEach(([s, l]) => things.push({ s, l, r: .17, k: 220000, top0: 3, what: 'tree' })); bales.forEach(([s, l]) => things.push({ s, l, r: .7, k: 26000, top0: 1.3, what: 'bale' }));
+  function wreckWorld(s0, t0 = 0) {
+    let idx = Math.round(s0); const near = (x, zz) => { let b = (A.P[idx].x - x) ** 2 + (A.P[idx].y - zz) ** 2; for (let g = 0; g < 60; g++) { const u = idx + 1 < L ? (A.P[idx + 1].x - x) ** 2 + (A.P[idx + 1].y - zz) ** 2 : 1e9, d = idx > 0 ? (A.P[idx - 1].x - x) ** 2 + (A.P[idx - 1].y - zz) ** 2 : 1e9; if (u < b && u <= d) { idx++; b = u; } else if (d < b) { idx--; b = d; } else break; } const p = A.P[idx], h = A.H[idx]; return (x - p.x) * -Math.cos(h) + (zz - p.y) * Math.sin(h); };
+    const F = ROAD.field, deep = 1.1, ground = (x, zz) => { const l = Math.abs(near(x, zz)); return l <= ROAD.shoulder ? 0 : l < ROAD.bankFoot ? (l - ROAD.shoulder) / (ROAD.bankFoot - ROAD.shoulder) * F : l < 7.1 ? F - (l - ROAD.bankFoot) / .5 * deep : l < 8.3 ? F - deep : l < ROAD.ditch ? F - deep + (l - 8.3) / .3 * deep : F; };
+    const water = (x, zz) => { const l = Math.abs(near(x, zz)); return l > 6.5 && l < 8.7 ? F + .03 : null; };
+    const posts = things.filter(o => Math.abs(o.s - s0) < 70).map((o, i) => { const w = world(o.s, o.l); return { id: i, x: w.x, z: w.z, r: o.r, k: o.k, max: o.max, top0: o.top0, what: o.what, s: o.s }; }), rods = [];
+    if (C.on && Math.abs(C.s - s0) < 60) { const a = at(C.s), c = world(C.s, C.lat), ax = Math.cos(a.h), az = -Math.sin(a.h), bx = Math.sin(a.h), bz = Math.cos(a.h), P = (x, q) => [c.x + ax * x + bx * q, c.z + az * x + bz * q]; for (let i = 0; i < 6; i++) { const [x, zz] = P(-.9 + i * .36, .2); posts.push({ x, z: zz, r: .2, k: 190000, top0: 1.5, what: 'cart' }); } for (let i = 1; i < 11; i++) for (const k of [-1, 1]) { const [x, zz] = P(k * .86, .2 + i * .45); posts.push({ x, z: zz, r: .2, k: 200000, top0: 1.5, what: 'cart' }); } for (const [x0, y, q] of C.rods) { const [x, zz] = P(x0, q); rods.push({ x, y, z: zz }); } }
+    if (T.on && Math.abs(T.s - s0) < 150) { const a = at(T.s), c = world(T.s, -ROAD.lane), vx = -Math.sin(a.h) * T.v, vz = -Math.cos(a.h) * T.v, ax = Math.cos(a.h), az = -Math.sin(a.h); for (let i = 0; i < 7; i++) { const x = -.95 + i * .317; posts.push({ x: c.x + ax * x - Math.sin(a.h) * 4.7, z: c.z + az * x - Math.cos(a.h) * 4.7, vx, vz, r: .24, k: 420000, top0: 3, what: 'lorry' }); } for (let i = 0; i < 17; i++) for (const k of [-1, 1]) { const q = -4.4 + i * .48; posts.push({ x: c.x + ax * k * .96 + Math.sin(a.h) * q, z: c.z + az * k * .96 + Math.cos(a.h) * q, vx, vz, r: .24, k: 420000, top0: 3, what: 'lorry' }); } }
+    return { ground, water, posts, rods, near, lorry: T.on ? { s: T.s, v: T.v } : null };
+  }
+  // does a car of this size, here and turned like this, already touch something? Asked every frame of the drive
+  function touching(x, zz, h, s0) {
+    const c = Math.cos(h), n = Math.sin(h), inn = (ox, oz, r, hw = .84, hl = 1.85) => { const dx = ox - x, dz = oz - zz, f = dx * n + dz * c, l = -dx * c + dz * n, qx = Math.max(0, Math.abs(l) - hw), qz = Math.max(0, Math.abs(f) - hl); return qx * qx + qz * qz < r * r; };
+    for (const o of things) { if (Math.abs(o.s - s0) > 4) continue; if (!o.w) o.w = world(o.s, o.l); if (inn(o.w.x, o.w.z, o.r + .03)) return o.what; }
+    if (C.on && s0 > C.s - 5 && s0 < C.s + 7) { const a = at(C.s), w = world(C.s, C.lat), dx = x - w.x, dz = zz - w.z, f = dx * Math.sin(a.h) + dz * Math.cos(a.h), l = -dx * Math.cos(a.h) + dz * Math.sin(a.h); if (f > -C.out - 1.9 && f < 6.9 && Math.abs(l) < 1.05 + .84) return 'cart'; }
+    if (T.on) { const w = world(T.s, -ROAD.lane), a = at(T.s), dx = x - w.x, dz = zz - w.z, f = dx * Math.sin(a.h) + dz * Math.cos(a.h), l = -dx * Math.cos(a.h) + dz * Math.sin(a.h); if (f > -7.2 && f < 5.6 && Math.abs(l) < 1.2 + .88) return 'lorry'; }
+    return null;
+  }
   const T = { s: 0, on: false, v: 15, next: [] };   // v55: no traffic for now (the lorries at 520 m and 1380 m are switched off while the drive is tuned)
   const TRAFFIC = [520, 1380];
 
@@ -259,7 +294,8 @@ export function buildProvinciale({ newZone, enterZone }) {
     if (T.on) { T.s -= T.v * dt; const w = world(T.s, -ROAD.lane, 0); truck.position.copy(w); truck.rotation.y = at(T.s).h; if (T.s < car.s - 30 || T.s < 2) { T.on = false; truck.visible = false; } }
     if (watcher && !watcher.gone && car.s > watcher.s + 4) { watcher.gone = true; watcher.g.visible = false; }   // in the mirror he is not there
   }
-  return { zone: z, L, at, world, locate, update, fogAt, truck: T, ROAD, start: 22 };
+  const lorryTo = (s) => { const w = world(Math.max(2, s), -ROAD.lane, 0); truck.position.copy(w); truck.rotation.y = at(Math.max(2, s)).h; };
+  return { zone: z, L, at, world, locate, update, lorryTo, fogAt, truck: T, ROAD, start: 22, cart: C, leaveCart, wreckWorld, touching, things };
 }
 
 // the headlights: two pale cones of lit fog in front of the car

@@ -223,10 +223,10 @@ export const PEOPLE = {
     secret: 'He is ashamed of how quickly he learned the house’s words. “Become who you are” was the first compliment he had in years.',
     fear: 'That the edge is all he is.', want: 'Someone to notice the knife is clean — and ask why he keeps it that way.',
     contradiction: 'A gentle man who has made violence into the only thing he is thanked for.',
-    tell: 'Wipes his hands on the half apron even when they are dry. Big laugh, then a quick look at who laughed with him.',
+    tell: 'Wipes his hands down the front of his shirt even when they are dry. Big laugh, then a quick look at who laughed with him.',
     ties: { sergio: 'The scooter joke. Franco insists it was funny once. Sergio says it is the only thing in the house that has aged badly.', anna: 'Says her coffee is wrong every morning, drinks two cups.' },
-    look: { build: 'broad', height: 1.02, heft: 1.3, stoop: .04, skin: 0x93715c, hair: 'long-curls', hairColor: 0x4a4038, grey: .1, garment: 'tee', coat: 0x121212, print: 'beast', legs: 0x1c1c1c, shoes: 0x161412, extras: ['apron-half', 'beard-full', 'sleeve-tattoo'] },
-    source: 'Butcher’s half apron (grembiule da macellaio) tied low over a black tee, the way counter staff wear it in the Emilian markets; inked forearms.',
+    look: { build: 'broad', height: 1.02, heft: 1.3, stoop: .04, skin: 0x93715c, hair: 'long-curls', hairColor: 0x4a4038, grey: .1, garment: 'tee', coat: 0x121212, print: 'beast', legs: 0x1c1c1c, shoes: 0x161412, extras: ['beard-full', 'sleeve-tattoo', 'butcher'] },
+    source: 'The aluminium knife scabbard on a chain that slaughtermen wear at the hip, over a black metal tee; inked forearms, brown to the elbow.',
     tic: 'wipe', gaze: 'checking', gait: .95,
     barks: ['Anna, the coffee. Write it down.', 'Clean knife, clean conscience. That’s a joke. Laugh, cazzo.', 'The handle’s worth more than the hand, eh?'],
     barksAfter: ['(The scooter joke has gone out of the house.)'],
@@ -397,7 +397,7 @@ export const SUBCULTURE = {
 // carry it inside: sallow skin, bruising, rings under the eyes, faces that begin to come apart.
 // `smear` is how far the face is already undone; it grows with each Station.
 export const CORRUPTION = {
-  franco:      { kind: 'external', stain: 'blood',  hands: 0x5a1a10, note: 'Blood dried brown in the weave of the apron, under the nails, up to the elbow.' },
+  franco:      { kind: 'external', stain: 'blood',  hands: 0x5a1a10, note: 'Blood thrown across the goat on his shirt, under the nails, up to the elbow.' },
   walter:      { kind: 'external', stain: 'soot',   hands: 0x2a2620, note: 'Quarry dust and soot in every crease. He does not wash between jobs.' },
   pino:        { kind: 'external', stain: 'oil',    hands: 0x1e1a14, note: 'Engine oil on the hands and cuffs, road mud to the knee.' },
   anna:        { kind: 'external', stain: 'mortar', hands: 0x8a8576, note: 'Grey mortar dried on the knuckles and on the hem of the apron.' },

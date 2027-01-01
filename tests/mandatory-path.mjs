@@ -162,12 +162,8 @@ await page.evaluate((busy) => {
       // v62: held under at the ditch: fight (A, D), and when the hand finds the stake, use it
       const Dr = E.emptying().RITE.drown;
       if (Dr?.ph === 'under') { const m = E.emptying(); if (Dr.found) { m._drownKey('KeyE'); did.push('the stake'); } else { m._drownKey(Dr.last === 'L' ? 'KeyD' : 'KeyA'); } }
-      // the intruder in the dark room: into the wardrobe, doors shut, torch off; out when he has gone
-      const obj = $('objective-text').textContent;
-      if (/^HIDE: THE WARDROBE/.test(obj) && zoneName() === 'darkroom') {
-        if (!E.WARD.inside) { E.wardrobeIn(); did.push('into the wardrobe'); }
-        else if (!E.wardHidden()) { if (E.torch) { E.toggleFlashlight(); did.push('torch off'); } else { E.wardrobeKey(); did.push('wardrobe shut'); } }
-      } else if (E.WARD.inside && !/KEEP STILL/.test(obj)) { E.wardrobeKey(); did.push('out of the wardrobe'); }
+      // the road to the hospital: when there are hands round his neck, a tree at forty an hour
+      const Hp = E.emptying().RITE.hospital; if (Hp?.phase === 'drive' && Hp.att && Hp.att.t > 1 && !Hp.aimed) { const Rd = Hp.road, t = Rd.things.find(o => o.what === 'plane' && o.l > 0 && o.s > 60), w = Rd.world(t.s, t.l), h = Rd.at(t.s).h - .12; Hp.aimed = true; Hp.att.tugAt = 1e9; Hp.att.tug = 0; Object.assign(Hp, { h, v: 11, steer: 0, s: t.s - 9, past: [] }); Hp.pos.set(w.x - Math.sin(h) * 9, 0, w.z - Math.cos(h) * 9); did.push('into the tree'); }
       return did;
     }
   };
@@ -302,6 +298,8 @@ async function run() {
   await page.evaluate(() => { const S = window.__epi.loft().S.crates; [[21.28, 19.2, 0], [21.28, 19.2, 1], [20.47, 19.2, 0]].forEach(([x, z, l], i) => Object.assign(S[i], { x, z, lvl: l })); window.__epi.loft().S.hold = null; window.__epi.loft().settle(); });
   await until('he climbs in', () => { const E = window.__epi, i = E.zones.road.interactables.find(i => i.id === 'lit-window'); if (window.__bot.zone() === 'road') { E.playerAnchor.position.set(21.2, 0, 19.2); if (E.ctx.canAct() && /CLIMB/.test(i.prompt)) i.run(); } return window.__bot.zone() === 'loft'; }, { max: 60 });
   await page.evaluate(() => { window.__bot.prefer = /wind/; window.__epi.playerAnchor.position.set(2.4, 0, 0); });
+  // nobody at the table hates him enough to be standing behind it (that is tests/who-opens.mjs)
+  await page.evaluate(() => { const S = window.__epi.society(); for (const m of Object.values(S._req.motives)) m.alive = false; for (const k in S.S.rel) { S.S.rel[k].grievance = S.S.rel[k].fear = 0; } });
   await until('somebody asks who is knocking', () => { const L = window.__epi.loft(); if (!L.S.asked && !L.S.open) window.__epi.zones.loft.interactables.find(i => i.id === 'loft-door').run(); return L.S.open; }, { max: 90 });
   await until('the door has finished opening', canAct, { max: 40 });
   await page.evaluate(() => { const E = window.__epi, i = E.zones.loft.interactables.find(i => i.id === 'needle'); E.playerAnchor.position.set(i.point.x + .8, 0, i.point.z); });
@@ -365,7 +363,8 @@ await page.evaluate(() => { const E = window.__epi; E.zones.loft.interactables.f
   await door('road', 'home');
   await atTable();
   await page.evaluate(() => { window.__bot.prefer = /^“Ask |leave them out/i; });
-  await until('the earplugs: the fall, and the cellar', rite('R.plugsDone'), { max: 500, chunk: 1000 });
+  // whoever stays and listens to the end of it has an ending of his own (tests/places.mjs): this one goes down
+  await until('the earplugs: the fall, and the cellar', () => { const E = window.__epi, m = E.emptying(), P = m.RITE.plugs; if (P?.phase === 'stand' && P.t > 6) E.playerAnchor.position.set(m._hatch.x - .3, 0, m._hatch.z); return m.RITE.plugsDone; }, { max: 500, chunk: 1000 });
   await until('nothing left in the house', () => window.__epi.emptying().pending().length === 0, { max: 60 });
   if (!(await page.evaluate(inZone('cellar')))) await door('home', 'cellar');
   await task('listen to the White', 'cellar', 'listen', flag('listened-to-white'));

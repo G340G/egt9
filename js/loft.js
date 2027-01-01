@@ -12,6 +12,7 @@
 // =============================================================================
 const CR = { w: .8, h: .62 }, EYE = 1.63, WALL = 21.7, ANSWER = 'The wind.';
 import { createGore } from './gore.js';
+import { createVisitor } from './visitor.js';
 import { buildHand, poseHand } from './anatomy.js';
 export function createLoft(ctx, G) {
   const { THREE } = ctx, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), F = ctx.flags, A = () => ctx.audio;
@@ -221,10 +222,13 @@ export function createLoft(ctx, G) {
   // ---- who is knocking ------------------------------------------------------------------------------------------------------------
   function ask() {
     if (S.asked || S.open || !ctx.canAct()) return; S.asked = true; const kn = () => { A()?.mechanicalNoise(.07, 420, 2.4, .22, .1); A()?.mechanicalTone(150, 92, .22, 'sine', .14, .1); }; [0, .34, .68].forEach(s => ctx.after(s, kn, 'loft'));
-    ctx.after(2.4, () => { ctx.line(S.tries ? 'A VOICE: Who’s knocking?' : 'A VOICE: (through the steel, quite close) Who’s knocking?'); ctx.queue(() => ctx.offer('THE DOOR', '', [['“Tobia.”', () => wrong('A VOICE: Not yet.')], ['“Dario.”', () => wrong(ctx.mortality.here('dario') ? 'A VOICE: He’s at the table.' : 'A VOICE: He’s in already.')], ['“Il Primo.”', () => wrong('A VOICE: He has a key.')], ['“The wind.”', right]], { timeout: 30, onTimeout: () => { S.asked = false; ctx.line('(Nobody asks again.)'); } })); }, 'loft');
+    const k = visitor.who(); if (k) ctx.after(1.5, () => ctx.line(visitor.sign()), 'loft');
+    ctx.after(k ? 4.6 : 2.4, () => { ctx.line(k ? 'A VOICE: Who’s knocking, Tobia?' : S.tries ? 'A VOICE: Who’s knocking?' : 'A VOICE: (through the steel, quite close) Who’s knocking?'); ctx.queue(() => ctx.offer('THE DOOR', '', [['“Tobia.”', () => wrong('A VOICE: Not yet.')], ['“Dario.”', () => wrong(ctx.mortality.here('dario') ? 'A VOICE: He’s at the table.' : 'A VOICE: He’s in already.')], ['“Il Primo.”', () => wrong('A VOICE: He has a key.')], ['“The wind.”', right], ...(k ? [['(Say nothing. Step back.)', () => { visitor.spare(); ctx.after(11, () => { S.asked = false; }, 'loft'); }]] : [])], { timeout: 30, onTimeout: () => { S.asked = false; ctx.line('(Nobody asks again.)'); } })); }, 'loft');
   }
+  // js/visitor.js: somebody the other side of it, who has been waiting for him to ask
+  const visitor = createVisitor(ctx, { aim: (v, k) => G.aim(v, k), door: (v) => { S.door = Math.max(S.door, v); S.held = v; }, cold: (v) => { S.slam = v; } });
   function wrong(t) { S.tries++; ctx.line(t); ctx.after(1.6, () => { S.dark = 14; A()?.mechanicalNoise(.04, 1900, 5, .1, 0); }, 'loft'); ctx.after(16, () => { S.asked = false; if (S.tries === 3) ctx.line('A VOICE: (kindly) You must have heard something. What do they tell you it is, when you hear something?'); }, 'loft'); }
-  function right() { ctx.line('A VOICE: Then it’s nobody. Come in.'); F.add('loft-door'); ctx.after(2.2, () => { S.open = true; const i = Z.solids.indexOf(doorSolid); if (i >= 0) Z.solids.splice(i, 1); opening(); }, 'loft'); }
+  function right() { ctx.line('A VOICE: Then it’s nobody. Come in.'); F.add('loft-door'); ctx.after(2.2, () => { S.open = true; if (visitor.S.k && !visitor.S.gone) { S.dim = 1; ctx.after(.3, creak, 'loft'); if (visitor.open()) return; } const i = Z.solids.indexOf(doorSolid); if (i >= 0) Z.solids.splice(i, 1); opening(); }, 'loft'); }
   // seen from behind the chairs, and from behind the shirt: the bulb goes down, the iron gives, and a cold day comes in along the floor
   function opening() {
     const T = ctx.emptying?._tp?.(); A()?.mechanicalNoise(.12, 900, 3, .24, .1); S.dim = 1; ctx.after(.9, creak, 'loft'); S.slowDoor = true;
@@ -331,7 +335,8 @@ export function createLoft(ctx, G) {
       if (shirt) shirt.rotation.y = Math.sin(S.t * .21) * 1.9; { const inn = ctx.anchor.position.x > 3.6; Z.ambient.intensity = inn ? .75 : .1; Z.ambient.color.setHex(inn ? 0x9db8c6 : 0x9ba4a0); }
       if (S.fan) { const still = S.stop && ctx.elapsed - S.stop < 24; S.fanV = (S.fanV ?? .5) + ((still ? 0 : .5) - (S.fanV ?? .5)) * Math.min(1, dt * .5); S.fan.rotation.y += S.fanV * dt; S.drum.position.y = 3.55 + (still ? 0 : Math.sin(S.t * .9) * .022); S.drum.rotation.z = Math.sin(S.t * .37) * .006; S.dripT = ((S.dripT || 0) + dt) % 3.4; const q = S.dripT; S.drip.visible = q < .74; S.drip.position.y = 2.74 - 4.9 * q * q; if (q >= .72 && !S.dripped) { S.dripped = true; if (ctx.anchor.position.x > 2) A()?.mechanicalTone(720, 300, .07, 'sine', .02, 0); } if (q < .5) S.dripped = false; S.cold.intensity = 60 * S.door * (ctx.anchor.position.x > 3.6 ? .15 : 1); }
       S.dimK = (S.dimK || 0) + ((S.dim ? 1 : 0) - (S.dimK || 0)) * Math.min(1, dt * 1.4); if (on) { lamp.intensity *= 1 - .8 * S.dimK; if (S.dimK > .1) bulb.material.color.setRGB(1 - .55 * S.dimK, .75 - .5 * S.dimK, .44 - .34 * S.dimK); }
-      if (S.open) S.door = S.slowDoor ? Math.min(1, S.door + dt * .2 * (.25 + .95 * Math.max(0, Math.sin(S.t * 5.3) + .45 * Math.sin(S.t * 13.7)))) : 1; leaf.rotation.y = S.door * 1.45;
+      visitor.tick(dt); if (visitor.S.on) { S.cold.intensity = S.slam || 0; if (S.slam) S.dim = 0; }
+      if (S.open && !visitor.S.on && !S.held) S.door = S.slowDoor ? Math.min(1, S.door + dt * .2 * (.25 + .95 * Math.max(0, Math.sin(S.t * 5.3) + .45 * Math.sin(S.t * 13.7)))) : 1; leaf.rotation.y = S.door * 1.45;
       const held = S.stop && ctx.elapsed - S.stop < 24; for (const h of holes) { if (h.clear) continue; const b = .5 + .5 * Math.sin(S.t * h.sp + h.ph); h.k += ((held ? 0 : .25 + .75 * b) - h.k) * Math.min(1, dt * (held ? .8 : 2)); const d = Math.hypot(ctx.anchor.position.x - (h.wx ??= h.h.getWorldPosition(V()).x), ctx.anchor.position.z - (h.wz ??= h.h.getWorldPosition(V()).z)); h.b.material.color.setRGB(.5 + h.k * .22, .39 + h.k * .18, .28 + h.k * .14); h.fog.material.opacity = h.k * .5 * Math.max(0, 1 - d / 2.6); } handTick(dt);
       if (!held && S.open && ctx.anchor.position.x > 4.4 && (S.nb = (S.nb || 0) - dt) < 0) { S.nb = 2.2 + Math.random() * 1.6; A()?.mechanicalNoise(1.1, 480, .8, .018, (Math.random() - .5) * 1.4); }
     }
@@ -343,6 +348,6 @@ export function createLoft(ctx, G) {
   }
   function page() { const w = F.has('wind-widow'), m = F.has('wind-remo'); ctx.journal({ id: 'knocking', title: 'Knocking', description: [w && 'The Widow heard knocking over the works, all last winter. She asked. They told her it was the wind.', m && 'Don Remo: whoever knocks, you ask who it is. There is only one answer, and it is not a name.'].filter(Boolean).join(' '), kind: 'observation', zone: w ? 'ruin' : 'church' }); }
   settle();
-  return { S, settle, tick, height, intercept, put, build, ready, onKey(code) { if (code !== 'KeyE' || !S.hold || !ctx.canAct()) return false; put(); return true; }, get holding() { return !!S.hold; }, ANSWER,
-    onEnterZone(n) { if (n !== 'loft') { ctx.cancel('loft'); S.asked = false; if (S.peer) unpeer(); shutShot(); handOut(true); } }, comeTo() { shutShot(); handOut(true); ctx.cancel('loft'); S.asked = false; S.going = false; if (S.peer) unpeer(); if (S.hold) put(true); ctx.block('loft', false); } };
+  return { S, visitor, settle, tick, height, intercept, put, build, ready, onKey(code) { if (code !== 'KeyE' || !S.hold || !ctx.canAct()) return false; put(); return true; }, get holding() { return !!S.hold; }, ANSWER,
+    onEnterZone(n) { if (n !== 'loft') { ctx.cancel('loft'); S.asked = false; if (S.peer) unpeer(); shutShot(); handOut(true); } }, comeTo() { visitor.reset(); S.slam = S.held = 0; if (S.open && !S.open2) { S.open = false; S.door = 0; F.delete('loft-door'); if (!Z.solids.includes(doorSolid)) Z.solids.push(doorSolid); } shutShot(); handOut(true); ctx.cancel('loft'); S.asked = false; S.going = false; if (S.peer) unpeer(); if (S.hold) put(true); ctx.block('loft', false); } };
 }

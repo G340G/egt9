@@ -141,3 +141,10 @@ The lamps in the Bassa are orange, and an orange picture is a comfortable one. A
 - **Colour.** Brown and ochre in the house, cold steel in the round room, one saturated room only: the oxide red of the tools.
 - **Cloth is cloth.** The two jackets on the chairs are the jacket Il Primo wears, dropped on the chair back by a cloth simulation (`scripts/drape-jacket.mjs`) and baked.
 
+## Round 9: the first page, and the fourteen pictures
+
+- **One picture, one word.** The first page is a white table in a ploughed field, thirteen empty chairs in the fog, one in front with its back to us, and the lettering running down on to the cloth. No paragraph. The controls and the notice are in a drawer; how hard the night is is a number of drops.
+- **The progress is the picture.** People who have come sit down. Nothing is counted for the player.
+- **Fourteen plates, drawn in code** (`js/pictures.js`): flat shapes, two or three colours, at most one red thing. A poster each, not an illustration of the scene. First alone, as long as a breath; then the page over it.
+- **The accident** is filmed as if somebody had been standing in the field: from the mirror, from in front, from inside, through the glass, from far away with no music, and then the face. Every frame of it comes from the same calculation.
+- **Franco** has no apron. The knife, the splashes up the forearms and across the goat on his shirt are on him, not on a garment that has to hang.

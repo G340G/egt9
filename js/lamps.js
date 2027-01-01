@@ -25,7 +25,7 @@ export function createLamps({ THREE, renderer, scene, camera, zones, budget, tar
   function count(name) {
     if (T[name]) return T[name]; const n = Object.fromEntries(KINDS.map(k => [k, 0])), see = (o) => { if (o.isLight && !o.userData.dark && kind(o) in n) n[kind(o)]++; };
     zones[name].group.children.forEach(c => c.traverseVisible(see)); for (const k of ['point', 'pointShadow', 'spot', 'spotShadow']) n[k] = Math.min(n[k], budget[k]);
-    camera.traverseVisible(see); n.point = Math.min(most.point, Math.max(5, n.point + 1)); if (name === 'road') n.spot = most.spot;   /* the headlamps */ return T[name] = n;
+    camera.traverseVisible(see); n.point = Math.min(most.point, Math.max(5, n.point + 1)); if (name === 'road' || name === 'provinciale') n.spot = most.spot;   /* the headlamps */ return T[name] = n;
   }
   function settle(N, strict) {
     const live = Object.fromEntries(KINDS.map(k => [k, []])); for (const l of all) if (kind(l) in live && lit(l)) live[kind(l)].push(l);
@@ -66,14 +66,15 @@ export function createLamps({ THREE, renderer, scene, camera, zones, budget, tar
   }
   // now, all of it: what a scene has just put together
   function now(name, group) { try { const { objects, maps } = parts(name, group); maps.forEach(t => renderer.initTexture(t)); return objects.length ? build(name, objects) : Promise.resolve(); } catch (e) { console.warn('lamps', e); return Promise.resolve(); } }
-  function ahead(names) { for (const n of names) if (zones[n]) queue.push(n); }
+  // with: what will be carried into the place later (a car, somebody), to be built as that place will light it
+  function ahead(names, ...carried) { for (const n of names) if (zones[n]) for (const g of [zones[n].group, ...carried]) queue.push({ n, g }); }
   let job = null, last = 0;
   // pace: 2 when nothing is on the screen, 1 while he walks about, 0 in a scene, which is never made to share
   function tick(pace) {
-    if (busy || !pace) return; const calm = pace > 1; if (!calm) { const t = performance.now(); if (t - last < 140) return; last = t; } if (!job) { const n = queue.shift(); if (!n) return; if (!zones[n]) return; job = { n, ...parts(n, zones[n].group) }; return; }
+    if (busy || !pace) return; const calm = pace > 1; if (!calm) { const t = performance.now(); if (t - last < 140) return; last = t; } if (!job) { const q = queue.shift(); if (!q) return; job = { n: q.n, ...parts(q.n, q.g) }; return; }
     if (job.maps.length) { const t0 = performance.now(); do { try { renderer.initTexture(job.maps.pop()); } catch (e) { /* it will go up when it is seen */ } } while (calm && job.maps.length && performance.now() - t0 < 8); return; }
     if (!job.objects.length) { job = null; return; }
     busy = 1; Promise.resolve(build(job.n, job.objects.splice(0, calm ? 12 : 1))).catch(e => console.warn('lamps', e)).then(() => { busy = 0; });
   }
-  return { fit, aside, ahead, now, tick, count, S, has: (n) => !queue.includes(n) && job?.n !== n, get left() { return queue.length + (job ? 1 : 0); } };
+  return { fit, aside, ahead, now, tick, count, S, has: (n) => !queue.some(q => q.n === n) && job?.n !== n, get left() { return queue.length + (job ? 1 : 0); } };
 }
