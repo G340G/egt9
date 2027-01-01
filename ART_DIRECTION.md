@@ -149,3 +149,13 @@ The lamps in the Bassa are orange, and an orange picture is a comfortable one. A
 - **Fourteen plates, drawn in code** (`js/pictures.js`): flat shapes under the same dusk as the field (fog, scratches, grain), at most one red thing. Only the fourteenth is white. A poster each, not an illustration of the scene. First alone, as long as a breath; then the page over it.
 - **The accident** is filmed as if somebody had been standing in the field: from the mirror, from in front, from inside, through the glass, from far away with no music, and then the face. Every frame of it comes from the same calculation.
 - **Franco** has no apron. The knife, the splashes up the forearms and across the goat on his shirt are on him, not on a garment that has to hang.
+
+## Round 10: the first page, everywhere
+
+"The start screen has the feeling I want." So the game is now made of what that picture is made of.
+
+- **Dirt is worked out, not painted on** (`js/weather.js`). What a wall, a floor, a board, the road or a field is made of decides what the damp has done to it: wet climbing from the floor, what ran down from the roof, cracks, plaster that let go over the brick, dried rings, mud, frost, standing water. It is calculated from the place in the world, from one small texture, so it does not tile and costs no geometry. New rooms only need `weatherAll`.
+- **Three colours for every place** (`PALETTE` in `js/game.js`): the shadow, the middle and the light. The first page is slate, mud and tallow; each place leans a little from there (the house to amber, the slaughterhouse to green, the cellar to rust), and walking from one to the next they run into each other. Lamps and blood are left out of it. Full bone black and white is only for pictures that are meant to be bone: in play what goes away is colour, and it goes to slate.
+- **What stands in the picture stands in the fields** (`js/plain.js`): silos, the belt and its heap, the pylon, the hose reel, the loader with the Friesian. They are met one at a time.
+- **Indoors** the cloth is the cloth from the picture. Webs, straw, fallen plaster. And boots on the boards, from the door to the fourteenth chair. None go back. Nobody says so.
+- The place is lighter than it was. What is frightening should be seen badly, not be invisible.

@@ -267,7 +267,7 @@ export function createNephew(ctx, G) {
   function legs(dt) {
     if (!Q.on) { if (ctx.zone === 'road' && legsDue() && free()) { const p = ctx.anchor.position; if (Math.hypot(p.x - .4, p.z - 9.5) > 11) startLegs(); } return; }
     if (ctx.zone !== 'road') { if (Q.st !== 'come') finishLegs(Q.near > 0); return; }
-    const p = ctx.anchor.position, N = Q.N, d = Math.hypot(p.x - Q.x, p.z - Q.z); Q.t += dt; S.danger = d < 13 || Q.st === 'come'; if (d < 16) Q.near += dt; S.full = d < 24 ? 1 : 0;
+    const p = ctx.anchor.position, N = Q.N, d = Math.hypot(p.x - Q.x, p.z - Q.z); Q.t += dt; S.danger = d < 13 || Q.st === 'come'; if (d < 16) Q.near += dt; S.full = d < 14 ? 1 : 0;
     if (Q.near > .1 && !Q.said) { Q.said = 1; ctx.attend?.(V(Q.x, .8, Q.z), { dur: 3, strength: .6, fov: 42, tag: 'nephew' }); A()?.setMuffle?.(true, 1.5); ctx.after(4, () => A()?.setMuffle?.(false, 2), 'nephew-legs'); if (Q.w) ctx.after(2.6, () => say('WALTER: Left. No. His left.'), 'nephew-legs'); ctx.after(Q.w ? 5.5 : 3, () => { if (Q.w) say('WALTER: Face, please.'); ctx.toast('HOLD E  —  HAND ON YOUR FACE'); }, 'nephew-legs'); }
     if (Q.w && Q.near > 13 && Q.said === 1 && ctx.quiet()) { Q.said = 2; say('WALTER: They don’t stay on.'); }
     if (Q.st === 'work') work(dt); else come(dt, p);

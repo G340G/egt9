@@ -5,6 +5,7 @@
 // moment one of them changes (its place, its material, whether it is visible) it is taken out of the
 // merged mesh and drawn by itself again.
 import * as THREE from 'three';
+import { weather, weathered } from './weather.js';
 
 const STORE = 5;                                  // the layer the gathered originals wait on
 const plain = THREE.Material.prototype.onBeforeCompile, CELL = 18;
@@ -16,12 +17,12 @@ export function createBatcher({ scene, enabled = true, warm = null, eye = null }
   function eligible(o) {
     if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh ||  o.userData.cloth || o.renderOrder || o.layers.mask !== 1 && o.layers.mask !== 3) return false;
     const m = o.material, g = o.geometry; if (!m || Array.isArray(m) || m.transparent || !m.visible || m.alphaTest > 0 && !m.map || m.wireframe || !m.colorWrite) return false;
-    if (!(m.isMeshStandardMaterial || m.isMeshBasicMaterial || m.isMeshLambertMaterial) || m.isMeshPhysicalMaterial || m.onBeforeCompile !== plain || m.polygonOffset || m.displacementMap || m.lightMap || m.aoMap) return false;
+    if (!(m.isMeshStandardMaterial || m.isMeshBasicMaterial || m.isMeshLambertMaterial) || m.isMeshPhysicalMaterial || m.onBeforeCompile !== plain && !weathered(m) || m.polygonOffset || m.displacementMap || m.lightMap || m.aoMap) return false;
     if (o.onBeforeRender !== THREE.Object3D.prototype.onBeforeRender || g.morphAttributes.position || !g.attributes.position || g.attributes.position.isInterleavedBufferAttribute || g.attributes.position.count > 9000 || g.drawRange.start !== 0 || g.drawRange.count !== Infinity || g.groups.length > 1 && Array.isArray(m)) return false;
     if (g.userData.dynamic || g.attributes.position.usage !== THREE.StaticDrawUsage) return false;
     return true;
   }
-  const matKey = (m) => [m.type, m.side, m.flatShading ? 1 : 0, m.fog ? 1 : 0, m.toneMapped ? 1 : 0, m.alphaTest, id(m.map), id(m.normalMap), id(m.roughnessMap), id(m.metalnessMap), id(m.bumpMap), m.bumpMap ? m.bumpScale : 0, id(m.emissiveMap), m.normalMap ? m.normalScale.x : 0, m.roughness?.toFixed(1), m.metalness?.toFixed(1), m.emissive && m.emissiveIntensity > 0 && m.emissive.getHex() ? m.emissive.getHex() + ':' + m.emissiveIntensity.toFixed(2) : 0, id(m.envMap)].join('|');
+  const matKey = (m) => [m.type, weathered(m) ? m.userData.weather : '', m.side, m.flatShading ? 1 : 0, m.fog ? 1 : 0, m.toneMapped ? 1 : 0, m.alphaTest, id(m.map), id(m.normalMap), id(m.roughnessMap), id(m.metalnessMap), id(m.bumpMap), m.bumpMap ? m.bumpScale : 0, id(m.emissiveMap), m.normalMap ? m.normalScale.x : 0, m.roughness?.toFixed(1), m.metalness?.toFixed(1), m.emissive && m.emissiveIntensity > 0 && m.emissive.getHex() ? m.emissive.getHex() + ':' + m.emissiveIntensity.toFixed(2) : 0, id(m.envMap)].join('|');
   const sig = (o) => { const m = o.material; return [m.color ? m.color.r + m.color.g * 7 + m.color.b * 49 : 0, m.emissive ? (m.emissive.r + m.emissive.g * 7 + m.emissive.b * 49) * m.emissiveIntensity : 0, m.opacity]; };
 
   const local = (o) => { const p = o.position, q = o.quaternion, k = o.scale; return p.x * 11 + p.y * 13 + p.z * 17 + q.x * 5 + q.y * 7 + q.z * 19 + q.w * 3 + k.x + k.y * 23 + k.z * 29; };
@@ -57,7 +58,7 @@ export function createBatcher({ scene, enabled = true, warm = null, eye = null }
       items.push({ o, i0, ic, m: o.material, g, s: sig(o) }); v0 += n; i0 += ic;
     }
     const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(pos, 3)); G.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); G.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); G.setAttribute('color', new THREE.BufferAttribute(col, 3)); G.setIndex(new THREE.BufferAttribute(idx, 1)); G.computeBoundingSphere();
-    const m = list[0].material.clone(); m.vertexColors = true; m.color.setRGB(1, 1, 1);
+    const m = list[0].material.clone(); if (weathered(list[0].material)) weather(m, list[0].material.userData.weather); m.vertexColors = true; m.color.setRGB(1, 1, 1);
     const B = new THREE.Mesh(G, m); B.name = 'gathered'; B.castShadow = list[0].castShadow; B.receiveShadow = list[0].receiveShadow; B.matrixAutoUpdate = false; B.raycast = () => {}; B.userData.noBatch = true; root.add(B); made.push({ B, zone: job.group }); stats.batches++; const zone = job.group; for (const it of items) it.w = chain(it.o, root);
     // it takes the place of the small things when the card has finished with it, and not before
     const swap = () => { B.visible = true; for (const it of items) { it.B = B; it.root = root; it.zone = zone; it.mask = it.o.layers.mask; it.o.layers.mask = 1 << STORE; watch.push(it); stats.gathered++; } };

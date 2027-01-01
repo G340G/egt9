@@ -56,6 +56,7 @@ The answer Tobia gives at the table decides who comes for him (see *Doubt* below
 6. **The church.** Don Remo keeps the register of the 1977 Mass. Three candles on the altar, lit in order, open the side door under the cellar where Il Primo kept his archive.
 7. **The empty house.** The Widow has a burned photograph of the thirteen, with a fourteenth face cut out. Aurelio's Discman is there, with a disc in it. It is the nearest anyone comes to hearing the record.
 8. **The dark room.** Under the farmhouse, among chairs and partitions, are six records of 1977: the heater, the wax earplugs, Il Primo's paperback with the timings in its margins, the reel transport with no tape, the coroner's copy, and fourteen signs scratched in the plaster. A member comes down the stairs while Tobia is there. He has to hide.
+   Then the fourteenth tape (see *The weigh-house*), which is not there.
 9. **The ditch.** Out in the field, under the black poplar, a rope hangs in the water with a paper tied to it in Aurelio's hand. Two from the house come down across the field. They believe Tobia is hiding a body. What he tells them decides whether they go back up, or whether one of them goes for his throat.
 10. **The hospital.** At the table someone goes down: too much SATRAGNOSIUM. Tobia can carry them to his car and drive through the fog, or let the house put them to bed. On the provinciale, the breathing beside him gets longer, and then stops.
 
@@ -127,6 +128,12 @@ Behind the barrow there is a door with a light under it (`js/fondo.js`). It is o
 - **The corridor**: the same on the left as on the right. At the end a man in a paper hat, sitting with his back turned. The lamps go out behind Tobia one at a time. When they come on the hat is on the chair and the man is at the other end, and it is still his back.
 - **The yard**: noon, or it has been. A threshing floor between two barns, which are the same barn; some washing on a line, and one of the sheets will have to be boiled again; then a field, and scarecrows in rows as far as there is any field, with their backs to him. The ones in the first row look round when they are not looked at, and their shadows do not. Whoever goes out on one side comes in on the other. Everything has a shadow but Tobia, and in the first row there is a place, with a shadow and nobody at the foot of it. He has to go and stand there. It fits, and then it does something he has not done.
 - **The dark**: a pale head explains, gently, about a house where the sheets were boiled on Mondays. It is the nearest the game comes to saying what the thirteen believe: *people will tell you it is hatred. Hatred is dirty. It is hot water, and people who do not like waste.* Then the light goes on, and it is a celeriac on a shelf. It says one more thing.
+
+## The weigh-house
+
+On the shelf in the archive there are thirteen boxes of tape, and a card where the fourteenth was: *14 — pesa, cassaforte*. The public weigh-house is a brick hut that leans on the works. It has no lamp, and his torch goes out in it. The safe has a dial, and the combination is on the wall among the weights, and neither can be read. The car will not start, but in first gear it crawls on the starter motor; what turns it is the same battery that burns the lamps. He brings it round, leaves it shining into the hut, steps out of his own light, and opens the safe: thirteen, seventy-seven, fourteen.
+
+There is nothing in it. There is a round place in the dust, as big as a reel, and it is warm. (On the wall, while he looks, there are two shadows. Nobody mentions it.) Then the lamps go, and the car is at the porch where it was, and the ground under it is dry.
 
 ## The lit window
 

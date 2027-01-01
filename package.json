@@ -14,6 +14,8 @@
     "test:belief": "node tests/belief.mjs",
     "test:gun": "node tests/gun.mjs",
     "test:confide": "node tests/confide.mjs",
+    "test:safe": "node tests/safe.mjs",
+    "test:walls": "node tests/walls.mjs",
     "test:place": "node tests/place.mjs",
     "test:framing": "node tests/framing.mjs",
     "test:solid": "node tests/solid.mjs",
