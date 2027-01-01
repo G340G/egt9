@@ -2585,6 +2585,7 @@ function updateSession() {
   if (!LINES.queue.some(q => q.sess === ES.id) && performance.now() > LINES.until && !society?.S?.ui && !dialogueOpen && !society?.inTalk?.()) ES.open = false;
 }
 function presentLine(render, text, action = null, prio = null) {
+  if (laid?.S?.on && prio !== 3 && !action) return;   // while Il Primo is on his feet nobody else at the table has anything to say
   const now = performance.now();
   if (prio == null) prio = !action && now - LAST_E < 600 ? 3 : 2;
   if (scriptedNow() && prio !== 1) prio = 4;
@@ -2876,7 +2877,6 @@ function speakVoice(text, npcName = '') {
   const pan = ((seed % 5) - 2) * .35; markTalking(npcName, dur, clean);
   audio.whisper(dur, pan);
   setTimeout(() => audio.whisper(dur * .6, -pan), 280 + (seed % 3) * 90);
-  const sub = $('subtitle'); if (sub) { sub.classList.add('distorted'); setTimeout(() => sub.classList.remove('distorted'), dur * 1000); }
   glitchPulse = Math.max(glitchPulse, .3);
 }
 // ---- v59: the notebook. Nobody gives Tobia objectives: he asks, and writes down what they said. ----------
@@ -4800,6 +4800,7 @@ function loop() {
   padania?.tick(dt, elapsed, dread); deaths?.tick(dt); dread70?.tick(dt); if (currentZone === 'church' && gameStarted && !gameEnded) sixth?.tick(dt); dressing?.tick(dt, elapsed, currentZone); works?.tick(dt, elapsed, currentZone); lightBudget(dt); if (zone) lamps.fit(currentZone); shadowTick(); if (!TEST_MODE || WARM_TEST) lamps.tick(!gameStarted || storyScene?.type === 'intro' && storyScene.t < 14.5 ? 2 : storyScene || dialogueOpen || PERIL.reflex ? 0 : 1);
   if (zone && zone.group !== loop.zg) { loop.zg = zone.group; batcher.enter(zone.group); } for (const k in zones) zones[k].group.matrixWorldAutoUpdate = zones[k].group.visible; batcher.tick(dt);
   if (!FX_CLASSIC) { composer.readBuffer = composer.renderTarget2; composer.writeBuffer = composer.renderTarget1; }
+  if (!gameEnded) society?.wallGuard?.();
   perilCamPre(t); emptying?.renderPre(); if (!PROF) pacer.begin(); composer.render(); if (!PROF) pacer.end(); emptying?.renderPost(); perilCamPost(); pacer.tick(t, dt, calm);
   PROF?.frame(performance.now() - _cpu0);
 }
@@ -8573,6 +8574,7 @@ society = createSociety({ inTalk: () => inTalk(), justTalked: () => elapsed - TA
   ditch: () => { const T = emptying?.RITE; return !!(T && T.ditch && T.ditch.phase !== 'done' && !T.canalDone); },
   rite: () => !!emptying?.RITE?.plugs || !!emptying?.primo?.busy,
   owed: () => { const T = emptying?.RITE; return !!T && (!!T.hemoPending || !!T.pills?.offer || !!T.hospital && !T.hospitalDone); },   // egt9: the night's own business is open
+  primoMat: (name) => welcome.first?.rig?.garment?.find(o => o.name === name)?.material,
   dresser: () => storyRef.dresser,
   inspects: () => inspectCount,
   clues: () => collected.size,

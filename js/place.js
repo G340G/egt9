@@ -42,9 +42,7 @@ export function createPlace(ctx, G) {
     add(new THREE.LatheGeometry([[.0, .004], [.032, .004], [.034, .012], [.058, .032], [.074, .058], [.071, .058], [.05, .03]].map(p => new THREE.Vector2(...p)), 28), bone, px, y, pz); add(new THREE.CylinderGeometry(.082, .07, .007, 28), lid, px, y + .063, pz); add(new THREE.TorusGeometry(.03, .004, 8, 22), lid, px, y + .068, pz).rotation.x = Math.PI / 2;
     S.comb = new THREE.Group(); const cm = new THREE.MeshStandardMaterial({ color: 0x1a1310, roughness: .35 }); const cb = (w1, h1, d1, x, zz) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w1, h1, d1), cm); o.position.set(x, 0, zz); S.comb.add(o); }; cb(.15, .006, .014, 0, -.011); for (let i = 0; i < 24; i++) if (i !== 8 && i !== 9) cb(.0026, .004, .028, -.071 + i * .0062, .01); S.comb.position.set(px + .115, y + .006, pz + .01); S.comb.rotation.y = 1.45; g.add(S.comb); S.comb.userData.noBatch = true;
     // one light of his own, high and from the front: it stops at the wood behind him
-    const l = new THREE.SpotLight(0xffe0b4, 26, 9, .5, .75, 1.3); l.position.set(nx, 3.0, nz + 1.9); l.target.position.set(nx, 1.35, z); g.add(l, l.target);
-    // something that goes by on the other side of the panels, once. It takes the light out of them one after the other
-    S.by = new THREE.Mesh(new THREE.PlaneGeometry(.52, 2.0), new THREE.MeshBasicMaterial({ color: 0x030202, fog: false })); S.by.position.set(nx, 1.0, z - .16); S.by.visible = false; S.by.userData.noBatch = true; S.by.castShadow = false; g.add(S.by);
+    const l = new THREE.SpotLight(0xffe0b4, 26, 9, .5, .75, 1.3); l.position.set(nx, 3.0, nz + 1.9); l.target.position.set(nx, 1.35, z); g.add(l, l.target); S.lamp = l;
     ctx.look(Z.group, px, y + .1, pz, 'A place', 'A small chair, a bowl with a saucer over it, and a comb where the knife should be. The bowl is warm.', 1.5);
   }
 
@@ -61,7 +59,7 @@ export function createPlace(ctx, G) {
   // he fills the end of the room, and then he folds himself down to the height of a boy
   function body(P, t, dt) {
     const T = ctx.seats, [nx, nz] = T.north, k = S.arms, e = S.ear, q = S.chair;
-    if (e > .002) { P.stoopIn = .62 * e; P.head.rotation.y += .5 * e; P.head.rotation.x += .1 * e; }
+    if (e > .002) { P.stoopIn = .62 * e; P.neck.rotation.y = .16 * e; P.head.rotation.y = .26 * e; P.head.rotation.x = .16 * e; }   // set, not added: the rig only eases his head back a little every frame, and what was added piled up until it had gone all the way round
     P.spine.rotation.y = .3 * e; P.spine.rotation.z = -.2 * e; P.head.rotation.z = .24 * e; if (e <= .002) P.stoopIn = 0;
     for (const i of [0, 1]) { const sh = P.arms[i].sh.getWorldPosition(V()), s = Math.sign(sh.x - ctx.primo.object.position.x) || 1;
       if (e > .02) { if (s > 0) { G.reach(P, i, V(q.x - .12, .98, q.z - .2), V(.6, -1, -.3), e); G.pose(P.arms[i].H, 'open', e, dt, P.arms[i].sd); } else { G.reach(P, i, V(nx - .16, .86, nz - .2), V(-.8, -.6, -.4), e); G.pose(P.arms[i].H, 'grip', e, dt, P.arms[i].sd); } }
@@ -78,7 +76,7 @@ export function createPlace(ctx, G) {
     else { const p = ctx.anchor.position; if (!R.eye) { const a = Math.atan2(nx - p.x, nz - p.z); R.eye = V(p.x + Math.sin(a + .5) * 1.25, 1.52, p.z + Math.cos(a + .5) * 1.25); } pic(R.eye, V(p.x, 1.5, p.z), 36, { hide: false }); }
     at('a', 1.4, () => say('IL PRIMO: Good evening. We are all here.')); at('b', 4.6, () => say('(He counts them with his eyes, down one side of the table and up the other. He gets to fourteen.)'));
     at('c', 10.4, () => say('IL PRIMO: My nephew is eating with us. He’s shy. You needn’t look at him.')); at('by', 13.6, () => { S.byT = 0; A()?.mechanicalNoise(1.4, 210, .8, .05, .3); });
-    if (S.byT != null) { S.byT += dt; const u = S.byT / 2.4; S.by.visible = u < 1; S.by.position.x = nx + 1.5 - u * 3; if (u >= 1) S.byT = null; }
+    if (S.byT != null) { S.byT += dt; const u = S.byT / 2.8; S.lamp.intensity = 26 * (1 - .55 * Math.sin(Math.min(1, u) * Math.PI)); if (u >= 1) S.byT = null; }   // while he listens his own light goes down, and comes back
     at('d', 14.8, () => say('(He bends down to the small chair, and listens. Nobody at the table is chewing.)')); at('e', 18.6, () => say('IL PRIMO: He says that one of us has been counted twice.'));
     at('f', 21.2, () => { n.lookAt = null; say('IL PRIMO: And there is something for Tobia. He’ll only say it the once.'); });
     at('g', 25.6, () => { ctx.clearLines(); A()?.duckMusic?.(0, .2); A()?.setMuffle?.(true, .2); G.whisper(TEXT, { hold: 3.6, force: true }); F.add('nephew-first'); ctx.truth('At the table, from the small chair or from nowhere, somebody told you: there will be a rope; nobody was holding it; he went in by himself.'); });
@@ -101,7 +99,7 @@ export function createPlace(ctx, G) {
     ctx.after(4.6, close, 'place');
   }
   function close() {
-    const R = S.on; if (!R) return; S.on = null; S.done = true; S.endAt = ctx.elapsed + 2; ctx.close('place'); unpic(); ctx.block('place', false); ctx.cancel('place'); G.release(R.n); if (R.n.rig) R.n.rig.stoopIn = 0; R.n.posed = false; S.by && (S.by.visible = false); S.byT = null; for (const p of people()) p.npc.lookAt = null; A()?.setMuffle?.(false, .3); A()?.duckMusic?.(1, 2);
+    const R = S.on; if (!R) return; S.on = null; S.done = true; S.endAt = ctx.elapsed + 2; ctx.close('place'); unpic(); ctx.block('place', false); ctx.cancel('place'); G.release(R.n); if (R.n.rig) R.n.rig.stoopIn = 0; R.n.posed = false; if (S.lamp) S.lamp.intensity = 26; S.byT = null; for (const p of people()) p.npc.lookAt = null; A()?.setMuffle?.(false, .3); A()?.duckMusic?.(1, 2);
   }
   function abandon() { const R = S.on; if (!R) return; if (!S.how) { S.how = 'kept'; F.add('nephew-kept'); } close(); S.endAt = 0; }
 

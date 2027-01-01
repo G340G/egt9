@@ -188,6 +188,7 @@ export function createViolence(C) {
     if (V.scene || R.scene === 'dead' || G.rite?.()) return;   // v64: not during the house's own rites (the night he went out, the earplugs)
     const k = m.k, def = STRIKES[kind]; n = n || C.npcOf(k); if (!n) return;
     if (kind !== 'blast' && (!n.object.visible || !C.sameZone(n))) return;      // nobody can strike from where they are not
+    { const o = n.object.position, p = C.playerPos(); if (kind !== 'blast' && C.walled?.(C.zoneOf(G.zone()), o, p)) return; }   // not through a wall: they come round first
     const cut = G.peril.breakTalk() || (S.ui ? { open: true, who: null } : G.justTalked?.());
     C.closeUI('struck'); R.scene = 'strike'; V.scene = { k, kind };
     if (cut?.open) G.line(cut.who?.isWidow || /widow/i.test(cut.who?.name || '') ? 'THE WIDOW: (She has stopped. She is not looking at you any more.) Behind you.' : cut.who ? `(${cut.who.displayName || cut.who.name} stops in the middle of the word, and looks past you.)` : '(Something moves at the edge of what you are looking at.)');

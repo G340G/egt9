@@ -15,6 +15,7 @@
 import { SOCIAL, BIANCO } from './people.js';
 import { createViolence } from './violence.js';
 import { armAngles } from './expression.js';
+import { looseJacket } from './garments.js';
 import { hurricaneLantern, cassettePlayer } from './wardrobe.js';
 
 const NAMES = { ines: 'Ines', ottavio: 'Ottavio', anna: 'Anna', dario: 'Dario', sergio: 'Sergio', marta: 'Marta', pino: 'Pino', gabri: 'Gabri', walter: 'Walter', livia: 'Livia', franco: 'Franco', primo: 'Il Primo', tobia: 'Tobia' };
@@ -236,7 +237,9 @@ export function createSociety(G) {
     const handle = new THREE.Mesh(new THREE.BoxGeometry(.11, .018, .024), M(0x2a1e14, .6)); handle.position.x = -.05; knife.add(handle); knife.rotation.y = .5;
     addBelonging('knife', knife, [-7.85, .89, -6.3], 'kitchen', 'A BREAD KNIFE');
     // A coat that turns up over your chair when there is no longer a place for you.
-    const coat = new THREE.Mesh(new THREE.BoxGeometry(.46, .5, .07), M(0x2a2622, 1)); coat.visible = false; g.add(coat); S.coat = coat;
+    const coat = new THREE.Group(); coat.visible = false; g.add(coat); S.coat = coat;
+    // a real one, let fall over the plastic back of it (garments.js): heavy, dark, somebody else's
+    S.coatOn = () => { const T = G.seats(), x = T.top[0], zz = T.top[1] + 4.6 / 2 + .5, c = findChair(g, x, zz) || nearestChair(g, x, zz); if (!coat.children.length) { const hide = G.primoMat?.('open_chest'), cloth = hide?.color ? hide.clone() : M(0x2b2d2b, .9); cloth.color.set(0x34322c); cloth.roughness = .84; cloth.metalness = 0; cloth.side = THREE.DoubleSide; const edge = cloth.clone(); edge.color.set(0x25231f); const zip = M(0x77705e, .45, { metalness: .8 }); coat.add(looseJacket('chair', (k) => k === 'zip' ? zip : ['lapel', 'collar', 'belt'].includes(k) ? edge : cloth)); coat.name = 'guest-jacket'; } if (c) { c.add(coat); coat.position.set(0, 0, 0); coat.rotation.y = 0; } else { coat.position.set(x, 0, zz); coat.rotation.y = Math.PI; } coat.visible = true; };
     // The chairs you can take. Aurelio’s is the one between Dario and Sergio: nothing says so.
     const L = 4.6, south = [T.top[0], T.top[1] + L / 2 + .5];
     const defs = [['west', 4], ['west', 5], ['east', 1], ['east', 4], ['east', 5], ['south', 0]];
@@ -319,7 +322,7 @@ export function createSociety(G) {
   }
   function sit(seat) {
     if (S.seated || !G.canAct()) return;
-    if (seat.mine && S.placeDenied) { G.line('(There is a coat over the back of the chair. There is no bowl.)'); tense(.2); return; }
+    if (seat.mine && S.placeDenied) { G.line('(There is a jacket over the back of the chair. There is no bowl.)'); tense(.2); return; }
     S.seated = seat; seat.entry.prompt = '[ E ] STAND UP';
     G.playerAnchor.position.set(seat.x - seat.face[0] * .08, 0, seat.z - seat.face[1] * .08);
     G.camera.rotation.set(-.12, Math.atan2(-seat.face[0], -seat.face[1]), 0, 'YXZ'); G.look.yaw = 0; G.look.pitch = 0;
@@ -591,13 +594,13 @@ export function createSociety(G) {
     // He decides who sits where, and whether there is a place for you at all.
     const excl = exclusion();
     S.placeDenied = excl > .45;
-    if (S.placeDenied && S.place) { S.place.visible = false; if (S.coat) { const T = G.seats(); S.coat.position.set(T.top[0], .78, T.top[1] + 4.6 / 2 + .62); S.coat.visible = true; } }
+    if (S.placeDenied && S.place) { S.place.visible = false; S.coatOn?.(); }
     tense(S.gather.n === 1 ? .38 : .18);
     if (H === 'tobia') hostTobia(); else if (H !== 'primo') G.line(pick(CALL[H])); else G.line(pick(['IL PRIMO: We eat. Everyone.', 'IL PRIMO: The table, please. All of us.', 'IL PRIMO: Sit down, all of you. It is getting cold.']));
     // v34: no earplug business at the table. The plugs stay a thing on the cloth that people notice or move.
     if (!havePlugs) S.missingEarplugs = true;
     // the arrangement
-    if (S.placeDenied) add(4.5, () => { G.line('(There is no place set for you. There is a coat over the back of your chair, a big one, still cold from outside.)'); tense(.3); });
+    if (S.placeDenied) add(4.5, () => { G.line('(There is no place set for you. There is a jacket over the back of your chair, a big one, still cold from outside.)'); tense(.3); });
     else if (S.gather.n === 2) add(4.5, () => { G.line('IL PRIMO: Tobia. There. (He points at the empty chair between Dario and Sergio.) Nobody is using it tonight.'); A.pointed = 'east1'; });
     else { const worst = present().filter(p => p.key !== 'primo').sort((a, b) => standing(a.key) - standing(b.key))[0]; if (worst && S.gather.n > 2 && H !== 'tobia') add(4.5, () => G.line(`IL PRIMO: Tobia, sit near ${nm(worst.key)}. You two have not talked.`)); }
     // the situation he lets happen
@@ -1482,7 +1485,7 @@ export function createSociety(G) {
     const stepTo = (n, tx, tz, sp, dt, zone) => { navStep(n, tx, tz, sp, dt, zone); };
     const wallNear = (pos, r) => { const Z = zoneOf(G.zone()); return !!Z && (solidAt(Z, pos.x, pos.z, r) || pos.x < Z.bounds.minX + r || pos.x > Z.bounds.maxX - r || pos.z < Z.bounds.minZ + r || pos.z > Z.bounds.maxZ - r); };
     const wallBehind = (dist) => { const Z = zoneOf(G.zone()), p = playerPos(); G.camera.getWorldDirection(tmp2); const x = p.x - tmp2.x * dist, z = p.z - tmp2.z * dist; return !Z || solidAt(Z, x, z, .3) || x < Z.bounds.minX || x > Z.bounds.maxX || z < Z.bounds.minZ || z > Z.bounds.maxZ; };
-    VIO = createViolence({ G: Object.assign(Object.create(G), { anchor: G.playerAnchor }), S, R, THREE, SOCIAL, nm, UP, pick, now, say, me, ch, later, note, affect, conflict, defuse, kill, click, motive, live, alive, present, near, alone, playerPos, sees, attention: () => attention(), witnesses, CIRCLE, solidAt, zoneOf, sendTo, returnHome, keepHome, leaveHouse, walkTo, has, set, tense, startBleed, B, npcOf, inKitchen, playerLooksAt, dist2, closeUI, TOOL, mercy, sameZone, stand, stepTo, wallNear, wallBehind, crowdStep, crowdReset });
+    VIO = createViolence({ G: Object.assign(Object.create(G), { anchor: G.playerAnchor }), S, R, THREE, SOCIAL, nm, UP, pick, now, say, me, ch, later, note, affect, conflict, defuse, kill, click, motive, live, alive, present, near, alone, playerPos, sees, attention: () => attention(), witnesses, CIRCLE, solidAt, zoneOf, sendTo, returnHome, keepHome, leaveHouse, walkTo, has, set, tense, startBleed, B, npcOf, inKitchen, playerLooksAt, dist2, closeUI, TOOL, walled, mercy, sameZone, stand, stepTo, wallNear, wallBehind, crowdStep, crowdReset });
     return VIO;
   }
   function cupScene(m) {
@@ -2327,10 +2330,10 @@ export function createSociety(G) {
     const accuser = VG.voices.filter(v => ['accusation', 'hearsay'].includes(v.kind)).map(v => v.k).sort((a, b) => weightOf(b) - weightOf(a))[0];
     const defender = VG.voices.filter(v => ['confession', 'contradiction'].includes(v.kind)).map(v => v.k)[0];
     if (accuser && defender) conflict(defender, accuser, 'what was said at the veglia');
-    if (out === 'kept') { faithful.forEach(k => affect(k, { g: -.8 })); carers.forEach(k => affect(k, { t: .3 })); S.placeDenied = false; if (S.place) S.place.visible = true; }
+    if (out === 'kept') { faithful.forEach(k => affect(k, { g: -.8 })); carers.forEach(k => affect(k, { t: .3 })); S.placeDenied = false; if (S.coat) S.coat.visible = false; if (S.place) S.place.visible = true; }
     if (out === 'weighed') {
       faithful.forEach(k => affect(k, { g: .6 }, 'At the veglia the table weighed you, and nobody spoke for you long enough.'));
-      S.placeDenied = true; if (S.place) S.place.visible = false; if (S.coat) { const T = G.seats(); S.coat.position.set(T.top[0], .78, T.top[1] + 4.6 / 2 + .62); S.coat.visible = true; }
+      S.placeDenied = true; if (S.place) S.place.visible = false; S.coatOn?.();
       S.vegliaAgainst = true;
       // the one who spoke hardest has said it aloud now, in front of everybody, and nobody stopped them
       if (accuser && S.rel[accuser].grievance >= 2.4) later(70, () => { if (!live(accuser) && alive(accuser)) click(accuser, `At the veglia ${nm(accuser)} said it aloud in front of everyone, and nobody stopped ${FEM.has(accuser) ? 'her' : 'him'}.`); });
@@ -2948,7 +2951,7 @@ export function createSociety(G) {
     }
     const A = R.ambush, o = A.n.object.position, d = Math.hypot(o.x - p.x, o.z - p.z); A.t += dt;
     navStep(A.n, p.x, p.z, 3.1, dt); A.n.lookAt = G.camera.getWorldPosition(new THREE.Vector3());
-    if (d < 1.25) {
+    if (d < 1.25 && !walled(zoneOf(G.zone()), o, p)) {
       // the tissue comes down: he is right there, already moving
       B.wipe = 0; endWipe(); R.ambush = null;
       const n = A.n, m = A.m; G.turn(n, p.x, p.z, 1, 99); G.peril.shock(.8); G.glitch?.(.6);
@@ -3029,7 +3032,7 @@ export function createSociety(G) {
     later(25, () => { h.faced = 0; });
   }
   // v29: a stalker who reaches Tobia attacks; Tobia can answer it (see violence.js)
-  function strikeH(m) { const n = npcOf(m.k); if (n) arm(m, n); if (m.hunt) m.hunt.cd = Math.max(m.hunt.cd || 0, 12);   // one attempt at a time: a miss is not followed by another before they have stepped back
+  function strikeH(m) { const n = npcOf(m.k); if (n && walled(zoneOf(G.zone()), n.object.position, playerPos())) return; if (n) arm(m, n); if (m.hunt) m.hunt.cd = Math.max(m.hunt.cd || 0, 12);   // one attempt at a time: a miss is not followed by another before they have stepped back
     if (m.kind === 'envy') { vio().strike(m, 'thrust'); return; } if (m.kind === 'wrench') { vio().strike(m, 'wrench'); return; } vio().strike(m, G.zone() !== 'home' && vio().strikeOf(m.k) === 'knife' ? 'thrust' : undefined); }
   // ---- the van, driven by a person with a reason ---------------------------------------
   function launchVan(m) {
@@ -3206,6 +3209,24 @@ export function createSociety(G) {
       const hx = .97, hz = 2.78, dx = o.x - cx, dz = o.z - cz, ix = hx - Math.abs(dx), iz = hz - Math.abs(dz);
       if (ix > 0 && iz > 0) { const st = dt * (.35 + Math.min(ix, iz) * 3); if (ix < iz) o.x += (Math.sign(dx) || 1) * Math.min(ix, st); else o.z += (Math.sign(dz) || 1) * Math.min(iz, st); }
     }
+  }
+  // A wall is a wall, to somebody with a knife as well. Whatever moved them (the way-finding, a step back, a lunge, two of them
+  // pushing each other apart), nobody ends a frame inside one or on the far side of it from where they were
+  const WALLS = new WeakMap(), wallsOf = (Z) => { let w = WALLS.get(Z); if (!w || w.n !== Z.solids.length) { w = Z.solids.filter(s => { const a = s.maxX - s.minX, b = s.maxZ - s.minZ; return Math.max(a, b) > 2 && (Math.min(a, b) < .6 || Math.min(a, b) > 5); }); w.n = Z.solids.length; WALLS.set(Z, w); } return w; };
+  // the part of the way from a to b that is clear of `s` with half a body to spare: 1 if all of it
+  function upTo(s, a, b, m) { let t0 = 0, t1 = 1; for (const [p, q, lo, hi] of [[a.x, b.x, s.minX - m, s.maxX + m], [a.z, b.z, s.minZ - m, s.maxZ + m]]) { const d = q - p; if (Math.abs(d) < 1e-6) { if (p <= lo || p >= hi) return 1; continue; } const u = (lo - p) / d, v = (hi - p) / d; t0 = Math.max(t0, Math.min(u, v)); t1 = Math.min(t1, Math.max(u, v)); } return t0 < t1 ? t0 : 1; }
+  const walled = (Z, a, b) => !!Z && wallsOf(Z).some(s => upTo(s, a, b, 0) < 1);
+  function wallGuard() {
+    const Z = zoneOf(G.zone()); if (!Z) return; const W = wallsOf(Z), M = .14;
+    for (const k of keys) { const n = npcOf(k); if (!n?.object) continue; const o = n.object.position, L = n._dry;
+      if (!n.object.visible || n.dead || n._stage || n.seated || n.object.parent !== Z.group || G.zone() !== 'home' && !n.hunting && R.scene !== 'strike') { n._dry = null; continue; }   // outside, people go in at doors that are painted on a solid house: only whoever is after him is held
+      const was = L && L.Z === Z && Math.hypot(o.x - L.x, o.z - L.z) < 1.6 ? L : null;
+      for (const s of W) {
+        if (was) { const u = upTo(s, was, o, M); if (u < 1 && !(was.x > s.minX - M && was.x < s.maxX + M && was.z > s.minZ - M && was.z < s.maxZ + M)) { // as far as the wall, and then along it
+          const inX = was.x > s.minX - M && was.x < s.maxX + M; if (inX) o.z = was.z <= s.minZ ? s.minZ - M - .002 : s.maxZ + M + .002; else o.x = was.x <= s.minX ? s.minX - M - .002 : s.maxX + M + .002; } }
+        else if (o.x > s.minX - M && o.x < s.maxX + M && o.z > s.minZ - M && o.z < s.maxZ + M) { const p = playerPos(), side = (e, lo, hi, q) => Math.sign(e - (lo + hi) / 2) === Math.sign(q - (lo + hi) / 2) ? 0 : 2, E = [['x', s.minX - M, s.minX, s.maxX, p.x], ['x', s.maxX + M, s.minX, s.maxX, p.x], ['z', s.minZ - M, s.minZ, s.maxZ, p.z], ['z', s.maxZ + M, s.minZ, s.maxZ, p.z]].sort((a, b) => Math.abs(o[a[0]] - a[1]) + side(a[1], a[2], a[3], a[4]) - Math.abs(o[b[0]] - b[1]) - side(b[1], b[2], b[3], b[4]))[0]; o[E[0]] = E[1]; }   // put down inside one: out of it, on his side
+      }
+      n._dry = L || {}; n._dry.x = o.x; n._dry.z = o.z; n._dry.Z = Z; }
   }
   // ---- per frame ---------------------------------------------------------------------
   function updateRequests(dt) {
@@ -3417,7 +3438,7 @@ export function createSociety(G) {
     get seated() { return S.seated; }, standExt: () => stand(), get busy() { return B.wipe > 0; }, tenseExt: (v) => tense(v), violence: () => vio(), get distort() { return B.distort; },
     // v41: what the rites of emptying (emptying.js) need from the house
     // v70: he has come to on the porch. Everybody who had made up their mind believes that it is done
-    ext: { still: (n) => still(n), comeTo: () => {
+    wallGuard, walled, ext: { still: (n) => still(n), comeTo: () => {
       closeUI('came-to');
       for (const k of Object.keys(R.motives)) if (R.motives[k]?.alive) defuse(k, `${nm(k)} believes it is done.`);
       if (R.intruder) { const I = R.intruder; if (I.lamp) I.lamp.parent?.remove(I.lamp); R.intruder = null; G.darkness?.(0); } G.audio()?.isolate?.(false);
