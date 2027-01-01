@@ -67,16 +67,17 @@ export const PLATES = Object.keys(P);
 // ---- the first page: a field with a table in it, seen from above, through a tree. Two photographs of it, the same but for who is there
 // (scripts/start-picture.mjs). [head x, y, edge of the cloth x, y] of every place, in a picture 1920 wide; the last is ours
 // ----------------------------------------------------
-export const CHAIRS = [[390,715,462,808], [501,694,580,782], [604,674,689,758], [702,656,791,735], [793,639,886,714], [878,622,975,694], [959,607,1058,675], [1035,593,1136,658], [1107,579,1210,642], [1175,566,1280,626], [1239,554,1345,612], [1300,543,1407,598], [1358,532,1466,585], [202,796,216,936]];
+export const CHAIRS = [[396,782,467,871], [540,765,613,842], [599,747,688,827], [702,736,786,808], [810,716,903,785], [884,706,977,770], [962,695,1054,755], [1025,676,1137,738], [1104,667,1208,724], [1163,661,1260,714], [1219,653,1316,703], [1289,640,1391,688], [1313,630,1431,680], [222,855,232,994]];
 let there = null;
 export const arrive = (then) => { if (!there) { there = new Image(); there.src = 'assets/start-seated.jpg'; } if (there.complete && there.naturalWidth) then(); else there.addEventListener('load', then, { once: true }); };
 // whoever has come is cut out of the second and laid over the first
 export function supper(c, seated, { hot = -1 } = {}) {
   const w = c.width = 1920, h = c.height = 1080, g = c.getContext('2d'); g.clearRect(0, 0, w, h); if (!there?.naturalWidth) return;
   const m = document.createElement('canvas'), q = m.getContext('2d'); m.width = w; m.height = h;
-  for (let i = 0; i < 13; i++) { if (!seated.has(i)) continue; const [x, y, ex, ey] = CHAIRS[i], [nx] = CHAIRS[i + 1 < 13 ? i + 1 : i - 1], s = Math.abs(nx - x) * .5;
-    // a strip as wide as the place, leaning as the table leans: from over the head down to the hem
-    q.filter = 'blur(3px)'; q.beginPath(); q.moveTo(x - s * .98, y - s * 2.4); q.lineTo(x + s * .98, y - s * 2.4); q.lineTo(x + s * .98, y + s * .5); q.lineTo(ex + s * .9, ey - 6); q.lineTo(ex + s * .9, ey + s * 2.6); q.lineTo(ex - s * .9, ey + s * 2.6); q.lineTo(ex - s * .9, ey - 6); q.lineTo(x - s * .98, y + s * .5); q.closePath(); q.fill(); }
+  for (let i = 0; i < 13; i++) { if (!seated.has(i)) continue; const [x, y, ex, ey] = CHAIRS[i];
+    // his own place, half way to the man on either side (they did not draw their chairs up evenly), leaning as the table leans
+    const P = CHAIRS[i - 1], N = i < 12 ? CHAIRS[i + 1] : null, a = P ? (x - P[0]) / 2 : 46, b = N ? (N[0] - x) / 2 : 60, c0 = P ? (ex - P[2]) / 2 : 46, d = N ? (N[2] - ex) / 2 : 46, u = Math.max(26, 50 - i * 2), my = ey - 6;
+    q.filter = 'blur(3px)'; q.beginPath(); q.moveTo(x - a, y - u * 1.9); q.lineTo(x + b, y - u * 1.9); q.lineTo(x + b, y + u * .6); q.lineTo(ex + d, my); q.lineTo(ex + d, ey + u * 1.9); q.lineTo(ex - c0, ey + u * 1.9); q.lineTo(ex - c0, my); q.lineTo(x - a, y + u * .6); q.closePath(); q.fill(); }
   q.filter = 'none'; q.globalCompositeOperation = 'source-in'; q.drawImage(there, 0, 0, w, h); g.drawImage(m, 0, 0);
-  if (hot >= 0) { const [x, y] = CHAIRS[hot], s = Math.abs(CHAIRS[hot ? hot - 1 : 1][0] - x); g.globalCompositeOperation = 'source-atop'; g.fillStyle = rad(g, x, y - s * .05, 0, s * .62, [[0, 'rgba(226,234,236,.3)'], [1, 'rgba(226,234,236,0)']]); g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over'; }
+  if (hot >= 0) { const [x, y] = CHAIRS[hot], s = 110 - hot * 4; g.globalCompositeOperation = 'source-atop'; g.fillStyle = rad(g, x, y - s * .05, 0, s * .62, [[0, 'rgba(226,234,236,.3)'], [1, 'rgba(226,234,236,0)']]); g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over'; }
 }

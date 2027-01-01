@@ -12,6 +12,7 @@
 //   front()    the first page; finale(), what the fourteenth chair does when there are thirteen people at the table
 // =============================================================================
 import { paint, supper, arrive, CHAIRS } from './pictures.js';
+import { wind } from './wind.js';
 export const SEATS = [
   { id: 'guest', name: 'The Guest', line: 'There were thirteen of them, and they had eaten, and one of them said that it was cold, and' },
   { id: 'road', name: 'The Driver', line: 'somebody went and fetched a heater from his car. It had come a long way, on a road without lights, and it was very quiet, and' },
@@ -48,12 +49,12 @@ export function createEndings(G) {
 
   // ---- the first page -----------------------------------------------------------------------------------------------------
   let hot = -1;
-  const ROUND = () => { const s = $('start-screen'), w = 1920, h = 1080, k = Math.max(s.clientWidth / w, s.clientHeight / h); return { k, x: (s.clientWidth - w * k) / 2, y: (s.clientHeight - h * k) * .72 }; };
+  const ROUND = () => { const s = $('start-screen'), w = 1920, h = 1080, k = Math.max(s.clientWidth / w, s.clientHeight / h) * 1.012; return { k, x: (s.clientWidth - w * k) / 2, y: (s.clientHeight - h * k) * .72 }; };
   function front() {
     const s = $('start-screen'), c = $('start-table'); if (!s || !c) return; const who = places(), draw = () => supper(c, places(), { hot });
     if (who.size) arrive(draw); else draw(); s.classList.toggle('all', [...who].filter(i => i < 13).length === 13); s.classList.toggle('over', who.has(13));
-    const lay = () => { const r = ROUND(); for (const o of [$('start-field'), c]) { o.style.width = 1920 * r.k + 'px'; o.style.height = 1080 * r.k + 'px'; o.style.left = r.x + 'px'; o.style.top = r.y + 'px'; } const [x, y] = CHAIRS[13], b = $('start-button'); b.style.left = Math.max(90, r.x + x * r.k) + 'px'; b.style.top = Math.min(s.clientHeight - 250, r.y + (y - 30) * r.k) + 'px'; };
-    lay(); if (!front.on) { front.on = true; addEventListener('resize', lay);
+    const lay = () => { const r = ROUND(); for (const o of [$('start-field'), c]) { o.style.width = 1920 * r.k + 'px'; o.style.height = 1080 * r.k + 'px'; o.style.left = r.x + 'px'; o.style.top = r.y + 'px'; } const [x, y] = CHAIRS[13], b = $('start-button'); b.style.left = Math.max(90, r.x + x * r.k) + 'px'; b.style.top = Math.min(s.clientHeight - 236, r.y + (y - 30) * r.k) + 'px'; };
+    lay(); if (!front.on) { front.on = true; front.wind = wind(s, [$('start-field'), c]); addEventListener('resize', lay);
       s.addEventListener('pointermove', (e) => { const r = ROUND(), q = s.getBoundingClientRect(), x = (e.clientX - q.left - r.x) / r.k, y = (e.clientY - q.top - r.y) / r.k; let i = CHAIRS.findIndex(([a, b], n) => n < 13 && Math.abs(a - x) < 38 && y > b - 70 && y < b + 80); if (i >= 0 && !places().has(i)) i = -1; if (i !== hot) { hot = i; supper(c, places(), { hot }); show(i); } }); }
     $('start-button').querySelector('span').textContent = s.classList.contains('all') && !who.has(13) ? 'sit down' : 'enter';
   }
