@@ -4,6 +4,7 @@
 // for no more than a set share of each frame.
 export function createPacer({ renderer, setScale, settings, low = false, maxScale = 1, fixed = false }) {
   const gl = renderer.getContext(), ext = gl.getExtension?.('EXT_disjoint_timer_query_webgl2'), MIN = .6; let next = 0, scale = maxScale, open = null, pend = [], gpu = 0, n = 0, slow = 0, frames = 0, lastT = 0, hold = 0, ceiling = maxScale, turn = 0, easy = 0;
+  let here = ''; const known = {};
   const S = { gpu: 0, fps: 0, get scale() { return scale; } };
   const cap = (calm) => { const c = low ? 30 : [30, 60, 0][settings().fps ?? 1] ?? 60; return calm ? Math.min(c || 60, 24) : c; };
   const apply = (v) => { v = Math.max(MIN * maxScale, Math.min(ceiling, Math.round(v * 20) / 20)); if (Math.abs(v - scale) < .04) return; scale = v; hold = 1.2; setScale(scale); };
@@ -11,6 +12,8 @@ export function createPacer({ renderer, setScale, settings, low = false, maxScal
     S,
     // true when this animation frame should be drawn
     due(now, calm) { const c = cap(calm); if (!c) return true; const step = 1000 / c; if (now < next - 2.5) return false; next = now - next > step * 3 ? now + step : next + step; return true; },
+    // how large the picture could be drawn in this place the last time: a room that was heavy is not found out again with a jerk, and the first second in a room says nothing about it
+    place(name) { if (here) known[here] = scale; here = name; const k = known[name]; if (k && !fixed && !low && k < scale) apply(k); hold = Math.max(hold, .8); frames = 0; slow = 0; },
     begin() { if (!ext || open || (++turn & 3)) return; open = gl.createQuery(); gl.beginQuery(ext.TIME_ELAPSED_EXT, open); },
     end() { if (open) { gl.endQuery(ext.TIME_ELAPSED_EXT); pend.push(open); open = null; } },
     tick(now, dt, calm) {

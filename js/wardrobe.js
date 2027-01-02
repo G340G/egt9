@@ -37,7 +37,7 @@ export function buildWardrobe(group, x, z, yaw = 0) {
   box(root, W - 2 * T, T, D - T, inner, 0, PL + T / 2, -T / 2); box(root, W - 2 * T, H - PL, T, inner, 0, PL + (H - PL) / 2, -D / 2 + T / 2);
   // inside: a rail, two coats and a dress on wire hangers pushed to the sides, a shoebox
   const rail = new THREE.Mesh(new THREE.CylinderGeometry(.011, .011, W - 2 * T, 10), std(0x9a9890, .35, { metalness: .8 })); rail.rotation.z = Math.PI / 2; rail.position.set(0, 1.72, -.04); root.add(rail);
-  [[-.36, 0x2a2620, .5], [-.27, 0x3d3226, .45], [.33, 0x1d2228, .55]].forEach(([cx, c, w]) => {
+  [[-.36, 0x2a2620, .5], [-.27, 0x3d3226, .45], [.44, 0x1d2228, .55]].forEach(([cx, c, w]) => {
     const coat = new THREE.Group(); coat.position.set(cx, 1.72, -.04); root.add(coat);
     const hk = new THREE.Mesh(new THREE.TorusGeometry(.025, .003, 5, 10, Math.PI * 1.4), rail.material); hk.position.y = .02; hk.rotation.y = Math.PI / 2; coat.add(hk);
     const sh = new THREE.Mesh(new THREE.CylinderGeometry(.05, .2, .1, 10, 1, false), std(c, .95)); sh.scale.z = .35; sh.position.y = -.1; sh.rotation.y = Math.PI / 2; coat.add(sh);
@@ -55,7 +55,8 @@ export function buildWardrobe(group, x, z, yaw = 0) {
     box(door, dw - 2 * st, .62 - st * 1.8, .012, wood, 0, .31 + st * .2, -.002);   // the lower panel
     // the louvres: blades between the middle rail and the top rail
     const y0 = .62 + st / 2 + .02, y1 = dh - st - .02, n = Math.floor((y1 - y0) / .036);
-    for (let i = 0; i < n; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(dw - 2 * st + .004, .005, .03), wood); b.position.set(0, y0 + i * .036 + .018, 0); b.rotation.x = .61; b.castShadow = true; door.add(b); }
+    // in one of them four blades are gone, at the height of a face: somebody has looked out of here before. One hangs by its end
+    for (let i = 0; i < n; i++) { const at = y0 + i * .036 + .018 + PL + .01, out = s > 0 && at > 1.475 && at < 1.645, last = s > 0 && at > 1.44 && at <= 1.475; if (out) continue; const b = new THREE.Mesh(new THREE.BoxGeometry(dw - 2 * st + .004, .005, .03), wood); b.position.set(0, y0 + i * .036 + .018, 0); b.rotation.x = .61; if (last) { b.rotation.z = -.07; b.position.y -= .014; } b.castShadow = true; door.add(b); }
     if (s > 0) { const esc = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, .004, 12), std(0xb08a3a, .3, { metalness: .9 })); esc.rotation.x = Math.PI / 2; esc.position.set(-dw / 2 + .035, .98, td / 2 + .002); door.add(esc);
       const key = new THREE.Group(); key.position.set(-dw / 2 + .035, .98, td / 2 + .004); door.add(key);
       { const shank = new THREE.Mesh(new THREE.BoxGeometry(.004, .004, .03), esc.material); shank.position.z = .015; key.add(shank); }
@@ -65,7 +66,7 @@ export function buildWardrobe(group, x, z, yaw = 0) {
   }
   const w = { root, doors, k: 0, target: 0, inside: false, W, D, H,
     // where the eye goes, inside: back from the doors, at a standing eye height under the top
-    eye: () => root.localToWorld(new THREE.Vector3(0, 1.58, .13)),
+    eye: () => root.localToWorld(new THREE.Vector3(.235, 1.58, .13)),
     front: () => root.localToWorld(new THREE.Vector3(0, 0, D / 2 + .75)),
     out: () => new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)),
     solid: (() => { const c = Math.abs(Math.cos(yaw)), s = Math.abs(Math.sin(yaw)), hx = (W * c + D * s) / 2 + .02, hz = (W * s + D * c) / 2 + .02; return { minX: x - hx, maxX: x + hx, minZ: z - hz, maxZ: z + hz }; })(),

@@ -159,3 +159,11 @@ The lamps in the Bassa are orange, and an orange picture is a comfortable one. A
 - **What stands in the picture stands in the fields** (`js/plain.js`): silos, the belt and its heap, the pylon, the hose reel, the loader with the Friesian. They are met one at a time.
 - **Indoors** the cloth is the cloth from the picture. Webs, straw, fallen plaster. And boots on the boards, from the door to the fourteenth chair. None go back. Nobody says so.
 - The place is lighter than it was. What is frightening should be seen badly, not be invisible.
+
+## Round 11: eleven notes
+
+- **The Mass in the dark room** (`js/society.js`, `rite`). It is made of things that are really used in a church and things that are really in that room: three keys of a tape machine for the bell, the paper label of a record for the host, his own nose for the wine. He never does anything towards the wardrobe until the end, and then only with one hand. Nothing jumps. While he is there the page shows nothing but what can be seen between the slats, and a small line under it.
+- **Bodies in a car weigh something** (`js/ride.js`). Head first, a slow turn, arms and legs that come after, and then he lies there. Cuts are short before the blow and long after it.
+- **Hands are told what to do in the hand's own words.** In the ditch the keys are two large caps in the middle, the next one lit, and everything else written on the screen goes away until it is over.
+- **A find leaves the table upwards**, and only then comes to him.
+- The camera no longer turns by itself, and nothing on the screen says what the recording can see. If he is being looked at he will have to notice.

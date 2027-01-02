@@ -78,7 +78,7 @@ const DIFFICULTY_INFO = [
 function noEnemies() { return true; }
 // v46: scenes taken out of the playthrough for now (kept in the code). ?restore=intruder,car brings them back.
 const RESTORE = new Set((new URLSearchParams(location.search).get('restore') || '').split(',').filter(Boolean));
-const CUT = { intruder: !RESTORE.has('intruder'), forestCar: !RESTORE.has('car') };   // v50: the intruder is back, with the wardrobe
+const CUT = { intruder: false, forestCar: !RESTORE.has('car') };   // v50: the intruder is back, with the wardrobe
 function lethalContact() { return false; }
 function enemySpeed() { return [0, .55, .95, 1.35][SETTINGS.difficulty] || .55; }
 const TEST_MODE = new URLSearchParams(location.search).has('test'), WARM_TEST = new URLSearchParams(location.search).has('warm');
@@ -306,7 +306,7 @@ class LensPass extends Pass {
   setSize(w, h) { this.uniforms.aspect.value = w / h; this.uniforms.texelX.value = 1 / w; }
   tagVeils() {
     const see = (m) => m && m.transparent && !m.depthWrite;
-    this.scene.traverse(o => { if (!o.material || !(o.isMesh || o.isSprite || o.isPoints || o.isLine)) return; const m = o.material; if (Array.isArray(m) ? m.some(see) : see(m)) o.layers.enable(LENS_LAYER); else o.layers.disable(LENS_LAYER); });
+    this.scene.traverseVisible(o => { if (!o.material || !(o.isMesh || o.isSprite || o.isPoints || o.isLine)) return; const m = o.material; if (Array.isArray(m) ? m.some(see) : see(m)) o.layers.enable(LENS_LAYER); else o.layers.disable(LENS_LAYER); });
   }
   render(renderer, writeBuffer, readBuffer) {
     const now = performance.now(); if (now - this.veilT > 500) { this.veilT = now; this.tagVeils(); }
@@ -1629,7 +1629,7 @@ function buildRoad() {
   const firstPrimo=makeNPC(z.group,-2.15,-5.45,'The First',0x4b463d,1);
   firstPrimo.isOpeningPrimo=true;firstPrimo.radius=4.0;firstPrimo.prompt='[ E ] SPEAK — IL PRIMO';
   if (firstPrimo.head) firstPrimo.head.material = headMaterial();
-  firstPrimo.dialogue={line:'You stopped for her. Most of them walk past. Come under the lamp.',choices:['Were you waiting for me?','Why was I called here?','Who is inside?'],replies:['The lamp was on. That is all.','We have a piano nobody can hear.','People who stayed for dinner.']};
+  firstPrimo.dialogue={line:'You stopped for her. Most of them walk past. Come under the lamp.',choices:['Were you waiting for me?','Why was I called here?','Who is inside?'],replies:['The lamp was on. That is all.','For a record. It is called il Bianco. Nobody who has heard it to the end has got up again. They will ask you to tune the room for it.','People who stayed for dinner.']};
   const windowGlow = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.1), new THREE.MeshBasicMaterial({ color: 0xc08a4a, transparent: true, opacity: .48 })); windowGlow.position.set(3.8, 3.0, -8.35); z.group.add(windowGlow);
   // Small derelict industrial shed to the east.
   storyRef.shedMeshes=[addBox(z.group, 24, 2.2, 5, 16, 4.4, 12, M.darkWall), addBox(z.group, 24, 4.6, 5, 17, .3, 13, M.rust)];
@@ -1659,7 +1659,7 @@ function buildRoad() {
   // Clue at the roadside mailbox: the first thing on the way in, on the left verge, before the santella (js/padania.js).
   addBox(z.group, -7.3, .63, 20, .55, 1.25, .48, M.rust);
   addBox(z.group, -7.3, 1.32, 20, .7, .09, .58, M.darkWood); solid(z, -7.3, 20, .7, .58);
-  addClueMesh(z.group,new THREE.Vector3(-7.22,1.366,20),'The 1977 Newspaper','A local clipping reports thirteen people found dead in a country church during the winter of 1977. Beside the bodies, a tape recorder was still running. The newspaper does not name the record.','clipping','paper');
+  addClueMesh(z.group,new THREE.Vector3(-7.22,1.366,20),'The 1977 Newspaper','Winter 1977: thirteen people found dead in a country church, sitting in a ring, not a mark on them. They had been listening to something. In the margin, in pencil: “It is on a record now. They call it il Bianco. Whoever hears it to the end dies.”','clipping','paper');
   // Rusted sign and road debris.
   addBox(z.group, 8.8, 1.3, 25, .1, 2.6, .1, M.rust); addBox(z.group, 9.5, 2.1, 25, 2.2, .65, .12, M.darkWood);
   const signText = new THREE.Mesh(new THREE.PlaneGeometry(1.8, .42), new THREE.MeshBasicMaterial({ map: makeLabelTexture('PO / KM 14', 512, 128), transparent: true })); signText.position.set(9.5, 2.1, 24.91); z.group.add(signText);
@@ -1723,7 +1723,7 @@ function buildHome() {
   });
   ines.object.rotation.y = -Math.PI / 2 - .35;
   const ottavio = registerCultist(makeNPC(z.group,8.15,-3.3,'Ottavio',0x373735,1),{
-    line:'I played for fifteen years. Now I am deaf. So they gave me the record to keep.',
+    line:'Fifteen years I played. Now I am deaf, so they gave me the record to keep. Il Bianco. It kills whoever hears it to the end. It cannot do anything with me.',
     choices:['Then how do you listen?','Is the harpsichord in tune?'],
     replies:['(He puts your palm on the soundboard.) Wood cannot lie.','With itself. Not with your fork.']
   });
@@ -1757,7 +1757,7 @@ function buildHome() {
   const wallEar=new THREE.Mesh(new THREE.SphereGeometry(.12,8,6),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));wallEar.position.set(-9.55,1.5,-5.1);z.group.add(wallEar);storyRef.wallEar=wallEar;
   z.interactables.push({id:'dario-wall-listen',type:'event',object:wallEar,point:wallEar.position,radius:2.6,prompt:'[ E ] PUT YOUR EYE TO THE CRACK — VOICES',requiresFlags:['talked-ines','talked-ottavio'],blockedHint:'Muffled voices behind the plaster. Speak with Ines and Ottavio first.',run:startDarioEavesdrop});
   // Evidence, each resting on a real surface.
-  addClueMesh(z.group,new THREE.Vector3(T.south[0]+.27,T.topY,T.south[1]-.42),'Seating List','Thirteen names, one for each chair. Under them a fourteenth, rubbed out so hard the paper tore. That is where you are sitting.','list','paper',{requiresFlag:'talked-ines',blockedHint:'Speak with Ines before reading her seating list.'});
+  addClueMesh(z.group,new THREE.Vector3(T.south[0]+.27,T.topY,T.south[1]-.42),'Seating List','Thirteen names, one for each chair, and beside every one of them: “has not heard it to the end.” Under them a fourteenth, rubbed out so hard the paper tore. That is where you are sitting.','list','paper',{requiresFlag:'talked-ines',blockedHint:'Speak with Ines before reading her seating list.'});
   addClueMesh(z.group,new THREE.Vector3(8.6,storyRef.sideTableY,-2.12),'Tuning Fork','A tuning fork engraved A=415 — baroque pitch, a semitone under the modern A. The note does not match the one in your head.','fork','fork',{requiresFlag:'talked-ottavio',blockedHint:'Speak with Ottavio before touching his tuning fork.'});
   addClueMesh(z.group,new THREE.Vector3(1.2,0,6.1),'The carved beam','A beam Marta took down to finish. A dog, a summer table, a room with no doors. Several hands, but every carving ends with the same shallow final line.','beam','wood');
   const exit = addDoor(z.group,0,8.95,'the road','road',[0,0,-3.4]);exit.prompt='[ E ] RETURN TO THE ROAD';
@@ -1876,7 +1876,7 @@ function buildChurch() {
   storyRef.remo=remo;remo.dialogue={line:'Defrocked, they say. I still celebrate — every word of the liturgy, perfectly. I speak to someone who no longer answers, and I am waiting to be answered by silence.',choices:['If God is dead, why keep the collar?','Did the choir know about the heater?'],replies:['A vocation can outlive the thing it serves. The collar is a habit, the bell is a task, and the altar still needs a hand.','I remember the heater. I remember a window latch. The report says the cause was undetermined. I have never corrected it.']};
   const bellRig=buildChurchBell(z.group,-6.8,2.0,-5.8);storyRef.churchBell=bellRig;
   // v60: the bell rope is no longer a scene.
-  addClueMesh(z.group,new THREE.Vector3(storyRef.lectern.x,storyRef.lectern.y,storyRef.lectern.z),'Mass Register','The page lists a sequence of stations. The numbering jumps from the eleventh to the fourteenth. On the reverse: “no funeral.”','mass','book',{requiresFlag:'talked-remo',blockedHint:'Speak with Don Remo before examining the Mass Register.'});
+  addClueMesh(z.group,new THREE.Vector3(storyRef.lectern.x,storyRef.lectern.y,storyRef.lectern.z),'Mass Register','The Sunday of 1977, station by station. After the eleventh: “here they listened to il Bianco.” There is no twelfth and no thirteenth. The fourteenth is in another hand. On the reverse, thirteen names, and “no funeral.”','mass','book',{requiresFlag:'talked-remo',blockedHint:'Speak with Don Remo before examining the Mass Register.'});
   addDoor(z.group,0,11.9,'the churchyard','road',[0,0,-29],false,{style:'roman'});
   z.mist = addFog(z.group, 12, 36, 0xc8a270, 67);
   // v49: the altar table and the marble altar are solid: Tobia walks round them, not through them
@@ -1986,7 +1986,7 @@ function buildCellar() {
   hanging.dialogue={line:'The sleeves are still warm.',choices:['Who left it here?','Do not touch it.'],replies:['The person who borrows other people’s clothes when he is cold.','It has already been touched. From the side you cannot see.']};
   addDoor(z.group, 0, 7.95, 'the stairs', 'home', [7.5, 0, -5.2]);
   const darkDoor=addDoor(z.group,8.25,0,'the dark room','darkroom',[0,0,9.3],true,{rotationY:Math.PI/2,style:'hatch'});darkDoor.requiresFlag='altar-lit';darkDoor.requiredClues=6;darkDoor.blockedHint='The three altar candles must be lit before the side door will open.';darkDoor.prompt='[ E ] ENTER THE DARK ROOM';
-  const turntableEntry = { id: 'listen', type: 'listen', object: disc, point: disc.position, radius: 3.0, prompt: '[ E ] LISTEN TO THE WHITE', title: 'The White', requiresFlag:'darkroom-cleared', blockedHint:'The room has not been searched. Find what the recording contains before you listen.' };
+  const turntableEntry = { id: 'listen', type: 'listen', object: disc, point: disc.position, radius: 3.0, prompt: '[ E ] LISTEN TO IL BIANCO', title: 'Il Bianco', requiresFlag:'darkroom-cleared', blockedHint:'The room has not been searched. Find what the recording contains before you listen.' };
   z.interactables.push(turntableEntry);
   z.mist = addFog(z.group, 18, 22, 0x8d8c7d, 92);
   z.solids.push({ minX: -9, maxX: -8.7, minZ: -8, maxZ: 8 }, { minX: 8.7, maxX: 9, minZ: -8, maxZ: 8 }, { minX: -9, maxX: -4.5, minZ: -8.2, maxZ: -8 }, { minX: 4.5, maxX: 9, minZ: -8.2, maxZ: -8 }, { minX: -9, maxX: -4.6, minZ: 7.7, maxZ: 8 }, { minX: 4.6, maxX: 9, minZ: 7.7, maxZ: 8 });
@@ -2045,7 +2045,7 @@ function buildDarkroom(){
   const report=new THREE.Group();report.position.set(7.0,.82,7.1);z.group.add(report);
   const folder=roundedHousing(.54,.035,.38,.035,mat(0x6b5942,.98),.01);folder.position.y=.015;report.add(folder);
   const sheet=new THREE.Mesh(new THREE.PlaneGeometry(.48,.32),new THREE.MeshBasicMaterial({map:makeLabelTexture('WINTER 1977\\n13 / 03:17\\nCAUSE: UNDETERMINED',512,320),side:THREE.DoubleSide}));sheet.rotation.x=-Math.PI/2;sheet.position.y=.04;report.add(sheet);
-  addLoreProp(z,'dark-report','The coroner’s copy','A carbon copy from the winter of 1977. Thirteen names, and thirteen times 03:17. Stamped twice: CAUSE UNDETERMINED. By hand, underneath: “One comb. Belongs to none of them.”','dark-report',report,new THREE.Vector3(7.0,1.0,7.1),'[ E ] READ THE CARBON COPY');
+  addLoreProp(z,'dark-report','The coroner’s copy','A carbon copy from the winter of 1977. Thirteen names, and thirteen times 03:17. Stamped twice: CAUSE UNDETERMINED. By hand, underneath: “They had all been listening to the same thing. It had just finished.”','dark-report',report,new THREE.Vector3(7.0,1.0,7.1),'[ E ] READ THE CARBON COPY');
   const glyphWall=new THREE.Group();glyphWall.position.set(9.72,0,-6.0);glyphWall.rotation.y=-Math.PI/2;z.group.add(glyphWall);
   const glyphMat=mat(0x968b70,.95,{emissive:0x17120b,emissiveIntensity:.08});
   const glyphPaths=[
@@ -2093,7 +2093,7 @@ function enterZone(name, spawn) {
   $('location').textContent = ({ road: 'FOG ROAD', home: 'THE HOUSE / THIRTEEN PLACES', loft: 'OVER THE WORKS', church: 'THE DECONSECRATED CHURCH', ruin: 'THE EMPTY HOUSE', cellar: 'THE CELLAR / 14-B', darkroom: 'THE DARK ROOM / 14-B', void: 'IL BIANCO', abattoir: 'THE SLAUGHTERHOUSE / THE VOID ROOM', forest: 'THE CANAL FOREST' })[name];
   glitchPulse = Math.max(glitchPulse, .42); audio?.stinger(.32); audio?.setZone(name); if(name==='abattoir'){fear=Math.min(1,fear+.19);audio?.mechanicalEvent('hoist');if(storyRef.first)storyRef.first.object.visible=false;} if(name==='cellar'||name==='darkroom'){fear=Math.min(1,fear+.18);} if(name==='darkroom'){darkroomHunt.active=!noEnemies()&&!storyFlags.has('darkroom-cleared');if(noEnemies()&&storyRef.darkroomHunter?.object)storyRef.darkroomHunter.object.visible=false;if(!storyFlags.has('darkroom-entered')){storyFlags.add('darkroom-entered');darkroomHunt.elapsed=0;darkroomHunt.reappear=3.2;startMonologue(['(The room is full. The lamp only shows one direction at a time.)','(Something here breathes slower than you.)'],10);}}
   // v60: no captions on doors. The room says it.
-  placeStalker(name); showChapterCard(name); resetTensionFor(name); society?.onEnterZone(name); updateProgress(); tragedyOnEnter(name); emptying?.onEnterZone(name); kernel.emit('onEnterZone', name);
+  pacer.place(name); placeStalker(name); showChapterCard(name); resetTensionFor(name); society?.onEnterZone(name); updateProgress(); tragedyOnEnter(name); emptying?.onEnterZone(name); kernel.emit('onEnterZone', name);
 }
 function currentPosition() { return playerAnchor.position; }
 function playerInputEnabled() { return gameStarted && !gameEnded && !docOpen && !doorTransitioning && !cultFateActive && !dialogueOpen && !journalOpen && !settingsOpen && (!storyScene || storyScene.type === 'hold') && !society?.busy && !kernel.blocked() && !nbUI?.open; }
@@ -2668,9 +2668,9 @@ function completeDarkroomIfReady(){
   flashFragment('room-tone',220);audio?.mechanicalTone(67,34,3.2,'sine',.07,0);
   showToast('SOMEWHERE BEHIND YOU, A DOOR HAS BEEN OPENED.');
   startMonologue([
-    'Tobia: The reels moved without tape. The meters did not rise. The room was the recording.',
-    'Voice: No one can prove that the room was empty. The dead are not here to correct us.',
-    'Tobia: I had been listening for an album. I had only been listening to the place that waited for it.'
+    'Tobia: Thirteen in 1977, all in the same second. It was not the heater. It was what they were listening to.',
+    'Voice: Il Bianco. One record, one copy. Whoever hears it to the end dies. That is all it does.',
+    'Tobia: It is in the cellar. They have kept the fourteenth chair for whoever listens to it next.'
   ],17);
   updateProgress();   // v68: the chain comes off the slaughterhouse door now, not at the next clue
 }
@@ -2719,7 +2719,7 @@ const DOCS = {
     <p>Relatives are asked to collect the chairs from the sacristy. The chairs have been numbered. There are fourteen.</p></div>
     <div class="dk-small"><b>AVVISI.</b> SMARRITO cane bianco che non abbaia. Non risponde a nessun nome. Mancia. — CERCASI quattordicesimo. Vitto e alloggio. Presentarsi con la nebbia.</div>
     <div class="dk-small dk-meteo"><b>METEO.</b> Nebbia: persistente. Domani: persistente. Dopodomani: —</div>
-    <div class="dk-hand" style="position:static;text-align:right;margin-top:.6em;transform:rotate(-4deg)">this time they spelled my name right</div>` },
+    <div class="dk-hand" style="position:static;margin-top:.7em;transform:rotate(-2deg)">What the machine took down in that room was put on a record. One copy. No name on the label, so they call it <b>il Bianco</b>. Whoever hears it to the end dies. Nobody who knows how it ends has told anybody.</div>` },
   list: { cls: 'squared', html: `<div class="dk-hand dk-big" style="position:static;text-align:center">Tavola — domenica</div>
     <ol class="dk-handlist">
     <li>Primo — at the head. Back to the fridge, so the light does not touch him.</li><li>Ines — nearest the stove. To stand up first.</li><li>Ottavio — both hands on the wood. Always.</li>
@@ -2742,7 +2742,7 @@ const DOCS = {
     <p><b>XI.</b> Campana. The bell is not rung. It is held, and the one who holds it does not let go.</p>
     <p><b>XIV.</b> —</p>
     <p class="dk-red">The full are not buried. Whoever asks for a funeral has not understood.</p>
-    <div class="dk-hand" style="position:static;margin:.8em 0 0 38%;transform:rotate(3deg)">XII and XIII were sung, not written. Do not write them down. Do not hum them.</div>` },
+    <div class="dk-hand" style="position:static;margin:.8em 0 0 38%;transform:rotate(3deg)">XII and XIII are il Bianco. All thirteen heard it through, and died of it where they sat. It is on the record now. Do not hum them.</div>` },
   'butcher-ledger': { cls: 'ledger', get html() { return ledgerHtml(); }, html1977: `<div class="dk-type dk-head">MACELLO COMUNALE — REGISTRO DI CARICO E SCARICO — 1977</div>
     <table class="dk-table"><tr><th>data</th><th>capo</th><th>peso vivo</th><th>resa</th><th>ora</th></tr>
     ${['Aurelio F.', 'Bruna C.', 'Ezio M.', 'Wanda B.', 'Ivo R.', 'Gemma T.', 'Nello P.', 'Iole S.', 'Arturo G.', 'Elsa V.', 'Remigio D.', 'Fosca L.', 'Ugo Z.'].map((n, i) => `<tr class="dk-struck"><td>5.1</td><td class="dk-handcell">${n}</td><td>${71 - i * 3} kg</td><td>nulla</td><td>03:17</td></tr>`).join('')}
@@ -3119,7 +3119,7 @@ function showSocialEnding(E, abrupt = false) {
     $('ending-result').classList.add('visible');
     let el = $('ending-ledger'); if (!el) { el = document.createElement('div'); el.id = 'ending-ledger'; el.className = 'ending-ledger'; } $('ending-result').append(el); $('ending-screen').scrollTop = 0;
     el.innerHTML = '<p class="ledger-head">WHAT HAPPENED, AS FAR AS ANYONE CAN SAY</p>' + (E.ledger || []).map(l => `<p>${l}</p>`).join('') + epilogueHTML();
-    { const on = E.id === 'assassination' && canComeTo(); $('cometo-ending').style.display = on ? '' : 'none'; if (on) COMETO.title = E.title; else if (['ditch', 'watcher', 'satragnosium', 'assassination'].includes(E.id)) $('ending-small').textContent += ' · THE BOWLS ARE STACKED. THE NIGHT BEGINS AGAIN.'; }
+    { const on = E.id === 'assassination' && canComeTo(), b = $('cometo-ending'); ROADAGAIN = E.again || null; b.style.display = on || ROADAGAIN ? '' : 'none'; b.innerHTML = (ROADAGAIN ? 'TAKE THE ROAD AGAIN' : 'OPEN YOUR EYES') + ' <span>◐</span>'; if (on) COMETO.title = E.title; else if (!ROADAGAIN && (['ditch', 'watcher', 'satragnosium', 'assassination'].includes(E.id))) $('ending-small').textContent += ' · THE BOWLS ARE STACKED. THE NIGHT BEGINS AGAIN.'; }
     endings.plate($('ending-screen'), seatOf(E, { shot: storyFlags.has('gun-killed') }));
     storyFlags.add('ending-' + E.id); speakVoice(E.voice, 'RECORDING 14-B');
     $('event-flash').classList.add('active'); setTimeout(() => $('event-flash').classList.remove('active'), 420); audio?.killSting();
@@ -3187,29 +3187,10 @@ function updateWeather(dt,t){
   if(zone?.mist)zone.mist.rotation.y=Math.sin(t*.00007)*.012;
 }
 function updateCameraDirector(dt,t){
-  cameraDirector.cooldown=Math.max(0,cameraDirector.cooldown-dt);
-  const p=currentPosition();
-  // Narrow thresholds and furniture can briefly force an over-shoulder, obstructed framing.
-  const cover = (currentZone==='home'&&(Math.abs(p.x+3.2)<1.35||Math.abs(p.x-4.8)<1.1)) ||
-    (currentZone==='church'&&Math.abs(Math.abs(p.x)-3.5)<.8&&p.z<7&&p.z>-11) ||
-    (currentZone==='ruin'&&p.z<-2.8&&Math.abs(p.x+2.1)<1.2) ||
-    (currentZone==='cellar'&&Math.abs(p.x)<1.1&&p.z<1.2&&p.z>-3.5) ||
-    (currentZone==='abattoir'&&Math.abs(p.x)<3.8&&p.z<-3.5);
-  if(!emptying?.third&&!dialogueOpen&&!journalOpen&&!cameraDirector.active&&cameraDirector.cooldown<=0&&((cover&&Math.random()<.012)|| (fear>.38&&elapsed>24&&Math.random()<.0009))){
-    cameraDirector.active=true;cameraDirector.timer=1.35+Math.random()*1.7;cameraDirector.side=Math.random()<.5?-1:1;cameraDirector.phase=0;cameraDirector.roll=(Math.random()-.5)*.035;
-    showToast('THE RECORDING IS NOT BEHIND YOUR EYES.');
-  }
-  if(cameraDirector.active){cameraDirector.timer-=dt;cameraDirector.phase=Math.min(1,cameraDirector.phase+dt*1.7);const fade=cameraDirector.timer<.7?Math.max(0,cameraDirector.timer/.7):1;const pull=cameraDirector.phase*fade;
-    const desiredZ=2.1*pull, desiredX=cameraDirector.side*.34*pull;
-    camera.position.x+= (desiredX-camera.position.x)*Math.min(1,dt*4.5);camera.position.z+=(desiredZ-camera.position.z)*Math.min(1,dt*4.2);
-    camera.rotation.z+=(cameraDirector.roll*pull-camera.rotation.z)*Math.min(1,dt*3.5);
-    playerRig.visible=pull>.18;occludeMat.opacity=.68*pull;occludeRight.material.opacity=.46*pull;
-    if(cameraDirector.timer<=0){cameraDirector.active=false;cameraDirector.cooldown=30+Math.random()*28;}
-  }else{
-    camera.position.x+=(0-camera.position.x)*Math.min(1,dt*3.5);camera.position.z+=(0-camera.position.z)*Math.min(1,dt*3.5);camera.rotation.z+=(0-camera.rotation.z)*Math.min(1,dt*2.5);
-    playerRig.visible=false;occludeMat.opacity+=(0-occludeMat.opacity)*Math.min(1,dt*4);occludeRight.material.opacity+=(0-occludeRight.material.opacity)*Math.min(1,dt*4);
-  }
-  // Unstable handheld drift remains present even when the hidden camera is inactive.
+  // the camera used to be pulled out behind him now and then, with a box that said so. Nobody is behind him: it only comes home
+  camera.position.x+=(0-camera.position.x)*Math.min(1,dt*3.5);camera.position.z+=(0-camera.position.z)*Math.min(1,dt*3.5);camera.rotation.z+=(0-camera.rotation.z)*Math.min(1,dt*2.5);
+  playerRig.visible=false;occludeMat.opacity+=(0-occludeMat.opacity)*Math.min(1,dt*4);occludeRight.material.opacity+=(0-occludeRight.material.opacity)*Math.min(1,dt*4);
+  // a hand holds it
   camera.rotation.z+=Math.sin(t*.00083)*.0007*(1+fear*2);
 }
 
@@ -3407,7 +3388,7 @@ $('notebook-button')?.addEventListener('click', () => nbUI?.toggle(true));
 $('journal-close').addEventListener('click', closeJournal);
 $('sound-button').addEventListener('click', () => audio.toggle());
 $('return-button').addEventListener('click', () => { clearSavedEvidence(); location.reload(); });
-$('cometo-death').addEventListener('click', () => comeTo()); $('cometo-ending').addEventListener('click', () => comeTo());
+$('cometo-death').addEventListener('click', () => comeTo()); $('cometo-ending').addEventListener('click', () => ROADAGAIN ? takeRoadAgain() : comeTo());
 $('retry-button').addEventListener('click',()=>{ clearSavedEvidence(); location.reload(); });
 controls.addEventListener('unlock', () => {
   fallbackLookDragging = false;
@@ -3695,7 +3676,7 @@ function buildMissionSteps(){
     {phase:8,id:'clue-butcher-ledger',zone:'abattoir',done:()=>got('butcher-ledger'),text:'THE SLAUGHTERHOUSE. ON THE TABLE BY THE NORTH-WEST WALL: A LEDGER.'},
     {phase:8.5,id:'service',zone:'church',done:()=>has('service-seen')||has('church-collapsed')||!!R.plugsDone,text:'THE CHURCH WINDOWS ARE LIT.'},
     {phase:9,id:'house-plugs',zone:'home',done:()=>!!R.plugsDone,text:'GO BACK TO THE TABLE. LISTEN TO THE ROOM.'},
-    {phase:10,id:'listen',zone:'cellar',done:()=>has('listened-to-white'),text:'THE BLACK PLATTER. PRESS E TO LISTEN TO THE WHITE.'}
+    {phase:10,id:'listen',zone:'cellar',done:()=>has('listened-to-white'),text:'IL BIANCO IS ON THE PLATTER. WHOEVER HEARS IT TO THE END DIES. PRESS E TO LISTEN.'}
   ];
 }
 // v59: the step itself (for the notebook), not only its words
@@ -4661,7 +4642,7 @@ function buildCinematicExtras() {
   if (listen) {
     const pg = phonographMesh(); pg.position.set(7.2, 0, -6.4); cz.group.add(pg);
     listen.object = pg; listen.point = new THREE.Vector3(7.2, .9, -6.4); listen.radius = 2.4;
-    listen.prompt = '[ E ] LISTEN TO THE WHITE — AT THE BACK OF THE CELLAR';
+    listen.prompt = '[ E ] LISTEN TO IL BIANCO — AT THE BACK OF THE CELLAR';
   }
   // Hidden details, each one a small unsettling note.
   const hz = zones.home.group;
@@ -4748,6 +4729,18 @@ function comeTo() {
     if (t >= s.dur) this.end();
   }, end() { if (storyScene !== this) return; camera.position.set(0, 1.63, 0); camera.rotation.set(0, camera.rotation.y, 0); storyScene = null; d.style.opacity = '0'; resetLook(); storyLine(['TOBIA: I was dead. I know what I was.', 'TOBIA: Again.', 'TOBIA: I have stopped checking for the hole.'][Math.min(2, n - 1)]); }, skip() { this.end(); } };
   journal.push({ id: 'came-to-' + n, title: n === 1 ? 'I came to on the porch' : 'The porch again', description: `${clockNow}. ${COMETO.title ? COMETO.title.replace(/\.$/, '') + '. ' : ''}I felt it. I felt it stop. Then the boards of the porch, and my nose. There is no mark on me. ${who ? who + ' asked me whether I had slept. ' : 'Nobody has said anything. '}Whoever was dead is still dead.`, kind: 'what happened', zone: 'road' }); updateJournalCount(); updateMissions();
+  try { controls.lock(); } catch (err) {}
+}
+// the road to the hospital is not the end of the night: whoever dies on it is put back at the wheel, on the same road, a little
+// before the breathing stops (js/emptying.js, rideAgain)
+let ROADAGAIN = null;
+function takeRoadAgain() {
+  const again = ROADAGAIN; if (!gameEnded || !again) return; ROADAGAIN = null; kernel.abortScenes();
+  const d = $('intro-dark'); d.style.transition = 'none'; d.style.opacity = '1';
+  $('death-screen').classList.remove('active'); $('ending-screen').classList.remove('active'); $('ending-result').classList.remove('visible'); $('hud').classList.remove('hidden-hud');
+  storyScene = null; dialogueOpen = false; docOpen = null; doorTransitioning = false; keys.clear(); clearLines(); clearTimeout(narrationTimer); $('subtitle-wrap').classList.remove('visible'); setCinema(false);
+  storyFlags.delete('ending-ditch'); gameEnded = false; glitchPulse = 0; PERIL.shakeA = 0;
+  again(); requestAnimationFrame(() => { d.style.transition = 'opacity 1.6s ease-in'; d.style.opacity = '0'; });
   try { controls.lock(); } catch (err) {}
 }
 function updateHorror(dt,t){
@@ -5243,8 +5236,8 @@ function buildRuinV6() {
   const dg = new THREE.BufferGeometry(); dg.setAttribute('position', new THREE.BufferAttribute(dp, 3));
   const dust = new THREE.Points(dg, new THREE.PointsMaterial({ color: 0xe2ddcc, size: .025, transparent: true, opacity: .55, depthWrite: false })); g.add(dust); storyRef.ruinDust = dust;
   const woman = makeNPC(g, 1.4, -.5, 'The Widow', 0x2d302e, 0); storyRef.widow = woman;
-  woman.dialogue = { line: 'My husband is not dead. He simply stopped answering the telephone. Twenty-nine winters. I keep the house as he left it — the damp did the rest.', choices: ['Why do you stay here?', 'Did you know about the recording?'], replies: ['Because night comes in through the broken windows, and somebody has to be here when it does.', 'A technician came in 1977 with an empty suitcase. He left with a song nobody remembers. And this summer a boy from the farm used to sit on my step with that silver thing in his ears. He left it here the last time. He didn’t come back for it.'] };
-  addClueMesh(g, new THREE.Vector3(-2.0, storyRef.ruinTableTop, -4.35), 'Burned Photograph', 'The church in winter 1977. Thirteen people, each with a hand on one cheek. In front of them somebody in a white shirt has his back to the camera.', 'photo', 'paper', { requiresFlag: 'talked-widow', blockedHint: 'Speak with the Widow before examining the burned photograph.' });
+  woman.dialogue = { line: 'My husband is not dead. He went to hear il Bianco, in 1977, and he has not finished. Twenty-nine winters. Thirteen of them sat down to listen and not one got up. I keep the house as he left it. The damp did the rest.', choices: ['Why do you stay here?', 'Did you know about the recording?'], replies: ['Because night comes in through the broken windows, and somebody has to be here when it does.', 'A technician came in 1977 with an empty suitcase. He left with the thing that killed them, on a reel, and they made one record of it. And this summer a boy from the farm used to sit on my step with that silver thing in his ears. He left it here the last time. He didn’t come back for it.'] };
+  addClueMesh(g, new THREE.Vector3(-2.0, storyRef.ruinTableTop, -4.35), 'Burned Photograph', 'The church in winter 1977, before they listened. Thirteen people, each with a hand on one cheek. By the next morning they were all dead. In front of them somebody in a white shirt has his back to the camera.', 'photo', 'paper', { requiresFlag: 'talked-widow', blockedHint: 'Speak with the Widow before examining the burned photograph.' });
   addWoodTable(g, 5.6, 1.6, .7, .5, .6, 13);
   addClueMesh(g, new THREE.Vector3(5.6, .6 + .6 * .045 + .025, 1.6), 'Portable CD Player', 'A round silver Discman with the earphones wound twice round it. The lid is empty. On the back, scratched in with a key: A. — and a phone number with the last digits scored out. The widow says the boy from the ditch used to sit on her step with it and never say what he was listening to.', 'voicemail', 'discman', { requiresFlag: 'talked-widow', blockedHint: 'Speak with the Widow before you touch what is on her table.' });
   addDoor(g, 0, 7.95, 'the road', 'road', [-28, 0, -2]);
@@ -7852,7 +7845,7 @@ function buildPostersV12() {
 }
 
 // v31: the elbow bends first, so the hand comes up close along the body; the shoulder follows
-function smokerArm(S) { const A = S.npc.rig.arms[1], l = S.lift || 0, sm = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }, e = sm(l), ee = sm(l * 1.7), es = sm((l - .25) / .75); A.sh.rotation.x = THREE.MathUtils.lerp(.06, SMOKE_POSE.shX, es); A.sh.rotation.y = THREE.MathUtils.lerp(0, SMOKE_POSE.shY, es); A.sh.rotation.z = THREE.MathUtils.lerp(-.1, SMOKE_POSE.shZ, e); A.el.rotation.x = THREE.MathUtils.lerp(-.12, SMOKE_POSE.elX, ee); A.wr.rotation.x = THREE.MathUtils.lerp(0, SMOKE_POSE.wrX, e); A.wr.rotation.z = THREE.MathUtils.lerp(0, SMOKE_POSE.wrZ, e); }
+function smokerArm(S) { const A = S.npc.rig.arms[1], l = S.lift || 0, sm = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }, e = sm(l), ee = sm(l * 1.7), es = sm((l - .25) / .75); A.sh.rotation.x = THREE.MathUtils.lerp(-.09, SMOKE_POSE.shX, es); A.sh.rotation.y = THREE.MathUtils.lerp(0, SMOKE_POSE.shY, es); A.sh.rotation.z = THREE.MathUtils.lerp(.13, SMOKE_POSE.shZ, e); A.el.rotation.x = THREE.MathUtils.lerp(-.3, SMOKE_POSE.elX, ee); A.wr.rotation.x = THREE.MathUtils.lerp(0, SMOKE_POSE.wrX, e); A.wr.rotation.z = THREE.MathUtils.lerp(0, SMOKE_POSE.wrZ, e); }
 var SMOKE_POSE = { shX: -1.25, shY: -.75, shZ: -.2, elX: -2.35, wrX: -.2, wrZ: -.3 };
 // v31: the cigarette is oriented from the body, not fixed to the wrist. How people hold and smoke one:
 // it sits between the index and middle fingers a little below the knuckles; brought to the mouth, the
@@ -8771,7 +8764,7 @@ weatherAll(['road', 'home', 'church', 'ruin', 'cellar', 'abattoir', 'darkroom', 
 if (TEST_MODE) window.__epi = { endings, safe: () => safe,  framing: () => framing, crows: () => crows, fondo: () => fondo, barrow: () => barrow, seeming: () => seeming, nephew: () => nephew, lamps, nbHazard, works: () => works, inTalk: () => inTalk(), crollo, confide: () => confide, loft: () => loft, still: () => still, laid: () => laid, tragedy, spared, chair: () => chair, figure: () => figure, gun: () => gun, attention: () => attention, white: () => white, belief: () => belief, sceneNow: () => storyScene, kernel, mortality, ctx, mended: CANVAS_MENDED, triggerDeath: (a, b) => triggerDeath(a, b), deaths: () => deaths, sixth: () => sixth, dread: () => dread70, tragedy, playDeath: (id) => { tragedy.armed = null; resolveTragedy(id, TRAGEDY[id].zone); }, batcher, pacer, engrave, INK, clearLines, vanishing: () => vanishing, padania: () => padania, roadAgain, primoNight: () => emptying?.primo, wieldT: (n, k) => wield(n, k), poseT: (n, a, b, k) => setAttackPose(n, a, b, k), bloodTick: (dt) => updateBlood(dt), discman: () => discman, notebook: () => notebook, nbUI: () => nbUI, outings: () => outings, currentStep: () => currentStep(), WARD, DARK, wardrobeIn: () => wardrobeIn(), wardrobeKey: () => wardrobeKey(), wardHidden: () => wardHidden(), toggleFlashlight: () => toggleFlashlight(), get torch() { return flashlightOn; }, emptying: () => emptying, mosh, MOSH, startGraveScene: () => startGraveScene(), keys: () => keys, deathFall, LOW_STRAIN, passNote, ES, LINES, attend, beginInteraction, ambient: (t) => ambientLine(t), bloodSplat, markConsequence, vanCut, tools, dig: () => ({ entry: digEntry, progress: digProgress, done: digDone, target: activeTarget?.id }), inspectTarget, grave, skullKiss, skullState, liftSkull, reburySkull, completeDig, endGraveScene, coverTexture, openDocument, closeDocument, docOpen: () => docOpen, renderer, scene3: scene, peril: PERIL, vio: () => society.violence(), reflexKey, talk: (n) => openDialogue(n), people: socialPeople, society: () => society, fastLines: (k) => { LINE_SPEED = k; }, tick: (sec, step = .1) => { for (let t = 0; t < sec; t += step) { elapsed += step; society.update(step); tragedyTick(step); if (gameEnded) break; } }, welcome, zones, storyFlags, collected, tragedy, TRAGEDY, tragedyBusy: () => ({ scene: !!storyScene, dlg: dialogueOpen, door: doorTransitioning, fate: !!cultFateActive, idle: society?.idle?.(), lines: linesPending(), input: playerInputEnabled(), q: LINES.queue.length, held: convoHeld() }), storyStage, resolveTragedy, tragedyTick, findTarget, walkNPC, stepWorld: (dt) => { elapsed += dt; society.update(dt); (attachRig.list || []).forEach(n => { if (!n.object.visible || !n.object.parent) return; n.rig._frame = -1; driveRig(n, elapsed * 1000, dt); }); }, journal, cultRoster, storyRef, enterZone, startStation, queueStation, camera, playerAnchor, SETTINGS, startDrive, startDarioEavesdrop, startChoirEgg, beginListening, collectClue, get scene() { return storyScene; }, set scene(v) { storyScene = v; }, skip: () => skipStoryScene(), startGame: () => startGame(), makeSmoker, SMOKE_POSE: () => SMOKE_POSE, setSmokePose: (o) => Object.assign(SMOKE_POSE, o), tension, audio, storyLineTest: (t) => storyLine(t), beginListening, att, blood, attendantHeard, placeStalker, tickPorch: (dt) => updatePorchPrimo(dt), jobState, openBench, startCrollo, startGraveScene, porch, look, house, makeNPC, THREE, openDialogue, setJournalTab, openJournal, people: () => cultRoster.map(n => ({ name: n.name, persona: !!n.persona, pivot: !!n.headPivot })) };
 
 updateProgress();
-if (!TEST_MODE || WARM_TEST) { loft.ready(); nephew.ready(); framing.ready(); barrow.ready(); fondo.ready(); }
+if (!TEST_MODE || WARM_TEST) { loft.ready(); emptying.ready(); nephew.ready(); framing.ready(); barrow.ready(); fondo.ready(); }
 lamps.ahead(['road', 'home', 'church', 'ruin', 'cellar', 'darkroom', 'abattoir', 'forest', ...(zones.washroom ? ['washroom'] : []), ...(zones.piazza ? ['corridoio', 'piazza', 'buio'] : [])]);
 // the road to the hospital, last: it is a long one, and it used to be laid while he was already on it
 if (!TEST_MODE || WARM_TEST) { PROV ||= buildProvinciale({ newZone }); lamps.ahead(['provinciale'], storyRef.tobiaCar.car, ...Object.values(zones).flatMap(z => z.interactables.filter(i => i.type === 'npc' && i.object).map(i => i.object)).slice(0, 2)); }

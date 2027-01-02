@@ -117,11 +117,17 @@ await page.evaluate((busy) => {
     },
     // stand within reach of a thing and press E on it
     use(zn, id) {
+      if (B.hide()) return 'hiding';
       B.go(zn); const it = B.find(zn, id); if (!it) return `not in ${zn}: ${id}`;
       const pt = it.type === 'npc' ? it.object.position : (it.point || it.object.position), a = E.playerAnchor.position;
       const d = Math.min(1.2, (it.radius || 3) * .6), dx = a.x - pt.x, dz = a.z - pt.z, L = Math.hypot(dx, dz) || 1;
       a.set(pt.x + dx / L * d, 0, pt.z + dz / L * d);
       E.inspectTarget(it); return 'ok';
+    },
+    // somebody comes down into the dark room after the second find: into the wardrobe, doors shut, torch off, until the steps above have gone
+    hide() {
+      const I = E.society()._req.intruder, W = E.storyRef.wardrobe; if (!I?.v50) { if (E.WARD.inside) { W.target = 1; E.WARD.inside = false; const f = W.front(); E.playerAnchor.position.set(f.x, 0, f.z); } return false; }
+      if (!E.WARD.inside) { B.find('darkroom', 'wardrobe').run(); B.hid = (B.hid || 0) + 1; } W.target = 0; if ($('torch-state').textContent === 'ON') window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyF', bubbles: true })); return true;
     },
     atTable() { const T = E.storyRef.tableSeats; E.playerAnchor.position.set(T.top[0] + 1.2, 0, T.top[1] + 2.4); },
     state() {
@@ -141,6 +147,7 @@ await page.evaluate((busy) => {
     // whatever is open on the screen: papers are closed, questions get the first answer
     popups() {
       const did = [];
+      if (zoneName() === 'darkroom') B.hide();
       if (E.docOpen()) { E.closeDocument(); did.push('closed a paper'); }
       const opts = [...$('dialogue-options').querySelectorAll('button')];
       if ($('subtitle-wrap').classList.contains('visible') && opts.length) {

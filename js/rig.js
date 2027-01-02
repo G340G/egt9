@@ -498,8 +498,8 @@ export function updatePerson(P, dt, t, camPos) {
   }
   if (P.pose === 'fold') { shX = [-0.7, -0.7]; shZ = [0.25, -0.25]; elX = [-1.3, -1.3]; }
   if (P.pose === 'smoke') { shX = [0.05, -0.2]; shZ = [0.1, -0.35]; elX = [-0.15, -2.2]; }
-  if (P.pose === 'reach') { shX = [0.04, -1.15]; shZ = [0.1, -0.1]; elX = [-0.18, -0.25]; }
-  if (P.pose === 'wall') { shX = [0.04, -1.5]; shZ = [0.1, 0.25]; elX = [-0.18, -0.2]; }
+  if (P.pose === 'reach') { shX = [-0.04, -1.15]; shZ = [-0.1, 0.06]; elX = [-0.18, -0.25]; }   // an arm is held away from the body with its own sign: -z on his right, +z on his left
+  if (P.pose === 'wall') { shX = [-0.04, -1.5]; shZ = [-0.1, 0.25]; elX = [-0.18, -0.2]; }
   if (P.pose === 'palm') { shX = [-0.6, -0.9]; shZ = [0.15, -0.1]; elX = [-1.0, -0.6]; }
   // v60: the find. A body going down to something (bent at the waist for a table, on one knee for the floor),
   // and then coming up with it held in both hands in front of the chest, the head bowed to it. Both are weights

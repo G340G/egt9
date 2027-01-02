@@ -48,21 +48,37 @@ export function createLamps({ THREE, renderer, scene, camera, zones, budget, tar
   function shadows() {
     if (shades.length) return shades; const things = [(m) => new THREE.Mesh(flat, m), (m) => new THREE.InstancedMesh(flat, m, 1), (m) => { const o = new THREE.InstancedMesh(flat, m, 1); o.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(3), 3); return o; }, (m) => { const o = new THREE.SkinnedMesh(flat, m); o.skeleton = bone; return o; }];
     // faces: the same, with all their expressions
-    const face = new Map(); for (const p of people()) p.traverse(o => { const n = o.geometry?.morphAttributes?.position?.length; if (n && o.castShadow) face.set(n + '' + !!o.isSkinnedMesh, o); }); for (const o of face.values()) things.push((m) => { const q = o.isSkinnedMesh ? new THREE.SkinnedMesh(o.geometry, m) : new THREE.Mesh(o.geometry, m); if (o.isSkinnedMesh) q.skeleton = bone; return q; });
+    const face = new Map(); for (const p of people()) p.traverse(o => { const n = o.geometry?.morphAttributes?.position?.length; if (n && o.castShadow) face.set(n + '' + !!o.isSkinnedMesh + !!o.geometry.morphAttributes.normal, o); }); for (const o of face.values()) things.push((m) => { const q = o.isSkinnedMesh ? new THREE.SkinnedMesh(o.geometry, m) : new THREE.Mesh(o.geometry, m); if (o.isSkinnedMesh) q.skeleton = bone; return q; });
     for (const [map, alphaTest] of [[null, 0], [one, 0], [one, .5]]) for (const side of [THREE.BackSide, THREE.DoubleSide, THREE.FrontSide]) for (const f of things) { shades.push(f(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map, side, alphaTest }))); const far = f(new THREE.MeshDistanceMaterial({ map, side, alphaTest })); shades.push(far); } return shades;
   }
+  // and the lens draws whatever can be seen through a second time, for its depth alone (game.js, LensPass)
+  const thin = [], veils = () => { if (!thin.length) for (const f of [(m) => new THREE.Mesh(flat, m), (m) => new THREE.InstancedMesh(flat, m, 1), (m) => { const o = new THREE.InstancedMesh(flat, m, 1); o.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(3), 3); return o; }, (m) => { const o = new THREE.SkinnedMesh(flat, m); o.skeleton = bone; return o; }]) thin.push(f(new THREE.MeshBasicMaterial({ colorWrite: false })));
+    const had = new Set(thin.slice(4).map(o => o.userData.k)); scene.traverse(o => { const M = o.geometry?.morphAttributes?.position; if (!o.isMesh || !M || ![].concat(o.material).some(m => m.transparent && !m.depthWrite)) return; const k = [M.length, !!o.isSkinnedMesh, !!o.geometry.morphAttributes.normal].join(); if (had.has(k)) return; had.add(k); const m = new THREE.MeshBasicMaterial({ colorWrite: false }), q = o.isSkinnedMesh ? new THREE.SkinnedMesh(o.geometry, m) : new THREE.Mesh(o.geometry, m); if (o.isSkinnedMesh) q.skeleton = bone; q.userData.k = k; thin.push(q); });
+    return thin; };
   // the card says when it has finished; asking for anything else before then would be waiting for it
   const quiet = renderer.extensions.has('KHR_parallel_shader_compile');
+  // and a shader that is ready still has to be asked what it takes, once: nine rooms out of ten were waiting for that
+  const asked = new WeakSet(), ask = (m) => { const P = renderer.properties.get(m).programs; if (P) for (const p of P.values()) if (!asked.has(p)) { asked.add(p); try { p.getUniforms(); p.getAttributes(); } catch (e) { /* when it is drawn */ } } };
+  const greet = (mats) => new Promise(res => { const L = [...mats], go = () => { const t0 = performance.now(); while (L.length && performance.now() - t0 < 5) ask(L.pop()); if (L.length) setTimeout(go, 16); else res(); }; go(); });
   const ready = (mats) => !quiet ? Promise.resolve() : new Promise(res => { let n = 0; const ask = () => { mats = mats.filter(m => { const p = renderer.properties.get(m).currentProgram; return p && !p.isReady(); }); if (!mats.length || ++n > 400) res(); else setTimeout(ask, 16); }; ask(); });
   function build(name, objects) {
     const N = count(name); for (const k of KINDS) show(kitLamps, kit, k, N[k]); if (!kit.userData.sky) { kit.userData.sky = true; add.call(kit, new THREE.HemisphereLight(0, 0, 0)); const none = new THREE.Light(0, 0); none.castShadow = true; add.call(bare, none); /* a shadow, and no lamp of any kind */ }
     const cast = !shadow.has(name) && renderer.shadowMap.enabled ? (shadow.add(name), shadows()) : null;
     kit.fog = scene.fog; kit.environment = scene.environment; kit.background = scene.background; const rt = renderer.getRenderTarget(), only = { traverse: (f) => objects.forEach(f), traverseVisible: () => {} };
-    renderer.setRenderTarget(target()); S.building = true; try { S.built += objects.length; const mats = [...renderer.compile(only, camera, kit)]; if (cast) { kit.fog = null; const all = { traverse: (f) => cast.forEach(f), traverseVisible: () => {} }; mats.push(...renderer.compile(all, camera, kit)); if (shadow.size === 1) renderer.compile(all, camera, bare); }   /* the first shadow in a new place is drawn before the lamps are counted */ return ready(mats); } finally { S.building = false; renderer.setRenderTarget(rt); }
+    renderer.setRenderTarget(target()); S.building = true; try { S.built += objects.length; const mats = [...renderer.compile(only, camera, kit)]; if (cast) { mats.push(...renderer.compile({ traverse: (f) => veils().forEach(f), traverseVisible: () => {} }, camera, kit)); kit.fog = null; const all = { traverse: (f) => cast.forEach(f), traverseVisible: () => {} }; mats.push(...renderer.compile(all, camera, kit)); if (shadow.size === 1) renderer.compile(all, camera, bare); }   /* the first shadow in a new place is drawn before the lamps are counted */ return ready([...mats]).then(() => greet(mats)); } finally { S.building = false; renderer.setRenderTarget(rt); }
   }
   const sort = (o, m) => m.uuid + (o.isInstancedMesh ? 'i' + !!o.instanceColor : '') + (o.isSkinnedMesh ? 's' : '') + (o.receiveShadow ? 'r' : '') + Object.keys(o.geometry?.attributes || {}).join() + (o.geometry?.morphAttributes?.position ? 'm' : '');
   function parts(name, group) {
     const tag = Object.values(count(name)).join(), objects = [], maps = [], see = (o) => { let fresh = false; for (const m of [].concat(o.material || [])) { const k = tag + sort(o, m); if (!seen.has(k)) { seen.add(k); fresh = true; } for (const q of ['map', 'normalMap', 'emissiveMap', 'alphaMap', 'roughnessMap']) { const t = m[q]; if (t?.image && !t.isRenderTargetTexture && !seen.has(t.uuid)) { seen.add(t.uuid); maps.push(t); } } } if (fresh) objects.push(o); }; group.traverse(see); if (group === zones[name]?.group) { for (const c of scene.children) if (!Object.values(zones).some(z => z.group === c)) c.traverse(see); for (const p of people()) p.traverse(see); } return { objects, maps };
+  }
+  const plain = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), bench = new THREE.Scene(), eye = new THREE.PerspectiveCamera(), tray = new THREE.WebGLRenderTarget(2, 2), sent = new WeakSet(); bench.matrixWorldAutoUpdate = false; bench.overrideMaterial = plain;
+  const own = THREE.Object3D.prototype.onBeforeRender;
+  function shapes(g) { const L = []; g.traverse(o => { if (o.isMesh && o.geometry?.attributes?.position && !sent.has(o.geometry) && o.onBeforeRender === own && !(o.isInstancedMesh && !o.count)) { sent.add(o.geometry); L.push(o); } }); return L; }
+  // drawn once, each by itself, where nobody sees it: what it is made of is on the card from then on, and how big it is is known
+  function lay(list) {
+    if (!list.length) return; const was = list.map(o => [o.visible, o.frustumCulled, o.children]), rt = renderer.getRenderTarget(), auto = renderer.shadowMap.autoUpdate, need = renderer.shadowMap.needsUpdate; renderer.shadowMap.autoUpdate = renderer.shadowMap.needsUpdate = false;
+    for (const o of list) { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); o.visible = true; o.frustumCulled = false; o.children = []; } const keep = bench.children; bench.children = list;
+    try { renderer.setRenderTarget(tray); renderer.render(bench, eye); } catch (e) { /* it will go over when it is seen */ } finally { bench.children = keep; list.forEach((o, i) => { [o.visible, o.frustumCulled, o.children] = was[i]; }); renderer.setRenderTarget(rt); renderer.shadowMap.autoUpdate = auto; renderer.shadowMap.needsUpdate = need; }
   }
   // now, all of it: what a scene has just put together
   function now(name, group) { try { const { objects, maps } = parts(name, group); maps.forEach(t => renderer.initTexture(t)); return objects.length ? build(name, objects) : Promise.resolve(); } catch (e) { console.warn('lamps', e); return Promise.resolve(); } }
@@ -71,9 +87,12 @@ export function createLamps({ THREE, renderer, scene, camera, zones, budget, tar
   let job = null, last = 0;
   // pace: 2 when nothing is on the screen, 1 while he walks about, 0 in a scene, which is never made to share
   function tick(pace) {
-    if (busy || !pace) return; const calm = pace > 1; if (!calm) { const t = performance.now(); if (t - last < 140) return; last = t; } if (!job) { const q = queue.shift(); if (!q) return; job = { n: q.n, ...parts(q.n, q.g) }; return; }
+    if (busy || !pace) return; const calm = pace > 1; if (!calm) { const t = performance.now(); if (t - last < 140) return; last = t; } if (!job) { const q = queue.shift(); if (!q) return; job = { n: q.n, g: q.g, ...parts(q.n, q.g) }; return; }
     if (job.maps.length) { const t0 = performance.now(); do { try { renderer.initTexture(job.maps.pop()); } catch (e) { /* it will go up when it is seen */ } } while (calm && job.maps.length && performance.now() - t0 < 8); return; }
-    if (!job.objects.length) { job = null; return; }
+    if (!job.objects.length) {   // the shapes, last: they too went over to the card in the first frame of a room, all at once
+      const t0 = performance.now(); job.shapes ||= shapes(job.g); do { lay(job.shapes.splice(0, calm ? 10 : 3)); } while (calm && job.shapes.length && performance.now() - t0 < 6);
+      if (!job.shapes.length) job = null; return;
+    }
     busy = 1; Promise.resolve(build(job.n, job.objects.splice(0, calm ? 12 : 1))).catch(e => console.warn('lamps', e)).then(() => { busy = 0; });
   }
   return { fit, aside, ahead, now, tick, count, S, has: (n) => !queue.some(q => q.n === n) && job?.n !== n, get left() { return queue.length + (job ? 1 : 0); } };

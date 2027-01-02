@@ -1078,13 +1078,18 @@ export function createEmptying(G) {
     if (!blCard) { blCard = document.createElement('div'); blCard.id = 'bl-card'; document.body.appendChild(blCard); }
     blCard.textContent = text; blCard.classList.add('on'); clearTimeout(narrator.t); narrator.t = setTimeout(() => blCard?.classList.remove('on'), dur * 1000);
   }
-  function drownHud(on, breath = 1, key = '', murk = 0) {
-    if (!drownEl) { drownEl = document.createElement('div'); drownEl.id = 'drown'; drownEl.innerHTML = '<div class="murk"></div><div class="dr-bar"><i></i></div><div class="dr-key"></div>'; document.body.appendChild(drownEl); }
-    drownEl.classList.toggle('on', on); if (!on) return;
+  // what there is to press, large and alone: while he is under, nothing else is written on the picture (body.fighting in style.css).
+  // The key that comes next is the lit one; the seven marks are the seven strokes his hand needs to find the stake
+  function drownHud(on, breath = 1, R = null, murk = 0) {
+    if (!drownEl) { drownEl = document.createElement('div'); drownEl.id = 'drown'; drownEl.innerHTML = '<div class="murk"></div><div class="dr-keys"><kbd data-k="A">A</kbd><kbd data-k="D">D</kbd><kbd data-k="E">E</kbd></div><div class="dr-pips">' + '<i></i>'.repeat(7) + '</div><div class="dr-say"></div><div class="dr-bar"><i></i></div>'; document.body.appendChild(drownEl); }
+    drownEl.classList.toggle('on', on); document.body.classList.toggle('fighting', on); if (!on) return;
     drownEl.querySelector('.murk').style.opacity = murk.toFixed(3);
     drownEl.querySelector('.dr-bar i').style.width = (Math.max(0, breath) * 100).toFixed(1) + '%';
     drownEl.querySelector('.dr-bar').classList.toggle('low', breath < .3);
-    const k = drownEl.querySelector('.dr-key'); if (k.textContent !== key) k.textContent = key;
+    const found = !!R?.found, next = found ? 'E' : R?.last === 'L' ? 'D' : 'A', n = R?.struggles || 0, sig = next + n; if (drownEl._sig === sig) return; drownEl._sig = sig;
+    drownEl.classList.toggle('found', found); drownEl.querySelectorAll('kbd').forEach(k => k.classList.toggle('next', k.dataset.k === next));
+    drownEl.querySelectorAll('.dr-pips i').forEach((e, i) => e.classList.toggle('full', i < n));
+    drownEl.querySelector('.dr-say').textContent = found ? 'THE WHITE STAKE IS IN YOUR HAND. PRESS E' : 'A, THEN D, THEN A, THEN D. FAST';
   }
   function lanternMesh() {
     const g = new THREE.Group(), iron = new THREE.MeshStandardMaterial({ color: 0x24211d, roughness: .55, metalness: .6 });
@@ -1176,7 +1181,7 @@ export function createEmptying(G) {
         if (t < 4.6) { RITE.tilt = [.011, .5, .2, 0]; tableau(ss(t, .5, 4.6)); }
         else if (t < 7.6) { const u = ss(t, 4.6, 7.6); RITE.tilt = [.014, .5, .1, 0]; shot(V(ax - .98 + u * .12, WY + .2 - u * .05, CZ + .62), V(ax + .02, WY + .11 - u * .06, CZ + 1.14), 40, { id: 'boot' }); }
         else { RITE.tilt = [.012, .62, .14, 0]; shot(V(ax - .62, WY + .12, CZ + .18), single ? V(bx - .05, .3, CZ + 1.2) : V(ax + .24, .42, CZ + 2.1), 48, { id: 'them' }); }
-        if (t > 10.4) { R.ph = 'under'; R.t = 0; R.stakeAt = 6.2; AU?.setMuffle?.(true, .2); G.line(`(${B} has a boot on the back of your neck. ${single ? 'Both hands are in the pockets.' : `Both hands are in the pockets. ${A} is holding the lantern so there is light to do it by.`})`); }
+        if (t > 10.4) { R.ph = 'under'; R.t = 0; R.stakeAt = 6.2; AU?.setMuffle?.(true, .2); G.clearLines(); blCard?.classList.remove('on'); }
         return;
       }
       // UNDER: from the bed of the ditch, looking up at his own face. A and D, one then the other; a hand finds the stake in the mud
@@ -1184,12 +1189,12 @@ export function createEmptying(G) {
         R.breath -= dt * drain * (R.lift > 0 ? .4 : 1); R.lift = Math.max(0, R.lift - dt); R.press = 1; const above = hd.y > WY + .02;
         if (above && !R.gasped) { R.gasped = true; R.breath = Math.min(1, R.breath + .05); AU?.mechanicalNoise(.25, 900, .9, .14, 0); splash(hd.x, hd.z, .55, 1.2); } if (!above) R.gasped = false;
         if (R.struggles >= 7 && R.stakeAt > R.t + 1) R.stakeAt = R.t + 1;
-        if (R.t > R.stakeAt && !R.found) { R.found = true; AU?.mechanicalNoise(.2, 300, 1, .1, -.4); G.line('(Your hand, in the mud, closes round something square and smooth: the white stake. The one the rope was tied to.)'); later(1.5, () => R.ph === 'under' && ditchSay(b, '(From above, through the water.) Quiet a second. I think he’s saying something.'), 'ditch'); }
+        if (R.t > R.stakeAt && !R.found) { R.found = true; AU?.mechanicalNoise(.2, 300, 1, .1, -.4);  AU?.mechanicalTone(392, 390, .5, 'sine', .05, 0); }
         R.bt += dt * (1.4 + (1 - R.breath) * 1.8); if (R.bt > 1) { R.bt = 0; AU?.mechanicalTone(52, 34, .16, 'sine', .14 + (1 - R.breath) * .14, 0); if (Math.random() < .5) AU?.mechanicalNoise(.18, 180 + Math.random() * 120, .5, .06, 0); }
         RITE.tilt = [.016 + (1 - R.breath) * .014, .52, .12, 0]; shot(V(ax - .1, WY - .47, CZ + .56), V(ax + .015, WY - .02, CZ + 1.05), 62 - (1 - R.breath) * 14, { id: 'under', hh: .004 + (R.lift > 0 ? .012 : 0), roll: Math.sin(t * 1.7) * .03 + Math.sin(t * 7.3) * .06 * R.lift });
         fill.position.set(ax - .45, WY - .3, CZ + .62); fill.intensity = 1.5;
-        drownHud(true, R.breath, R.found ? 'E — THE STAKE' : 'A  D  A  D — FIGHT', above ? .1 : .2 + (1 - R.breath) * .55);
-        if (R.breath <= 0) { R.ph = 'dead'; R.t = 0; G.line('(The water stops being cold.)'); later(1.5, () => R.ph === 'dead' && G.line('(On the bottom, in the mud, a tape recorder. The reels are going round. There is no tape on it.)'), 'ditch'); AU?.mechanicalNoise(1.2, 120, .5, .25, 0); }
+        drownHud(true, R.breath, R, above ? .1 : .2 + (1 - R.breath) * .55);
+        if (R.breath <= 0) { R.ph = 'dead'; R.t = 0; drownHud(false); G.line('(The water stops being cold.)'); later(1.5, () => R.ph === 'dead' && G.line('(On the bottom, in the mud, a tape recorder. The reels are going round. There is no tape on it.)'), 'ditch'); AU?.mechanicalNoise(1.2, 120, .5, .25, 0); }
         return;
       }
       fill.position.set(ax - 1.3, 1.5, CZ - 1.7); fill.intensity = 9;
@@ -1410,9 +1415,12 @@ export function createEmptying(G) {
     if (!c) { H.offerAt = now() + 14; G.line('(The car is not at the house.)'); return; }
     H.phase = 'carry'; G.block('hospital', true); veilTo('#000', 1, 1.1);
     G.openScene('hospital', () => { H.phase = 'down'; H.offerAt = now() + 14; veilTo('#000', 0, .1); });
+    later(1.3, () => { G.closeScene('hospital'); hideMember(H.k); setOff(H, c, 0); }, 'hospital');
+  }
+  // again: how many times he has died on this road. The first time the night starts from the yard; after that from the last of the breathing
+  function setOff(H, c, again) {
     const k = H.k, n = X().npcOf(k), N = X().nm(k);
-    later(1.3, () => {
-      G.closeScene('hospital'); hideMember(k);
+    {
       // the same body, laid along the back seat
       const Pp = makePerson(n.rig?.key || k, n.rig?.spec); Pp.look = null; Pp.lookW = 0; Pp.pose = 'sit'; c.car.add(Pp.root);
       Pp.root.position.set(...SEAT.lie); Pp.root.rotation.y = Math.PI; Pp.root.scale.setScalar(.96);
@@ -1421,22 +1429,28 @@ export function createEmptying(G) {
       // v47: the drive is on its own road now, the provinciale across the Bassa (js/drive.js)
       const RD = G.provinciale(); G.enterZone('provinciale', [0, 0, 0]);
       const loc = G.el('location'); if (loc) loc.textContent = 'S.P. 41 DELLE VALLI / THE BASSA, AT NIGHT';
-      H.carParent = c.car.parent; RD.zone.group.add(c.car);
+      if (!again) H.carParent = c.car.parent; RD.zone.group.add(c.car);
       const p0 = RD.world(RD.start, ROAD.lane), h0 = RD.at(RD.start).h;
       c.car.position.copy(p0); c.car.rotation.set(0, h0 + Math.PI, 0); c.car.updateMatrixWorld(true);
       c.car.traverse(o => { if (o.isMesh && o.material?.transparent && o.material.opacity > .3 && o.material.opacity < .6 && !o.userData.glass0) { o.userData.glass0 = o.material; o.material = o.material.clone(); o.material.opacity = .1; o.material.color.set(0x8a9aa0); } });   // v47: you can see out of it
       const sw = steeringOf(c.car); if (sw) { sw.position.set(-.42, 1.0, .06); sw.rotation.x = .5; sw.material = sw.material.clone(); sw.material.color.set(0x4a4038); sw.material.roughness = .4; } c.cabin?.show(true);
       if (!c.car.userData.dashLight) { const dl = new THREE.PointLight(0xd88a2a, 0, 1.8, 2); dl.position.set(-.3, .98, -.28); c.car.add(dl); c.car.userData.dashLight = dl; }   // the wheel where a driver's hands are, not at arm's length and more
       const fog = G.scene.fog, A = G.audio();
-      Object.assign(H, { phase: 'drive', road: RD, pos: V(p0.x, 0, p0.z), h: h0, s: RD.start, lat: ROAD.lane, steer: 0, pitch: 0, roll: 0, crash: null, P: Pp, v: 0, x: 0, drift: 0, yaw: 0, dist: 0, nextBreath: 1.5, dead: null, seat: 0, att: null, look: 0, acc: 0, yr: 0, told: new Set(), phase: 'drive', fog0: fog?.density ?? .017, fov0: cam.fov, eng: null, verge: 0, wraps: 0 });
+      Object.assign(H, { phase: 'drive', road: RD, pos: V(p0.x, 0, p0.z), h: h0, s: RD.start, lat: ROAD.lane, steer: 0, pitch: 0, roll: 0, crash: null, P: Pp, v: 0, x: 0, drift: 0, yaw: 0, dist: 0, nextBreath: 1.5, dead: null, seat: 0, att: null, look: 0, acc: 0, yr: 0, told: new Set(), phase: 'drive', fog0: again ? H.fog0 : fog?.density ?? .017, fov0: again ? H.fov0 : cam.fov, eng: null, verge: 0, wraps: 0, again, lean: 1, past: [], truckSaid: 0, skipTo: again ? 36 : 0, latPrev: undefined, look: 0, wheel: 0, drive: 0 });
       G.story({ type: 'v8', t: 0, i: 0, lines: [], quiet: true, skippable: false, update: (s, dt) => ride.tick(s, dt) }); document.getElementById('skip-hint')?.classList.remove('visible');   // v48: the drive is not skipped
       ride.prepare(H); veilTo('#000', 0, 1.6);
       later(.4, () => { A?.mechanicalNoise(.18, 900, 2, .2, -.3); });
       later(1.1, () => { if (dead) G.line(H.k !== 'pino' && MT.here('pino') ? '(Pino puts the rotor arm in your hand. He does not look at you.)' : '(The rotor arm is on the dashboard, wiped clean.)'); A?.starter?.(); });
-      later(5, () => { if (H.phase === 'drive') G.toast?.('HOLD E  —  LOOK IN THE MIRROR'); });
+      if (!again) later(5, () => { if (H.phase === 'drive') G.toast?.('HOLD E  —  LOOK IN THE MIRROR'); });
+      else later(7, () => { if (H.phase === 'drive') G.line('(The belt is across your chest. It was there the last time. What you drove into, and how fast: that was the mistake.)'); });
       later(2.4, () => { if (H.phase !== 'drive') return; H.eng = A?.engineStart?.() || null; c.heads.forEach(h => { h.intensity = 1000; h.distance = 95; h.angle = .62; h.penumbra = .85; h.decay = 1.15; h.target.position.z = -28; h.target.position.y = -1.2; h.visible = true; }); headBeams(c.car).forEach(b => b.visible = true); c.dashGlow.material.color.set(0xd88a2a); if (c.car.userData.dashLight) c.car.userData.dashLight.intensity = 2.2; G.toast?.('W  GO  ·  S  BRAKE  ·  A D  STEER'); });
       G.block('hospital', false);
-    }, 'hospital');
+    }
+  }
+  // dead on the road: the same car, whole, the same passenger, the same road
+  function rideAgain() {
+    const H = RITE.hospital, c = G.car?.(); if (!H || !c || H.phase !== 'dead') return; const n = (H.again || 0) + 1;
+    H.eng?.stop?.(); H.P?.root.parent?.remove(H.P.root); H.road.cart.on = H.road.cart.g.visible = false; H.road.truck.on = false; ride.reset(c.car); veilTo('#000', 1, .01); setOff(H, c, n);
   }
   // his hands on the wheel: each arm searches its own shoulder and elbow toward a point on the rim, and keeps the last answer
   function steeringOf(car) { return car.userData.steer || (car.userData.steer = car.children.find(o => o.geometry?.type === 'TorusGeometry' && Math.abs((o.geometry.parameters?.radius || 0) - .2) < 1e-3 && Math.abs(o.geometry.parameters?.tube - .016) < 1e-3)); }
@@ -1460,7 +1474,7 @@ export function createEmptying(G) {
     H.armErr = Math.max(ARM[0].err, ARM[1].err);
   }
   // the road, the mirror, the hands, the accident: js/ride.js
-  const ride = createRide(G, { H: () => RITE.hospital, RITE, TP, now, later, wall, raise, dropOut, pr: pr3, veil: veilTo, mist: mistTo, wheelOf: steeringOf, bodyRoot: () => body()?.root, home: () => endHospital() });
+  const ride = createRide(G, { H: () => RITE.hospital, RITE, TP, now, later, wall, raise, dropOut, pr: pr3, veil: veilTo, mist: mistTo, wheelOf: steeringOf, bodyRoot: () => body()?.root, home: () => endHospital(), again: () => rideAgain() });
   function endHospital() {
     const H = RITE.hospital; if (!H || H.phase !== 'drive') return; H.phase = 'ending'; ride.clear();
     veilTo('#000', 1, 1.4); mistTo(0);
@@ -1839,7 +1853,7 @@ const W = H.how || { kmh: 0 };
 
     const Dt = RITE.ditch;
     if (Dt && !RITE.canalDone) {
-      if (Dt.phase === 'drown') return 'THEY ARE PUTTING YOU IN THE WATER. FIGHT (A / D), AND FIND THE STAKE (E).';
+      if (Dt.phase === 'drown') return 'THEY ARE PUTTING YOU IN THE WATER. PRESS A AND D IN TURN, THEN E.';
       if (Dt.phase === 'ask') return 'THEY WANT TO KNOW WHAT YOU ARE DOING WITH THE ROPE. ANSWER THEM.';
       if (Dt.phase === 'come') return 'STAY BY THE DITCH. THEY HAVE COME DOWN FROM THE HOUSE TO SEE WHAT YOU ARE DOING.';
       if (Dt.phase === 'after') return 'BY THE DITCH. LET THEM GO BACK UP TO THE HOUSE.';
@@ -1875,6 +1889,7 @@ const W = H.how || { kmh: 0 };
     // he is somewhere else in the house and they have waited long enough: he is called, once in a while
     else if (now() > (RITE.callAt ?? (RITE.callAt = armedAt + 14)) && Math.hypot(p.x - T.top[0], p.z - T.top[1]) >= 4.2) { RITE.callAt = now() + 45; const k = ['franco', 'anna', 'ines'].find(q => X()?.alive(q)); if (k) G.line(`${X().nm(k).toUpperCase()}: Tobia. Table.`); }
   }
+  function ready() { const b = body(), m = torchMesh(); if (!m.parent) b.root.add(m); PN.ready(); buildAurelio(); buildTapes(); }   // before he starts, not as he comes in
   function onEnterZone(name) { if (name === 'home') { buildAurelio(); buildTapes(); if (RITE.hospital?.phase === 'report-due') RITE.hospital.reportAt = now() + 1.5; } TP.snap = true; }
 
   // ---------------------------------------------------------------------------------------------
@@ -1919,7 +1934,7 @@ const W = H.how || { kmh: 0 };
     const big = Math.max(E.x, E.z) > .55;   // a beam is not picked up: he goes down to it and puts his hand on it
     const Z0 = obj.parent; G.scene.attach(obj); FIND.rel = null; G.openScene('find', dropFind); const glints = []; obj.traverse(o => { if (o.isPointLight) { o.userData.i0 ??= o.intensity; glints.push(o); } });
     const flat = item.kind === 'paper', half = flat ? .15 : item.kind === 'book' ? .12 : .065;
-    const f = FIND.on = { item, obj, home: Z0, at, dir, base, to, away, step: base.distanceTo(to), from: obj.position.clone(), q0: obj.quaternion.clone(), light, t: 0, dur: big ? 3.6 : 4.4, done, low, seated, big, third, flat, half, lean: 0, w: [0, 0], lift: 0, glints, yaw: Math.atan2(dir.x, dir.z) };
+    const f = FIND.on = { item, obj, home: Z0, at, dir, base, to, away, step: base.distanceTo(to), from: obj.position.clone(), q0: obj.quaternion.clone(), light, t: 0, dur: big ? 3.6 : 4.4, done, low, seated, big, third, flat, half, clear: .06 + Math.min(.16, Math.max(E.x, E.z) * .55), turn: 0, lean: 0, w: [0, 0], lift: 0, glints, yaw: Math.atan2(dir.x, dir.z) };
     if (third && !seated) { body().rise = null; body()._lastPose = 'stand'; anchor.position.x = base.x; anchor.position.z = base.z; body().root.rotation.y = f.yaw; }
     if (third) f.lens = findLens(f);
     G.block?.('find', true); G.hud?.(false); TP.snap = true;
@@ -1947,21 +1962,28 @@ const W = H.how || { kmh: 0 };
     }
     return true;
   }
+  // the way up: f.clear is how far it must go before any of it may turn or travel (half of its own depth when it stands on its edge, and a hand)
+  function rise(f, t, hold) {
+    const q = f.obj.position; if (f.big) { q.copy(f.from); f.turn = 0; return f.lift = 0; }
+    const a = sm((t - 1.4) / .5), b = sm((t - 1.72) / .85); f.turn = sm((t - 1.85) / .75);
+    q.x = f.from.x + (hold.x - f.from.x) * b; q.z = f.from.z + (hold.z - f.from.z) * b; q.y = f.from.y + f.clear * a * (1 - b) + (hold.y - f.from.y) * b + Math.sin(Math.PI * b) * f.clear * .35;
+    return f.lift = sm((t - 1.4) / 1.15);
+  }
   // after the body has moved: the hands go to the thing, the thing goes where the hands take it
   const basis = (x, y, z) => new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
   function setHand(A, q, w) { A.sh.updateWorldMatrix(true, true); const p = A.wr.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(q); A.wr.quaternion.slerp(p, w); A.wr.updateMatrixWorld(true); }
   function findHands(dt, Pb) {
     const f = FIND.on; if (!f) return; const t = f.t, up = V(0, 1, 0);
-    if (!f.third) f.lift = f.big ? 0 : sm((t - .5) / 1.1);
+    if (!f.third) f.lift = f.big ? 0 : sm((t - .3) / 1.5);
     else {
       const yaw = Pb.root.rotation.y, fw = V(Math.sin(yaw), 0, Math.cos(yaw)), X = V(Math.cos(yaw), 0, -Math.sin(yaw));
       Pb.root.updateMatrixWorld(true);
       const S = Pb.arms.map(a => a.sh.getWorldPosition(V())), mid = S[0].clone().add(S[1]).multiplyScalar(.5);
-      // up in an arc: off the table first, then toward him
-      const k = f.lift = f.big ? 0 : sm((t - 1.45) / .95), hold = mid.clone().addScaledVector(fw, .35).add(V(0, f.flat ? -.2 : -.25, 0));
-      const q = f.obj.position; q.copy(f.from).lerp(hold, k); q.y += Math.sin(Math.PI * k) * .05;
+      // straight up until it is clear of what it lay on, then toward him, and only then turned to his face
+      const hold = mid.clone().addScaledVector(fw, .35).add(V(0, f.flat ? -.2 : -.25, 0)); hold.y = Math.max(hold.y, f.from.y + f.clear * .55);
+      const q = f.obj.position, k = rise(f, t, hold);
       if (k > .95) { const b = Math.sin(t * 1.7) * .004; q.y += b; }
-      f.obj.quaternion.copy(f.q0).slerp(heldQ(f, fw, 0), k);
+      f.obj.quaternion.copy(f.q0).slerp(heldQ(f, fw, 0), f.turn);
       // the grips: over the near edge of it to begin with; then from both sides, behind the sheet or under the thing
       const n = up.clone().applyQuaternion(f.obj.quaternion);
       for (const i of [0, 1]) {
@@ -1997,7 +2019,7 @@ const W = H.how || { kmh: 0 };
   function eyeHold() {
     const f = FIND.on; cam.updateMatrixWorld(true); cam.getWorldPosition(E); cam.getWorldDirection(F);
     const up = V(0, 1, 0).applyQuaternion(cam.getWorldQuaternion(new THREE.Quaternion())), hold = E.clone().addScaledVector(F, .44).addScaledVector(up, -.05 + Math.sin(f.t * 1.7) * .003);
-    f.obj.position.copy(f.from).lerp(hold, f.lift); f.obj.quaternion.copy(f.q0).slerp(heldQ(f, V(F.x, 0, F.z).normalize(), 1), f.lift);
+    rise(f, f.t + 1.15, hold); f.obj.quaternion.copy(f.q0).slerp(heldQ(f, V(F.x, 0, F.z).normalize(), 1), f.turn);
     if (!f.big) f.light.position.copy(f.obj.position).addScaledVector(F, -.12).addScaledVector(up, -.2);
   }
   // how it lies in his hands: its face turned up to his, its top away from him
@@ -2054,7 +2076,7 @@ const W = H.how || { kmh: 0 };
     update: (dt) => { update(dt); PN.update(dt); pillTick(dt); autoTick(); fewTick(dt); hemoWait(dt); if (RITE.aurelio && !RITE.aurelio.whole && X()?.has('skull-given')) completeAurelio(); },
     // his body as a mirror sees it, whoever's eyes the picture is taken from
     mirrored: (on) => { const Pb = body(); if (!Pb?.root) return; if (on) { mirrored.was = [Pb.root.visible, Pb.head.visible]; Pb.root.visible = Pb.head.visible = true; } else if (mirrored.was) { [Pb.root.visible, Pb.head.visible] = mirrored.was; mirrored.was = null; } },
-    renderPre, renderPost, onKey, cutaway, setThird, onEnterZone, intercept: (it) => intercept(it) || PN.intercept(it), primo: PN, find, _dropFind: dropFind, get finding() { return !!FIND.on; },
+    ready, renderPre, renderPost, onKey, cutaway, setThird, onEnterZone, intercept: (it) => intercept(it) || PN.intercept(it), primo: PN, find, _dropFind: dropFind, get finding() { return !!FIND.on; },
     get third() { return TP.on; }, busy: false, get mode() { return TP.mode; },
     TP, BODY, BI, RITE, raise, dropOut, pending, hasten,
     urgent: () => urgent(),

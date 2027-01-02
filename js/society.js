@@ -15,6 +15,7 @@
 import { SOCIAL, BIANCO } from './people.js';
 import { createViolence } from './violence.js';
 import { armAngles } from './expression.js';
+import { reachArm, poseHand } from './anatomy.js';
 import { looseJacket } from './garments.js';
 import { hurricaneLantern, cassettePlayer } from './wardrobe.js';
 
@@ -2388,6 +2389,7 @@ export function createSociety(G) {
   }
   function intruderTick(dt) {
     const I = R.intruder;
+    { const on = !!(I?.v50 && G.zone() === 'darkroom' && wardHidden()); if (on !== S.slats) { S.slats = on; document.body.classList.toggle('slats', on); } const r = on && I.phase === 'listen'; if (r !== S.riteOn) { S.riteOn = r; document.body.classList.toggle('rite', r); } }   // through the slats there is only what is out there: no counters, and the words small, under it
     G.audio()?.isolate?.(!!(I && I.iso && G.zone() === 'darkroom' && I.phase !== 'spared'));
     if (!I) {
       if (G.cut?.('intruder')) { overhead(dt); return; }   // nobody comes down here any more: what is in the room is enough, and somebody walking over it
@@ -2508,12 +2510,69 @@ export function createSociety(G) {
     const q = armAngles(0, 8 + 82 * r, 8 + 4 * r, 0, 12 + 30 * r, -.2, 0); P.arms[0].sh.rotation.set(q.shX, q.shY, q.shZ); P.arms[0].el.rotation.x = q.elX;
     if (I.pose === 'listen') { const h = armAngles(1, 46, 12, 18, 104, .4, 0); P.arms[1].sh.rotation.set(h.shX, h.shY, h.shZ); P.arms[1].el.rotation.x = h.elX; P.head.rotation.x += .26 + Math.sin(t * .0021) * .03; }
     if (I.pose === 'phones') { const h = armAngles(1, 150, 30, 0, 120, 0, 0); P.arms[1].sh.rotation.set(h.shX, h.shY, h.shZ); P.arms[1].el.rotation.x = h.elX; }
-    if (I.pose === 'stoop') { P.spine.rotation.x += .7; P.head.rotation.x += .2; } }); }
+    if (I.pose === 'stoop') { P.spine.rotation.x += .7; P.head.rotation.x += .2; }
+    if (I.rite) ritePose(I, P, dt); }); }
+  // ---- what he comes down for. A mass with nobody in it: the click of a key for the bell, a white paper disc with a hole in the
+  // middle (the label of a record with no name) for the bread, and his own nose for the wine. He kneels to the lantern, lifts the
+  // disc until its shadow is on the whole wall, bleeds on it, breaks it, eats his half. The other half is for whoever is listening
+  const RT = { kneel: 9.6, bells: [12.2, 13.1, 14.0], out: 14.6, up: 15.6, high: 17, blood: 18.4, down: 23.4, snap: 25.2, mouth: 26.2, gone: 27.6, ring: 28.8, rise: 34.4 };
+  const sst = (x, a, b) => { const u = Math.max(0, Math.min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
+  function discHalf(side) {
+    const g = new THREE.Group(), R0 = .088, r0 = .0085, sh = new THREE.Shape(), a = side > 0 ? -Math.PI / 2 : Math.PI / 2; sh.absarc(0, 0, R0, a, a + Math.PI, false); sh.absarc(0, 0, r0, a + Math.PI, a, true); sh.closePath();
+    const m = new THREE.MeshStandardMaterial({ color: 0xf3eee0, roughness: .9, side: THREE.DoubleSide, emissive: 0x6a5c44, emissiveIntensity: .9 }), d = new THREE.Mesh(new THREE.ShapeGeometry(sh, 24), m); d.castShadow = true; g.add(d);
+    const wet = new THREE.MeshStandardMaterial({ color: 0x7a0a08, roughness: .12, emissive: 0x2a0202, side: THREE.DoubleSide }), spots = [];
+    for (let i = 0; i < 7; i++) { const q = a + .35 + i * .41, r = .018 + ((i * 37) % 11) / 11 * .05, o = new THREE.Mesh(new THREE.CircleGeometry(.005 + ((i * 53) % 7) / 7 * .011, 12), wet); o.position.set(Math.cos(q) * r, Math.sin(q) * r, .0012); o.scale.setScalar(0); g.add(o); spots.push(o); const run = new THREE.Mesh(new THREE.PlaneGeometry(.0045, 1), wet); run.geometry.translate(0, -.5, 0); run.position.copy(o.position); run.scale.set(1, 1e-4, 1); g.add(run); o.userData.run = run; }
+    g.userData.spots = spots; g.userData.noBatch = true; return g;
+  }
+  function bleedDisc(g, k) { g.userData.spots.forEach((o, i) => { const q = sst(k, i * .11, i * .11 + .3); o.scale.setScalar(q + 1e-4); o.userData.run.scale.set(1, 1e-4 + sst(k, i * .11 + .2, i * .11 + .75) * (.012 + (i % 3) * .016), 1); }); }
+  function rite(I, n, t, dt) {
+    const Zg = zoneOf('darkroom').group, A = G.audio(), P = n.rig; if (!P) return; const once = (k, at, f) => { if (t >= at && !(I.rd ||= {})[k]) { I.rd[k] = true; f(); } };
+    once('see', 2.2, () => G.attend?.(() => headK(I.k) || n.object.position.clone().setY(1.2), { dur: 11, fov: 42, strength: .45, pri: 2, tag: 'rite' }));
+    once('kneel', RT.kneel, () => { I.rite = true; I.pose = null; const W = I.wmObj; if (W) { Zg.add(W); W.position.set(WD.lamp[0] + .17, .018, WD.lamp[1] - .1); W.rotation.set(-Math.PI / 2, 0, .5); } A?.mechanicalNoise?.(.16, 190, 1.1, .12, 0); G.line(`(${FEM.has(I.k) ? 'She' : 'He'} goes down on both knees to the lantern.)`); });
+    RT.bells.forEach((b, i) => once('bell' + i, b, () => { A?.mechanicalNoise?.(.05, 3400, 6, .1, 0); A?.mechanicalTone?.(1568, 1560, .5, 'sine', .035, 0); }));   // the key of the little machine, three times, where there should be a bell
+    once('out', RT.out, () => { const h = I.disc = [discHalf(-1), discHalf(1)]; h.forEach(d => Zg.add(d)); G.attend?.(() => h[1].getWorldPosition(new THREE.Vector3()), { dur: 9, fov: 34, strength: .55, pri: 3, tag: 'rite' }); });
+    once('say', RT.up + .2, () => G.line('(A disc of white paper, the label of a record. There is no name on it: il Bianco.)'));
+    once('nose', RT.blood, () => { I.nose = noseBlood(P); A?.mechanicalTone?.(41, 36, 4.5, 'sine', .14, 0); G.fishPulse?.(.12, 4); });
+    once('nsay', RT.blood + 4, () => G.line(`(${FEM.has(I.k) ? 'Her' : 'His'} nose has begun to bleed. ${FEM.has(I.k) ? 'She' : 'He'} holds the white under it until it is enough.)`));
+    once('snap', RT.snap, () => { A?.mechanicalNoise?.(.05, 2400, 2.4, .32, 0); A?.mechanicalNoise?.(.03, 900, 2, .2, 0); G.peril?.shake?.(.12); });
+    once('eat', RT.gone, () => { I.disc[0].visible = false; A?.mechanicalNoise?.(.5, 1300, 1.2, .05, 0); G.line('(Half goes in the mouth, and is chewed for a long time. The other half goes in the pocket, over the heart.)'); });
+    once('ring', RT.ring, () => { I.disc[1].visible = false; const m = new THREE.Mesh(new THREE.RingGeometry(.2, .225, 64, 1, Math.PI * .5, Math.PI * 2), new THREE.MeshStandardMaterial({ color: 0x6a0806, roughness: .14, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4 })); m.rotation.x = -Math.PI / 2; m.position.set(WD.lamp[0], .006, WD.lamp[1]); m.userData.noBatch = true; m.geometry.setDrawRange(0, 0); Zg.add(m); I.ringM = m; });
+    if (I.ringM) { const k = sst(t, RT.ring, RT.rise - .8), c = I.ringM.geometry.index.count; I.ringM.geometry.setDrawRange(0, Math.floor(c * k / 6) * 6); if (k > 0 && k < 1 && Math.random() < dt * 3) A?.mechanicalNoise?.(.25, 700, 1.4, .025, 0); }   // a groove, drawn round the lantern with a wet thumb. It stays there
+    if (t >= RT.rise && I.rite) { I.riseK = sst(t, RT.rise, RT.rise + 1.3); if (I.riseK >= 1) I.rite = false; }
+    if (I.nose) { const g = sst(t, RT.blood, RT.blood + 5); I.nose.scale.y = .02 + g * .98; }
+    if (I.disc) bleedDisc(I.disc[1], sst(t, RT.blood + 1.2, RT.down)), bleedDisc(I.disc[0], sst(t, RT.blood + 1.4, RT.down));
+    I.rt = t;
+  }
+  // two lines from the nostrils, down over the mouth
+  function noseBlood(P) {
+    const g = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: 0x6e0907, roughness: .12, emissive: 0x200202 }), at = P.mouth ? P.mouth.position : new THREE.Vector3(0, .062, .1);
+    for (const [x, l] of [[-.008, .052], [.0075, .038]]) { const o = new THREE.Mesh(new THREE.CylinderGeometry(.0028, .0034, l, 7), m); o.position.set(x, -l / 2, 0); g.add(o); } g.position.set(at.x, at.y + .026, at.z + .004); g.userData.noBatch = true; P.head.add(g); return g;
+  }
+  // on both knees, the back straight, both hands where the disc is
+  function ritePose(I, P, dt) {
+    const t = I.rt || 0, k = sst(t, RT.kneel, RT.kneel + 1.5) * (1 - (I.riseK || 0)), L = P.legs, mx = (a, b, w) => a + (b - a) * w;
+    L.forEach((l, i) => { l.th.rotation.x = mx(l.th.rotation.x, -.06 - i * .05, k); l.kn.rotation.x = mx(l.kn.rotation.x, 1.56, k); l.an.rotation.x = mx(l.an.rotation.x, .55, k); }); P.hips.position.y = mx(P.hips.position.y, .49 * (P.k || 1), k);
+    const hold = sst(t, RT.out, RT.up), high = sst(t, RT.up, RT.high) * (1 - sst(t, RT.down, RT.down + 1.2)), eat = sst(t, RT.snap + .3, RT.mouth + .4) * (1 - sst(t, RT.gone, RT.gone + .8)), draw = sst(t, RT.ring - .5, RT.ring) * (1 - sst(t, RT.rise - .7, RT.rise));
+    P.spine.rotation.x = mx(P.spine.rotation.x, .04 - .12 * high + .62 * draw, k); P.head.rotation.x = mx(P.head.rotation.x, .12 - .5 * high + .16 * eat + .1 * draw, k); P.head.rotation.y *= 1 - k * .9;
+    if (!I.disc || t < RT.out) return; const o = P.root.getWorldPosition(new THREE.Vector3()), y0 = P.root.getWorldQuaternion(new THREE.Quaternion()), W = (x, y, z) => new THREE.Vector3(x, y, z).applyQuaternion(y0).add(o);
+    const br = t >= RT.snap ? sst(t, RT.snap, RT.snap + .5) : 0, c = [mx(.98, 1.62, high), mx(.2, .31, high)], jit = Math.sin(t * 31) * .0016 * high, mo = P.mouth?.getWorldPosition(new THREE.Vector3()) || W(0, 1.1, .2);
+    [0, 1].forEach(i => { const s = i ? 1 : -1, d = I.disc[i]; let p = W(s * .05 * br, c[0] + jit, c[1]); if (i === 0) p.lerp(mo.clone().add(W(0, 0, .02).sub(o)), eat); else p.lerp(W(.1, .92, .12), sst(t, RT.mouth, RT.gone + .6)); d.position.copy(p); d.quaternion.copy(y0); d.rotateZ(s * -.35 * br); if (i === 0) d.scale.setScalar(1 - .35 * sst(t, RT.mouth + .2, RT.gone)); });
+    const w = hold * k; for (const i of [0, 1]) { const A = P.arms[i], sd = i ? 1 : -1, q = I.disc[i].position.clone().add(W(sd * .088, -.02, -.035).sub(o)); let tg = q, ww = w; if (t > RT.gone) { const u = sst(t, RT.gone, RT.gone + .9); if (i === 0) { const a = Math.PI * .5 + Math.PI * 2 * sst(t, RT.ring, RT.rise - .8); tg = q.lerp(new THREE.Vector3(WD.lamp[0] + Math.cos(a) * .21, .13, WD.lamp[1] - Math.sin(a) * .21), draw); ww = Math.max(w * (1 - u), draw * k); } else ww = w * (1 - sst(t, RT.gone + .7, RT.gone + 1.5)); } if (ww > .01) { reachArm(P, i, tg, W(sd * .7, -.8, .1).sub(o), ww); poseHand(A.H, draw > .3 && i === 0 ? 'point' : 'purse', 1, dt, A.sd); } }
+  }
+  // at the doors again, on the way out: the other half comes in between two slats, and is held there. Nobody has looked in
+  function riteLeft(I, dt) {
+    const t = I.t, W = G.ward?.().W, d = I.disc?.[1]; if (!d || !W) return; const e = W.eye?.(), o = W.out?.(); if (!e || !o) return; if (t < 1.9) return;
+    if (!I.posted) { I.posted = true; I.disc[1] = null; I.half = d; d.visible = true; bleedDisc(d, 1); d.rotation.set(0, Math.atan2(o.x, o.z), 0); d.rotateX(-Math.PI / 2); G.audio()?.mechanicalNoise?.(.5, 2600, 1.4, .05, 0); G.line('(Something comes in between two of the slats, at the height of your mouth. Half of a white disc. It is wet. It is held there.)'); }
+  }
+  function halfTick(I) {   // it lasts longer than the one who held it: it lies in the bottom of the wardrobe afterwards
+    const d = I.half, W = G.ward?.().W; if (!d || !W) return; const e = W.eye(), o = W.out(), t = I.halfT = (I.halfT || 0) + I.dt, inn = sst(t, 0, .9), f = Math.max(0, t - 3.4), y = Math.max(.09, 1.47 - 4.9 * f * f), b = .36 - .1 * inn - Math.min(.06, f * .2);
+    d.position.set(e.x + o.x * b, y, e.z + o.z * b); if (f > 0) d.rotation.z += y > .09 ? I.dt * 4 : 0; if (f > 0 && y <= .09 && !I.halfDown) { I.halfDown = true; G.audio()?.mechanicalNoise?.(.03, 1800, 2, .05, 0); }
+  }
   // the steps, by phase: the intruder's own, on concrete; on the wooden stair; overhead, fading
   function wardHidden() { return !!G.ward?.().hidden; }
   function wardTick(I, n, dt) {
     G.audio()?.isolate?.(G.difficulty() > 0 && G.zone() === 'darkroom' && !['gone'].includes(I.phase));
-    lanternFollow(I, n, dt);
+    lanternFollow(I, n, dt); I.dt = dt; halfTick(I);
     const inRoom = ['arrive', 'look', 'ward', 'tolisten', 'listen', 'search', 'ward2', 'leave'].includes(I.phase), Wd = G.ward?.();
     if (n.walking) intruderSteps(I, n);
     // seen: in the room and not hidden. The torch through the slats is seen at once; out in the open, in a moment
@@ -2558,18 +2617,19 @@ export function createSociety(G) {
       if (t > 3 && !I.wm) { I.wm = true; const W = cassettePlayer(); n.rig?.arms?.[1]?.wr?.add(W); W.position.set(0, -.07, .03); W.rotation.set(-.4, 0, 0); I.wmObj = W; I.pose = 'phones'; }
       if (t > 4.4 && !I.ph) { I.ph = true; const P = I.wmObj?.userData.phones; if (P && n.rig?.head) { n.rig.head.add(P); P.position.set(0, .085, -.01); I.phones = P; } G.audio()?.mechanicalNoise?.(.04, 2800, 5, .06, 0); }
       if (t > 5.6 && !I.play) { I.play = true; I.pose = 'listen'; G.audio()?.mechanicalNoise?.(.05, 3400, 6, .08, 0);   // the PLAY key
-        G.line(`(${nm(I.k)} puts the lantern down at ${FEM.has(I.k) ? 'her' : 'his'} feet, and a pair of headphones on. A small blue machine in the hand. The click of the key. Something leaks out of the headphones: not music. A hiss, with a room in it.)`); }
-      if (I.play && t > 6 && t < 26) {   // the hiss through the foam, and the little reels turning
+        G.line('(A pair of headphones. A small blue machine. What leaks out is not music. It is a hiss, with a room in it.)'); }
+      if (I.play && t > 6 && t < 36) {   // the hiss through the foam, and the little reels turning
         if (!I.leakAt || t > I.leakAt) { I.leakAt = t + .9 + Math.random() * .7; G.audio()?.mechanicalNoise?.(1.2, 5200 + Math.random() * 2200, 1.2, .018, .25); }
         const r = I.wmObj?.userData; if (r) { r['reel-1'].rotation.y += .05; r['reel1'].rotation.y += .05; } }
       I.said = I.said || 0;
-      if (I.play && I.said < 4 && t > 8 + I.said * 4.2) { I.said++; G.audio()?.whisper?.(2.6, .2);
+      if (I.play && I.said < 4 && t > [7.6, 17.2, 21, 31.6][I.said]) { I.said++; G.audio()?.whisper?.(2.6, .2);
         if (I.said === 1) G.line(`${nm(I.k).toUpperCase()}: (under ${FEM.has(I.k) ? 'her' : 'his'} breath, to the tape) ${WORDS}.`);
-        if (I.said === 3) G.line(`(Again. And again. ${WORDS}. In time with something you cannot hear.)`); }
-      if (t > 26) { I.pose = 'phones'; if (I.phones) { I.phones.parent?.remove(I.phones); I.phones = null; } }
-      if (t > 27.2) { I.pose = 'stoop'; I.wmObj?.parent?.remove(I.wmObj); I.wmObj = null; }
-      if (t > 28.4 && I.lampOn === 'floor') { I.lampOn = 'hand'; I.lw = null; }
-      if (t > 29.4) { I.pose = null; I.raise = .9; I.phase = 'search'; I.t = 0; walkTo(I.k, WD.far, () => { if (R.intruder !== I) return; I.t = 0; I.phase = 'back'; walkTo(I.k, [...WD.back, WD.ward], () => { if (R.intruder !== I) return; I.phase = 'ward2'; I.t = 0; n.object.rotation.y = 0; }); }); }
+        if (I.said === 2) G.line(`(${FEM.has(I.k) ? 'She' : 'He'} says them again, to what is held up in the light: ${WORDS}.)`); }
+      rite(I, n, t, dt);
+      if (t > 37) { I.pose = 'phones'; if (I.phones) { I.phones.parent?.remove(I.phones); I.phones = null; } }
+      if (t > 38.2) { I.pose = 'stoop'; I.wmObj?.parent?.remove(I.wmObj); I.wmObj = null; }
+      if (t > 39.4 && I.lampOn === 'floor') { I.lampOn = 'hand'; I.lw = null; }
+      if (t > 40.4) { I.rite = false; I.pose = null; I.raise = .9; I.phase = 'search'; I.t = 0; walkTo(I.k, WD.far, () => { if (R.intruder !== I) return; I.t = 0; I.phase = 'back'; walkTo(I.k, [...WD.back, WD.ward], () => { if (R.intruder !== I) return; I.phase = 'ward2'; I.t = 0; n.object.rotation.y = 0; }); }); }
       return;
     }
     if (I.phase === 'search' || I.phase === 'back') { I.raise = .9; return; }
@@ -2577,7 +2637,8 @@ export function createSociety(G) {
       // once more, closer: the lantern right at the slats. A hand flat on the door. Then nothing.
       I.raise = 1.3; I.lampI = 24; n.lookAt = new THREE.Vector3(3.1, 1.6, 11.3);
       if (I.t > 1.2 && !I.hand) { I.hand = true; G.audio()?.mechanicalNoise?.(.3, 500, 1.2, .05, 0); for (let i = 0; i < 8; i++) setTimeout(() => G.audio()?.mechanicalTone?.(50, 36, .16, 'sine', .12, 0), i * 520); }
-      if (I.t > 5.6) { I.lampI = 42; I.phase = 'leave'; I.raise = .2; n.lookAt = null; walkTo(I.k, [[1.2, 10.2], WD.hatch], () => { if (R.intruder !== I) return; wardUp(I, n); }); }
+      riteLeft(I, dt);
+      if (I.t > 6.6) { I.lampI = 42; I.phase = 'leave'; I.raise = .2; n.lookAt = null; walkTo(I.k, [[1.2, 10.2], WD.hatch], () => { if (R.intruder !== I) return; wardUp(I, n); }); }
       return;
     }
   }
@@ -2602,18 +2663,19 @@ export function createSociety(G) {
   }
   function wardFound(I, n) {
     if (I.phones) { I.phones.parent?.remove(I.phones); I.phones = null; } I.wmObj?.parent?.remove(I.wmObj); I.wmObj = null;
+    I.rite = false; I.disc?.forEach(d => d?.parent?.remove(d)); I.disc = null;   // the face stays as it was: bleeding
     I.pose = null; I.raise = 1; if (I.lampOn === 'hand') { I.lampOn = 'floor'; const w = I.lamp?.position; if (w) I.lamp.position.set(w.x, 0, w.z); }
     armFree(n); found(I, n);
   }
   function wardEnd(I, wasFound) {
-    const n = npcOf(I.k); armFree(n); if (I.lamp) { I.lamp.parent?.remove(I.lamp); } I.phones?.parent?.remove(I.phones); I.wmObj?.parent?.remove(I.wmObj);
+    const n = npcOf(I.k); armFree(n); I.nose?.parent?.remove(I.nose); I.disc?.forEach(d => d?.parent?.remove(d)); if (I.lamp) { I.lamp.parent?.remove(I.lamp); } I.phones?.parent?.remove(I.phones); I.wmObj?.parent?.remove(I.wmObj);
     G.darkness?.(0);
     if (n) { n.walkSpeed = null; n.lookAt = null; n.forceEmo = null; n.object.visible = true; G.peril?.pose?.(n, null, null); returnHome(n); }
     if (!wasFound && !I.found) {
-      later(1.5, () => G.line('(Nothing. Then the shutter above the grating opens again, and the grey comes back. On the concrete, a ring of soot where the lantern stood.)'));
-      S.truths.push(`${nm(I.k)} came down to the room under the cellar with a lantern and a tape player, and stood in front of the wardrobe saying ${WORDS}. ${FEM.has(I.k) ? 'She' : 'He'} did not see you.`);
+      later(1.5, () => G.line('(Nothing. Then the shutter above the grating opens again, and the grey comes back. On the concrete, where the lantern stood, a red circle, still wet. In the bottom of the wardrobe, by your shoe, the other half.)'));
+      S.truths.push(`${nm(I.k)} came down to the room under the cellar with a lantern and a tape player, knelt, bled on a white paper disc and ate half of it, saying ${WORDS}. ${FEM.has(I.k) ? 'She' : 'He'} did not see you.`);
       note(I.k, `${nm(I.k)} came down with a lantern while you hid in the wardrobe.`);
-      G.journal?.({ id: 'wardrobe', title: 'In the wardrobe', description: `${nm(I.k)} came down with a hurricane lantern. I was in the wardrobe by the steps with the doors pulled to, breathing through my sleeve. Through the slats: the lantern on the floor, headphones, a little blue tape player. ${FEM.has(I.k) ? 'She' : 'He'} said the same four words to it, over and over, facing my doors: ${WORDS}. I waited until there were no more steps above. I do not know how long that was.`, kind: 'witness account', zone: 'darkroom' });
+      G.journal?.({ id: 'wardrobe', title: 'In the wardrobe', description: `${nm(I.k)} came down with a hurricane lantern. I was in the wardrobe by the steps with the doors pulled to, breathing through my sleeve. Through the slats: the lantern on the floor, headphones, a little blue tape player. ${FEM.has(I.k) ? 'She' : 'He'} knelt to the lantern and held up a disc of white paper, the label of a record with nothing written on it, and bled on it from the nose, and broke it, and ate half. The same four words each time: ${WORDS}. It was a mass. What it was for is the record with no name: il Bianco. Then the other half came in to me through the slats. Nobody looked in. I waited until there were no more steps above. I do not know how long that was.`, kind: 'witness account', zone: 'darkroom' });
     }
   }
   // ===================================================================================

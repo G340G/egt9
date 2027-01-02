@@ -125,13 +125,13 @@ export function createPrimoNight(G, H) {
     const cam = H.cam, save = { p: cam.position.clone(), q: cam.quaternion.clone(), fov: cam.fov };
     buildWindow(); G.clearLines?.(); G.block('primo', true); G.openScene('primo', finish);
     const tx = T.top[0], tz = T.top[1];
-    const S = P.scene = { t: 0, phase: 'still', pt: 0, n, save, T, i: 0, said: new Set(), path: [[tx - 1.4, tz - 2.7], [tx - 1.45, tz + 2.45], [tx - .58, tz + 2.72]], leg: 0, chair: 0, knock: 0, trail: 1, out: [[tx - .5, tz + 3.7], [-1.9, 6.7], [0, 7.4], [0, 8.12]], oleg: 0 };
+    const S = P.scene = { t: 0, phase: 'still', pt: 0, n, save, T, i: 0, said: new Set(), path: [[tx - 1.1, tz - 3.35], [tx - 1.86, tz - 2.6], [tx - 1.86, tz + 2.5], [tx - 1.1, tz + 3.05], [tx - .58, tz + 2.72]], leg: 0, chair: 0, knock: 0, trail: 1, out: [[tx - .5, tz + 3.7], [-1.9, 6.7], [0, 7.4], [0, 8.12]], oleg: 0 };
     if (n) {
       n.object.visible = true; n.seated = false; n.object.position.set(T.north[0], 0, T.north[1] - .62); n.object.rotation.y = 0; n.walking = false; n.lookAt = null;
       const L = G.home().interactables, ix = L.indexOf(n); if (ix >= 0) L.splice(ix, 1);
       H.override?.(n, (Pr, t2, d2) => { const k = S.lean || 0;
         // the hand on the table side goes along the backs of the chairs
-        const on = S.phase === 'walk' && S.leg === 1 ? 1 : 0; S.hand = (S.hand || 0) + (on - (S.hand || 0)) * Math.min(1, (d2 || .016) * 5); S.knock *= .86;
+        const on = S.phase === 'walk' && S.leg === 2 ? 1 : 0; S.hand = (S.hand || 0) + (on - (S.hand || 0)) * Math.min(1, (d2 || .016) * 5); S.knock *= .86;
         if (S.hand > .02 && Pr.arms) { const wx = (A) => A.sh.getWorldPosition(V()).x, A = wx(Pr.arms[0]) > wx(Pr.arms[1]) ? Pr.arms[0] : Pr.arms[1], q = S.hand, mx = (a, b) => a + (b - a) * q; A.sh.rotation.x = mx(A.sh.rotation.x, -.5 - S.knock * .12); A.sh.rotation.z = mx(A.sh.rotation.z, (A.sd || 1) * .42); A.el.rotation.x = mx(A.el.rotation.x, -.42 + S.knock * .2); } Pr.stoopIn = .62 * k * k * (3 - 2 * k); });
     }
     G.story({ type: 'v8', t: 0, i: 0, lines: [], quiet: true, skip: (st) => { finish(); }, update: (st, dt) => tick(dt) });
@@ -189,14 +189,14 @@ export function createPrimoNight(G, H) {
       if (n) {
         const w = S.path[S.leg]; if (w) { if (G.walk(n, w[0], w[1], 1.15, dt, S.leg === S.path.length - 1)) S.leg++; } else n.walking = false;
         // a knock of the knuckles on every chair back as he passes it
-        const z = n.object.position.z; while (S.leg === 1 && S.chair < T.west.length && z > T.west[S.chair][1] - .05) { const v = .05 + S.chair * .006; S.knock = 1; S.chair++; G.audio()?.mechanicalNoise(.045, 620 + S.chair * 40, 5, v, -.2); G.audio()?.mechanicalTone(210, 130, .07, 'triangle', v * .5, -.2); }
+        const z = n.object.position.z; while (S.leg === 2 && S.chair < T.west.length && z > T.west[S.chair][1] - .05) { const v = .05 + S.chair * .006; S.knock = 1; S.chair++; G.audio()?.mechanicalNoise(.045, 620 + S.chair * 40, 5, v, -.2); G.audio()?.mechanicalTone(210, 130, .07, 'triangle', v * .5, -.2); }
       }
       // where his hand goes by, a head goes down, and comes up again when he is two chairs away
       if (n && !S.bows) S.bows = (X()?.present?.() || []).map(q => q.npc || X().npcOf?.(q.key)).filter(m => m && m !== n && m.object.visible && m.object.position.x < tx).map(m => { const b = { m, k: 0 }; const nod = add('x'); H.override?.(m, (Q) => nod(Q.head, .5 * b.k)); return b; });
       S.bows?.forEach(b => { const d = n.object.position.z - b.m.object.position.z, on = d > -.35 && d < 1.5 ? 1 : 0; b.k += (on - b.k) * Math.min(1, dt * (on ? 5 : 1.6)); });
       say(S, 'w0', .6, '(He goes down behind them, with one hand on the chairs.)');
-      say(S, 'w1', 5.2, 'IL PRIMO: Thirteen chairs. (He looks at yours.)');
-      if ((n ? S.leg >= S.path.length : S.pt > 6) || S.pt > 10) { if (n) { const w = S.path[S.path.length - 1]; n.object.position.set(w[0], 0, w[1]); n.walking = false; } S.trail = 0; S.bows?.forEach(b => H.release?.(b.m)); next('plugs'); }
+      say(S, 'w1', 6.4, 'IL PRIMO: Thirteen chairs. (He looks at yours.)');
+      if ((n ? S.leg >= S.path.length : S.pt > 6) || S.pt > 13) { if (n) { const w = S.path[S.path.length - 1]; n.object.position.set(w[0], 0, w[1]); n.walking = false; } S.trail = 0; S.bows?.forEach(b => H.release?.(b.m)); next('plugs'); }
       return;
     }
     if (n && S.phase !== 'exit' && S.phase !== 'after') { const th = tobiaHead(); G.turnN(n, th.x, th.z, dt, 5); }
@@ -532,6 +532,7 @@ export function createPrimoNight(G, H) {
   }
 
   return {
+    ready() { if (G.home() && G.seats()) { white(); buildWindow(); } },
     update(dt) {
       if (!P.scene && ready()) start();
       if (!P.scene && H.rise.playing && (G.zoneName() !== 'home' || now() - P.noteAt > 60)) H.rise.stop(2);   // he has gone out in the middle of it

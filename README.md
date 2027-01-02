@@ -31,4 +31,4 @@ The first load needs the internet: Three.js 0.160 comes from jsDelivr.
 
 ## Tests
 
-`npm install`, then `npm run test:path`, `test:killers`, `test:coming-to`, `test:removal`, `test:endings`, `test:belief`, `test:gun`, `test:confide`, `test:place`, `test:who-opens`, `test:solid`, `test:wreck`, `test:ride`, `test:places`, `test:safe`, `test:walls`. Long ones take `--part=`.
+`npm install`, then `npm run test:path`, `test:killers`, `test:coming-to`, `test:removal`, `test:endings`, `test:belief`, `test:gun`, `test:confide`, `test:place`, `test:who-opens`, `test:solid`, `test:wreck`, `test:ride`, `test:places`, `test:safe`, `test:walls`, `test:wardrobe`. Long ones take `--part=`.

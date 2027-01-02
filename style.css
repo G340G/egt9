@@ -403,11 +403,17 @@ body:has(.subtitle-wrap.visible) #urgent{bottom:auto;top:13%}
 #drown { position: fixed; inset: 0; pointer-events: none; z-index: 44; display: none; }
 #drown.on { display: block; }
 #drown .murk { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 55%, rgba(48,52,30,.55) 0%, rgba(30,30,16,.9) 55%, rgba(6,6,3,1) 100%); mix-blend-mode: multiply; transition: opacity .25s linear; }
-#drown .dr-bar { position: absolute; left: 50%; bottom: 12%; transform: translateX(-50%); width: min(300px, 70vw); height: 5px; background: rgba(220,210,190,.16); border: 1px solid rgba(220,210,190,.3); }
+#drown .dr-bar { position: absolute; left: 50%; bottom: 8%; transform: translateX(-50%); width: min(420px, 74vw); height: 8px; background: rgba(8,8,6,.6); border: 1px solid rgba(220,210,190,.45); }
 #drown .dr-bar i { display: block; height: 100%; width: 100%; background: #d8cfba; transition: width .1s linear; }
 #drown .dr-bar.low i { background: #a8231b; animation: drlow .5s steps(2) infinite; }
 @keyframes drlow { 50% { opacity: .35; } }
-#drown .dr-key { position: absolute; left: 50%; bottom: calc(12% + 14px); transform: translateX(-50%); font: 12px/1 'IBM Plex Mono', monospace; letter-spacing: .3em; color: rgba(232,224,206,.8); white-space: nowrap; }
+#drown .dr-keys { position: absolute; left: 50%; bottom: calc(8% + 74px); transform: translateX(-50%); display: flex; gap: 26px; }
+#drown kbd { display: flex; align-items: center; justify-content: center; width: 84px; height: 84px; border: 2px solid rgba(232,224,206,.4); border-radius: 10px; background: rgba(8,8,6,.66); color: rgba(232,224,206,.5); font: 600 42px/1 'IBM Plex Mono', monospace; box-shadow: 0 6px 0 rgba(0,0,0,.55); }
+#drown kbd.next { border-color: #efe6cf; background: #a8231b; color: #fff6e2; transform: translateY(4px); box-shadow: 0 2px 0 rgba(0,0,0,.55), 0 0 34px rgba(190,40,30,.55); }
+#drown kbd[data-k="E"], #drown.found kbd { display: none; } #drown.found kbd[data-k="E"] { display: flex; width: 104px; height: 104px; font-size: 54px; animation: drlow .36s steps(2) infinite; }
+#drown .dr-pips { position: absolute; left: 50%; bottom: calc(8% + 54px); transform: translateX(-50%); display: flex; gap: 9px; } #drown .dr-pips i { width: 16px; height: 4px; background: rgba(232,224,206,.25); } #drown .dr-pips i.full { background: #efe6cf; } #drown.found .dr-pips { visibility: hidden; }
+#drown .dr-say { position: absolute; left: 50%; bottom: calc(8% + 24px); transform: translateX(-50%); font: 15px/1 'IBM Plex Mono', monospace; letter-spacing: .16em; color: #efe6cf; white-space: nowrap; text-shadow: 0 1px 6px #000, 0 0 2px #000; }
+body.fighting #hud, body.fighting #subtitle-wrap, body.fighting #toast, body.fighting #urgent, body.fighting #bl-card, body.fighting #skip-hint, body.fighting .nb-note { visibility: hidden !important; }
 
 /* v64: the epilogue after every death and ending */
 #death-epilogue{max-width:620px;margin:14px auto 18px;text-align:left;font-family:var(--font-voice);font-style:italic;color:var(--paper-dim);font-size:15px;line-height:1.5;max-height:38vh;overflow:auto}
@@ -473,3 +479,8 @@ body.aiming #prompt{opacity:0!important}
 
 /* a laptop: all of an ending on one screen, and its button */
 @media(max-height:900px){#ending-screen .ending-content,#death-screen .ending-content{padding-top:12px;padding-bottom:14px;width:min(820px,calc(100vw - 34px))}.ending-content h2{margin:10px 0 4px;font-size:clamp(32px,5vw,52px)}.ending-content>p{font-size:19px;line-height:1.42;margin:8px 0}.ending-rule{margin:12px auto}.fragment{margin:4px auto 12px}.fragment p{font-size:20px;margin:8px auto 0}.ending-ledger,#death-epilogue{padding-top:10px}.ending-ledger{font-size:15px;line-height:1.4;margin:2px auto 0}.ending-ledger p{margin:0 0 3px}.ending-content .ending-small{margin:6px 0}}
+
+/* in the wardrobe, while somebody is in the room: nothing is drawn over what can be seen through the slats */
+body.slats #hud > *:not(#subtitle-wrap):not(#toast):not(#urgent), body.rite #urgent, body.rite #toast { opacity: 0 !important; }
+body.slats #subtitle-wrap { bottom: 2%; padding: 6px 14px; background: none; border: 0; text-align: center; text-shadow: 0 0 6px #000, 0 1px 2px #000, 0 0 14px #000; }
+body.slats #subtitle-wrap .subtitle { font-size: 17px; min-height: 0; margin-top: 2px; }

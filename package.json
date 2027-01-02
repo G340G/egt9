@@ -16,6 +16,7 @@
     "test:confide": "node tests/confide.mjs",
     "test:safe": "node tests/safe.mjs",
     "test:walls": "node tests/walls.mjs",
+    "test:wardrobe": "node tests/wardrobe.mjs",
     "test:place": "node tests/place.mjs",
     "test:framing": "node tests/framing.mjs",
     "test:solid": "node tests/solid.mjs",
