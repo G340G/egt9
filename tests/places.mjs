@@ -1,6 +1,7 @@
 // EPISTASSI — the table in the field (egt9): the endings that are not in tests/endings.mjs, which chair each belongs to, and the
 // fourteenth.   node tests/places.mjs [--part=map|open|shot|hair|listen|pills|front]
-import { open, quit } from './harness.mjs';
+import { open as fresh, quit } from './harness.mjs';
+let last = null; const open = async () => { await last?.page.context().close(); return last = await fresh(); };   // one game at a time: each is a gigabyte
 const PART = (process.argv.find(a => a.startsWith('--part=')) || '').slice(7), on = (p) => !PART || PART.split(',').includes(p); let bad = 0; const say = (ok, t, d = '') => { if (!ok) bad++; console.log(`  ${ok ? '✓' : '✗'} ${t}${d ? '  ' + d : ''}`); };
 const page = (G) => G.ev(() => { const e = document.getElementById('ending-screen'), c = e.querySelector('.plate'); return { on: e.classList.contains('active'), title: document.getElementById('ending-title').textContent, plate: c?.dataset.id, line: e.querySelector('.fragment p')?.textContent, kept: localStorage.getItem('epistassi-places'), free: window.__t.free?.() }; });
 const ends = async (G, seat, title, max = 60) => { const ok = await G.until(() => document.getElementById('ending-screen').classList.contains('active'), { max, answer: false }); await G.page.waitForTimeout(200); const p = await page(G); say(ok && p.plate === seat && title.test(p.title), `${p.title}: ${seat}`, ok ? p.line : 'no page'); say((JSON.parse(p.kept || '[]')).length === 1, 'somebody has sat down, and stays', p.kept); say(!G.errs.length, 'no script errors', G.errs.slice(0, 3).join(' | ')); };
